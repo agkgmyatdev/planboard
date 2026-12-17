@@ -40,7 +40,7 @@ export default function RegisterPage() {
             <form
                 onSubmit={onSubmit}
                 noValidate
-                className="grip gap-4">
+                className="flex flex-col gap-5">
                 <TextField
                     id="name"
                     label="Name"

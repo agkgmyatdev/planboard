@@ -6,7 +6,7 @@ export const SESSION_KEY = ["session"];
 
 export async function fetchSession() {
     try {
-        const data = apiRequest("/api/auth/me")
+        const data = await apiRequest("/api/auth/me")
 
         return data?.user ?? null;
     } catch(error) {

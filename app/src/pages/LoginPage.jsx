@@ -40,7 +40,7 @@ export default function LoginPage() {
 			<form
 				onSubmit={onSubmit}
 				noValidate
-				className="grip gap-4">
+				className="flex flex-col gap-5">
 				<TextField
 					id="email"
 					label="Email"
@@ -67,6 +67,8 @@ export default function LoginPage() {
 
 				<Button
 					type="sumbit"
+                    size="lg"
+                    className="mt-2 w-full"
 					disabled={mutation.isPending}>
 					{mutation.isPending ? "Logging in..." : "Log in"}
 				</Button>
