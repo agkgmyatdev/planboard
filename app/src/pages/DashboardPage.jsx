@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/features/auth/use-session";
 
-const stats = ["Open tasks", "In progress", "Done"];
+const stats = ["Todo", "In Progress", "Done"];
 
 export default function DashboardPage() {
     const { user } = useSession();
