@@ -10,12 +10,15 @@ import {
 
 function Brand() {
 	return (
-		<div className="flex items-center gap-2 text-lg font-semibold">
-			<SquaresFourIcon
-				aria-hidden="true"
-				weight="bold"
-				className="size-6"
-			/>
+		<div className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+			{/* Inverted brand mark for light and dark surfaces */}
+			<span className="flex size-10 items-center justify-center rounded-xl bg-current">
+				<SquaresFourIcon
+					aria-hidden="true"
+					weight="bold"
+					className="size-6 text-background lg:text-zinc-950"
+				/>
+			</span>
 			PlanBoard
 		</div>
 	);
@@ -23,29 +26,42 @@ function Brand() {
 
 export default function AuthCard({ title, description, children, footer }) {
 	return (
-		<div className="min-h-svh lg:grid lg:grid-cols-2">
-			<aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
+		/* Responsive authentication layout */
+		<div className="min-h-svh bg-background lg:grid lg:grid-cols-2 lg:gap-4 lg:p-4">
+			{/* Desktop branding panel */}
+			<aside className="hidden flex-col justify-between rounded-2xl bg-zinc-950 p-10 text-zinc-50 lg:flex xl:p-14">
 				<Brand />
-				<p className="max-w-md text-3xl font-semibold leading-snug">
-					Plan your work, track every task, and finish what matters.
-				</p>
-				<p className="text-sm opacity-80">PlanBoard</p>
+				<div className="max-w-lg space-y-5">
+					<h2 className="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
+						Plan your work. Make progress.
+					</h2>
+					<p className="max-w-sm text-base leading-relaxed text-zinc-400">
+						Organize projects, manage tasks, and focus on what
+						matters.
+					</p>
+				</div>
+				<div aria-hidden="true" />
 			</aside>
 
-			<main className="flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-8 sm:px-6 lg:min-h-0">
-				<div className="lg:hidden">
+			{/* Center the authentication form */}
+			<main className="flex min-h-svh min-w-0 flex-col items-center justify-center gap-8 px-6 py-10 lg:min-h-0">
+				<div className="mb-4 lg:hidden">
 					<Brand />
 				</div>
 
-				<Card className="w-full max-w-sm sm:max-w-md">
-					<CardHeader>
-						<CardTitle className="text-xl sm:text-2xl mx-auto">
+				<Card className="w-full max-w-sm gap-8 bg-transparent py-0 shadow-none ring-0">
+					<CardHeader className="gap-2 px-0 text-left">
+						<h1 className="text-3xl font-semibold tracking-tight text-foreground">
 							{title}
-						</CardTitle>
-						<CardDescription className="mx-auto">{description}</CardDescription>
+						</h1>
+						<CardDescription className="text-sm leading-relaxed text-muted-foreground">
+							{description}
+						</CardDescription>
 					</CardHeader>
-					<CardContent>{children}</CardContent>
-					<CardFooter className="justify-center text-center text-sm text-muted-foreground">{footer}</CardFooter>
+					<CardContent className="px-0">{children}</CardContent>
+					<CardFooter className="justify-center  px-0 text-center text-sm text-muted-foreground">
+						{footer}
+					</CardFooter>
 				</Card>
 			</main>
 		</div>

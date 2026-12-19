@@ -8,10 +8,11 @@ export default function LogoutButton() {
 
     return (
         <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="default"
             onClick={() => mutation.mutate()}
-            disabled={mutation.isPending}>
+            disabled={mutation.isPending}
+            className="min-h-11 min-w-11 gap-2 bg-card">
                 <SignOutIcon aria-hidden="true" />
                 <span className="sr-only sm:not-sr-only">Logout</span>
             </Button>

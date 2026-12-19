@@ -9,9 +9,10 @@ export default function TextField({ id, label, error, ...inputProps }) {
 				id={id}
 				aria-invalid={error ? true : undefined}
 				{...inputProps}
-                className="h-10 px-3"
+				aria-describedby={error ? `${id}-error` : undefined}
+				className="h-11 rounded-lg bg-card px-3"
 			/>
-			{error ? <p className="text-sm text-destructive">{error}</p> : null}
+			{error ? <p id={`${id}-error`} className="text-sm text-destructive">{error}</p> : null}
 		</div>
 	);
 }

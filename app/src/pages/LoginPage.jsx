@@ -26,13 +26,13 @@ export default function LoginPage() {
 	return (
 		<AuthCard
 			title="Welcome back"
-			description="Login to see your tasks"
+			description="Log in to your PlanBoard account."
 			footer={
 				<span>
-					No account yet? {""}
+					Don't have an account? {""}
 					<Link
 						to={"/register"}
-						className="text-foreground underline">
+						className="font-medium underline-offset-4 text-foreground hover:underline">
 						Register
 					</Link>
 				</span>
@@ -45,6 +45,7 @@ export default function LoginPage() {
 					id="email"
 					label="Email"
 					type="email"
+                    placeholder="you@example.com"
 					autoComplete="email"
 					error={errors.email?.message}
 					{...form.register("email")}
@@ -53,6 +54,7 @@ export default function LoginPage() {
 					id="password"
 					label="Password"
 					type="password"
+                    placeholder="Enter your password"
 					autoComplete="current-password"
 					error={errors.password?.message}
 					{...form.register("password")}
@@ -66,9 +68,9 @@ export default function LoginPage() {
 				) : null}
 
 				<Button
-					type="sumbit"
+					type="submit"
                     size="lg"
-                    className="mt-2 w-full"
+                    className="mt-1 h-11 w-full rounded-lg"
 					disabled={mutation.isPending}>
 					{mutation.isPending ? "Logging in..." : "Log in"}
 				</Button>

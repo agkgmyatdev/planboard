@@ -10,75 +10,82 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 
 export default function RegisterPage() {
-    const form = useForm({
-        resolver: zodResolver(registerSchema),
-        defaultValues: {name: "", email: "", password: "" },
-    });
+	const form = useForm({
+		resolver: zodResolver(registerSchema),
+		defaultValues: { name: "", email: "", password: "" },
+	});
 
-    const mutation = useMutation({
-        mutationFn: register,
-        onError: (error) => applyApiError(error, form.setError),
-    });
+	const mutation = useMutation({
+		mutationFn: register,
+		onError: (error) => applyApiError(error, form.setError),
+	});
 
-    const { errors } = form.formState;
-    const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
+	const { errors } = form.formState;
+	const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
 
-    return (
-        <AuthCard
-            title="Create your account"
-            description="Start organizing your tasks"
-            footer={
-                <span>
-                    Already have an account? {""}
-                    <Link
-                        to={"/login"}
-                        className="text-foreground underline">
-                        Login
-                    </Link>
-                </span>
-            }>
-            <form
-                onSubmit={onSubmit}
-                noValidate
-                className="flex flex-col gap-5">
-                <TextField
-                    id="name"
-                    label="Name"
-                    type="name"
-                    autoComplete="name"
-                    error={errors.name?.message}
-                    {...form.register("name")}
-                />
-                <TextField
-                    id="email"
-                    label="Email"
-                    type="email"
-                    autoComplete="email"
-                    error={errors.email?.message}
-                    {...form.register("email")}
-                />
-                <TextField
-                    id="password"
-                    label="Password"
-                    type="password"
-                    autoComplete="current-password"
-                    error={errors.password?.message}
-                    {...form.register("password")}
-                />
-                {errors.root ? (
-                    <p
-                        role="alert"
-                        className="text-sm text-destructive">
-                        {errors.root.message}
-                    </p>
-                ) : null}
+	return (
+		<AuthCard
+			title="Create your account"
+			description="Get started with your PlanBoard workspace."
+			footer={
+				<span>
+					Already have an account? {""}
+					<Link
+						to={"/login"}
+						className="font-medium text-foreground underline-offset-4 hover:underline">
+						Login
+					</Link>
+				</span>
+			}>
+			<form
+				onSubmit={onSubmit}
+				noValidate
+				className="flex flex-col gap-5">
+				<TextField
+					id="name"
+					label="Name"
+					type="text"
+					placeholder="Full name"
+					autoComplete="name"
+					error={errors.name?.message}
+					{...form.register("name")}
+				/>
+				<TextField
+					id="email"
+					label="Email"
+					type="email"
+					placeholder="you@example.com"
+					autoComplete="email"
+					error={errors.email?.message}
+					{...form.register("email")}
+				/>
+				<TextField
+					id="password"
+					label="Password"
+					type="password"
+					placeholder="Create a password"
+					autoComplete="new-password"
+					error={errors.password?.message}
+					{...form.register("password")}
+				/>
+				{errors.root ? (
+					<p
+						role="alert"
+						className="text-sm text-destructive">
+						{errors.root.message}
+					</p>
+				) : null}
 
-                <Button
-                    type="sumbit"
-                    disabled={mutation.isPending}>
-                    {mutation.isPending ? "Creating account..." : "Create account"}
-                </Button>
-            </form>
-        </AuthCard>
-    );
+				<Button
+					type="submit"
+					disabled={mutation.isPending}
+					size="lg"
+					className="mt-1 h-11 w-full rounded-lg">
+					{mutation.isPending
+						? "Creating account..."
+						: "Create account"}
+				</Button>
+			</form>
+		</AuthCard>
+	);
 }
