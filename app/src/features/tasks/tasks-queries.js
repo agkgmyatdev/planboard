@@ -6,6 +6,7 @@ import {
 	fetchTasks,
 	updateTask,
 } from "./tasks-api";
+import { toast } from "sonner";
 
 // Root cache key for all task-related queries
 export const TASKS_KEY = ["tasks"];
@@ -44,7 +45,19 @@ function useRefreshTasks() {
 export function useCreateTask() {
 	const refresh = useRefreshTasks();
 
-	return useMutation({ mutationFn: createTask, onSuccess: refresh });
+	return useMutation({
+		mutationFn: createTask,
+		// Notify the user after successful task creation
+		onSuccess: () => {
+			toast.success("Task created successfully");
+
+			return refresh();
+		},
+		// Notify the user when task creation fails
+		onError: () => {
+			toast.error("Could not create task");
+		},
+	});
 }
 
 // Update a task and refresh cached task data
@@ -54,7 +67,7 @@ export function useUpdateTask() {
 
 	return useMutation({
 		mutationFn: updateTask,
-		onSuccess: (updatedTask) => {
+		onSuccess: (updatedTask, variables) => {
 			// Update the cached task list with the saved task
 			queryClient.setQueryData(TASKS_LIST_KEY, (tasks) =>
 				tasks?.map((task) =>
@@ -66,6 +79,21 @@ export function useUpdateTask() {
 				taskDetailKey(updatedTask.id),
 				updatedTask,
 			);
+
+			// Detect updates triggered by the task checkbox
+			const isStatusOnlyUpdate =
+				Object.keys(variables.values).length === 1 &&
+				"status" in variables.values;
+
+			// Display a notification matching the completed action
+			if (isStatusOnlyUpdate && updatedTask.status === "DONE") {
+				toast.success("Task completed successfully");
+			} else if (isStatusOnlyUpdate && updatedTask.status === "TODO") {
+				toast.success("Task reopened successfully");
+			} else {
+				toast.success("Task updated successfully");
+			}
+
 			// Refresh task queries to reconcile with server data
 			return refresh();
 		},
@@ -78,6 +106,15 @@ export function useDeleteTask() {
 
 	return useMutation({
 		mutationFn: deleteTask,
-		onSuccess: refresh,
+		// Notify the user after successful task deletion
+		onSuccess: () => {
+			toast.success("Task deleted successfully");
+
+			return refresh();
+		},
+		// Notify the user when task deletion fails
+		onError: () => {
+			toast.error("Could not delete task");
+		},
 	});
 }

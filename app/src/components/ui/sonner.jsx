@@ -5,7 +5,7 @@ import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, SpinnerIcon } from
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  theme = "light";
 
   return (
     <Sonner
