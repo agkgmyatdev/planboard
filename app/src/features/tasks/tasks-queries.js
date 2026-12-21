@@ -49,22 +49,35 @@ export function useCreateTask() {
 
 // Update a task and refresh cached task data
 export function useUpdateTask() {
+	const queryClient = useQueryClient();
 	const refresh = useRefreshTasks();
 
-	return useMutation({ mutationFn: updateTask, onSuccess: refresh });
+	return useMutation({
+		mutationFn: updateTask,
+		onSuccess: (updatedTask) => {
+			// Update the cached task list with the saved task
+			queryClient.setQueryData(TASKS_LIST_KEY, (tasks) =>
+				tasks?.map((task) =>
+					task.id === updatedTask ? updatedTask : task,
+				),
+			);
+			// Synchronize the individual task cache
+			queryClient.setQueryData(
+				taskDetailKey(updatedTask.id),
+				updatedTask,
+			);
+			// Refresh task queries to reconcile with server data
+			return refresh();
+		},
+	});
 }
 
 // Delete a task and refresh cached task data
 export function useDeleteTask() {
-	const queryClient = useQueryClient();
+	const refresh = useRefreshTasks();
 
 	return useMutation({
 		mutationFn: deleteTask,
-		onSuccess: async () => {
-			await Promise.all([
-				refresh(),
-				queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
-			]);
-		},
+		onSuccess: refresh,
 	});
 }
