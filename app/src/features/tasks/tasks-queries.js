@@ -58,7 +58,7 @@ export function useUpdateTask() {
 			// Update the cached task list with the saved task
 			queryClient.setQueryData(TASKS_LIST_KEY, (tasks) =>
 				tasks?.map((task) =>
-					task.id === updatedTask ? updatedTask : task,
+					task.id === updatedTask.id ? updatedTask : task,
 				),
 			);
 			// Synchronize the individual task cache
