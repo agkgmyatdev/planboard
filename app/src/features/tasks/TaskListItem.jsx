@@ -23,6 +23,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { getTaskDueDateInfo } from "./task-utils";
 
 // Semantic colors for task status badges
 const STATUS_STYLES = {

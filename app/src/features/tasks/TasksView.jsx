@@ -1,21 +1,23 @@
 import { useState } from "react";
+import {
+	ListChecksIcon,
+	MagnifyingGlassIcon,
+	PlusIcon,
+} from "@phosphor-icons/react";
+
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 import { useProjects } from "../projects/projects-queries";
 import { useTasks } from "./tasks-queries";
 
 import { TASK_FILTER_DEFAULTS } from "./task-constants";
-import { filterTasks } from "./task-utils";
+import { filterTasks, groupTasksByProject } from "./task-utils";
 
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-
-import {
-    ListChecksIcon,
-    MagnifyingGlassIcon,
-    PlusIcon,
-} from "@phosphor-icons/react";
-
-import TaskCard from "./TaskCard";
+import TaskGroupList from "./TaskGroupList";
+import TaskFilters from "./TaskFilters";
+import TaskFormDialog from "./TaskFormDialog";
+import DeleteTaskDialog from "./DeleteTaskDialog";
 
 export default function TasksView() {
 	// Load tasks and projects through TanStack Query
@@ -41,10 +43,8 @@ export default function TasksView() {
 	// Derive visible tasks from the current filters
 	const filteredTasks = filterTasks(tasks, filters);
 
-	// Index projects by ID for efficient lookups
-	const projectById = new Map(
-		projects.map((project) => [project.id, project]),
-	);
+	// Group the complete task collection by project
+	const groups = groupTasksByProject(tasks, projects);
 
 	// Open the task form in create mode
 	function openCreate() {
@@ -74,30 +74,47 @@ export default function TasksView() {
 
 	// Render content according to the current query state
 	function renderContent() {
-		// Display table-like loading skeletons
+		// Display project group loading skeletons
 		if (tasksQuery.isPending) {
 			return (
 				<div
 					role="status"
-					className="overflow-hidden rounded-xl border bg-card">
+					className="flex flex-col gap-4">
 					<span className="sr-only">Loading tasks...</span>
-					<div className="border-b bg-muted/40 p-3">
-						<Skeleton className="h-4 w-32" />
-					</div>
-					{Array.from({ length: 6 }, (_, index) => (
+
+					{Array.from({ length: 2 }, (_, index) => (
 						<div
 							key={index}
-							className="flex items-center gap-4 border-b p-4 last:border-b-0">
-							<Skeleton className="size-5 rounded-sm" />
+							className="overflow-hidden rounded-xl border bg-card">
+							{/* Project header placeholder */}
+							<div className="space-y-4 p-4">
+								<div className="flex items-center gap-3">
+									<Skeleton className="size-11 rounded-lg" />
 
-							<div className="flex-1 space-y-2">
-								<Skeleton className="h-4 w-2/3" />
-								<Skeleton className="h-3 w-1/3" />
+									<div className="flex-1 space-y-2">
+										<Skeleton className="h-4 w-32" />
+										<Skeleton className="h-3 w-20" />
+									</div>
+								</div>
+
+								<Skeleton className="h-2 w-full rounded-full" />
 							</div>
 
-							<Skeleton className="h-6 w-20 rounded-full" />
+							{/* Task row placeholders */}
+							{Array.from({ length: 3 }, (_, rowIndex) => (
+								<div
+									key={rowIndex}
+									className="flex items-center gap-4 border-t p-4">
+									<Skeleton className="size-5 rounded-sm" />
 
-							<Skeleton className="hidden h-4 w-24 md:block" />
+									<div className="flex-1 space-y-2">
+										<Skeleton className="h-4 w-2/3" />
+										<Skeleton className="h-3 w-1/3" />
+									</div>
+
+									<Skeleton className="h-6 w-20 rounded-full" />
+								</div>
+							))}
 						</div>
 					))}
 				</div>
@@ -178,21 +195,119 @@ export default function TasksView() {
 			);
 		}
 
-		// Render the filtered task collection
+		// Render the project-based task list
 		return (
-			<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-				{filteredTasks.map((task) => (
-					<TaskCard
-						key={task.id}
-						task={task}
-						project={projectById.get(task.projectId)}
-						onEdit={openEdit}
-						onDelete={setDeleting}
-					/>
-				))}
-			</div>
+			<TaskGroupList
+				groups={groups}
+				filteredTasks={filteredTasks}
+				onEdit={openEdit}
+				onDelete={setDeleting}
+			/>
 		);
 	}
 
-	return
+	return (
+		<section className="flex min-w-0 flex-col gap-6">
+			{/* Page heading and primary task action */}
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div className="space-y-1">
+					<h1 className="text-2xl font-semibold tracking-tight">
+						Tasks
+					</h1>
+
+					<p className="text-sm text-muted-foreground">
+						Organize your work by project.
+					</p>
+				</div>
+
+				<Button
+					onClick={openCreate}
+					className="min-h-11 w-full sm:w-auto">
+					<PlusIcon aria-hidden="true" />
+					New task
+				</Button>
+			</div>
+
+			{/* Controlled search and filter panel */}
+			<div className="rounded-xl border bg-card p-4">
+				<TaskFilters
+					filters={filters}
+					onChange={setFilters}
+					projects={projects}
+				/>
+			</div>
+
+			{/* Display project loading status independently */}
+			{projectsQuery.isPending && (
+				<p
+					role="status"
+					className="text-sm text-muted-foreground">
+					Loading projects...
+				</p>
+			)}
+
+			{/* Allow project information to be retried */}
+			{projectsQuery.isError && (
+				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+					<p
+						role="alert"
+						className="flex-1 text-sm text-muted-foreground">
+						Project information could not be loaded.
+					</p>
+
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={projectsQuery.isFetching}
+						onClick={() => projectsQuery.refetch()}>
+						Retry
+					</Button>
+				</div>
+			)}
+
+			{/* Preserve cached tasks when background refresh fails */}
+			{tasksQuery.isError && tasksQuery.data && (
+				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+					<p
+						role="alert"
+						className="flex-1 text-sm text-muted-foreground">
+						Showing cached tasks. Refresh failed.
+					</p>
+
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={tasksQuery.isFetching}
+						onClick={() => tasksQuery.refetch()}>
+						Retry
+					</Button>
+				</div>
+			)}
+
+			{/* Display the current number of matching tasks */}
+			{tasksQuery.data && (
+				<p
+					role="status"
+					className="text-sm text-muted-foreground">
+					Showing {filteredTasks.length} of {tasks.length} tasks
+				</p>
+			)}
+
+			{/* Render loading, error, empty, or grouped tasks */}
+			{renderContent()}
+
+			{/* Shared dialog for creating and editing tasks */}
+			<TaskFormDialog
+				open={formOpen}
+				task={editing}
+				onOpenChange={handleFormOpenChange}
+			/>
+
+			{/* Confirm task deletion */}
+			<DeleteTaskDialog
+				task={deleting}
+				onClose={() => setDeleting(null)}
+			/>
+		</section>
+	);
 }
