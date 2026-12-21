@@ -1,6 +1,9 @@
 import { ALL, NO_PROJECT, TASK_FILTER_DEFAULTS } from "./task-constants";
 import { TASK_FORM_DEFAULT } from "./task-schema";
 
+// Number of milliseconds in a calendar day
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 // Return the readable label for an enum value
 export function getOptionLabel(options, value) {
 	const option = options.find((item) => item.value === value);
@@ -32,19 +35,82 @@ export function formatDueDate(value) {
 	}).format(new Date(dateValue));
 }
 
-// A completed task is never marked as overdue
-export function isTaskOverdue(task) {
-	if (task.status === "DONE") return false;
+// Calculate the number of calendar days until a deadline
+export function getDaysUntilDue(value, now = new Date()) {
+	// Normalize the API date to YYYY-MM-DD
+	const dateValue = toDateInputValue(value);
+	// Return null when no valid deadline exists
+	if (!dateValue) return null;
 
-	const dateValue = toDateInputValue(task.dueDate);
-	if (!dateValue) return false;
+	// Represent the user's local calendar date at UTC midnight
+	const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 
-	const today = new Date();
-	today.setHours(0, 0, 0, 0);
+	// Represent the deadline at UTC midnight
+	const dueDate = Date.parse(`${dateValue}T00:00:00.000Z`);
 
-	const dueDate = new Date(`${dateValue}T00:00:00`);
+	// Return the difference in calendar days
+	return (dueDate - today) / DAY_MS;
+}
 
-	return dueDate < today;
+// Resolve the display information for a task deadline
+export function getTaskDueDateInfo(task, now = new Date()) {
+	// Completed tasks should not display deadline warnings
+	if (task.status === "DONE") {
+		return {
+			type: "completed",
+			label: "Completed",
+			daysUntilDue: null,
+		};
+	}
+	// Calculate the remaining calendar days
+	const daysUntilDue = getDaysUntilDue(task.dueDate, now);
+	// Handle tasks without a valid deadline
+	if (daysUntilDue === null) {
+		return {
+			type: "none",
+			label: "No due date",
+			daysUntilDue: null,
+		};
+	}
+	// Identify incomplete tasks past their deadline
+	if (daysUntilDue < 0) {
+		const overdueDays = Math.abs(daysUntilDue);
+
+		return {
+			type: "overdue",
+			label: `${overdueDays} ${
+				overdueDays === 1 ? "day" : "days"
+			} overdue`,
+			daysUntilDue,
+		};
+	}
+	// Identify tasks that are due today
+	if (daysUntilDue === 0) {
+		return {
+			type: "today",
+			label: "Due today",
+			daysUntilDue,
+		};
+	}
+	// Identify tasks that are due tomorrow
+	if (daysUntilDue === 1) {
+		return {
+			type: "tomorrow",
+			label: "Due tomorrow",
+			daysUntilDue,
+		};
+	}
+	// Display the remaining days for future deadlines
+	return {
+		type: "upcoming",
+		label: `Due in ${daysUntilDue} days`,
+		daysUntilDue,
+	};
+}
+
+// Check whether an incomplete task is overdue
+export function isTaskOverdue(task, now = new Date()) {
+    return getTaskDueDateInfo(task, now).type === "overdue";
 }
 
 // Prepare default values for create and edit forms
@@ -174,7 +240,7 @@ export function getProjectTaskStats(tasks) {
 
 	// Calculate completion percentage without dividing by zero
 	const percentage =
-		totalTasks === 0 ? 0 : Math.floor(completedTasks / totalTasks) * 100;
+		totalTasks === 0 ? 0 : Math.floor((completedTasks / totalTasks) * 100);
 
 	// Return the calculated project statistics
 	return { totalTasks, completedTasks, remainingTasks, percentage };
