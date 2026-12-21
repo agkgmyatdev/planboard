@@ -1,4 +1,10 @@
-import { ALL, NO_PROJECT, TASK_FILTER_DEFAULTS } from "./task-constants";
+import {
+	ALL,
+	NO_PROJECT,
+	TASK_FILTER_DEFAULTS,
+	DEFAULT_TASK_SORT,
+	PRIORITY_ORDER,
+} from "./task-constants";
 import { TASK_FORM_DEFAULT } from "./task-schema";
 
 // Number of milliseconds in a calendar day
@@ -110,7 +116,7 @@ export function getTaskDueDateInfo(task, now = new Date()) {
 
 // Check whether an incomplete task is overdue
 export function isTaskOverdue(task, now = new Date()) {
-    return getTaskDueDateInfo(task, now).type === "overdue";
+	return getTaskDueDateInfo(task, now).type === "overdue";
 }
 
 // Prepare default values for create and edit forms
@@ -140,7 +146,7 @@ export function toTaskPayload(values) {
 }
 
 // Filter tasks by search text, status, priority, and project
-export function filterTasks(tasks, filters) {
+export function filterTasks(tasks, filters, now = new Date()) {
 	const search = filters.search.trim().toLowerCase();
 
 	return tasks.filter((task) => {
@@ -164,10 +170,89 @@ export function filterTasks(tasks, filters) {
 				? !task.projectId
 				: task.projectId === filters.projectId);
 
+		// Match the selected deadline condition
+		const matchesDueDate = matchesDueDateFilter(task, filters.dueDate, now);
+
 		return (
-			matchesSearch && matchesStatus && matchesPriority && matchesProject
+			matchesSearch &&
+			matchesStatus &&
+			matchesPriority &&
+			matchesProject &&
+			matchesDueDate
 		);
 	});
+}
+
+// Compare task deadlines while keeping undated tasks last
+function compareDueDates(a, b) {
+	const firstDate = toDateInputValue(a.dueDate);
+	const secondDate = toDateInputValue(b.dueDate);
+
+	// Preserve the original order for equal deadlines
+	if (firstDate === secondDate) return 0;
+
+	// Move tasks without deadlines to the end
+	if (!firstDate) return 1;
+	if (!secondDate) return -1;
+
+        // Sort valid deadlines from earliest to latest
+    return firstDate.localeCompare(secondDate);
+}
+
+// Return a sorted copy of the task collection
+export function sortTasks(tasks, sortBy = DEFAULT_TASK_SORT) {
+    const sortedTasks = [...tasks];
+
+        switch (sortBy) {
+                    case "oldest":
+            return sortedTasks.sort(
+                (a, b) =>
+                    new Date(a.createdAt) - new Date(b.createdAt),
+            );
+                    case "dueDate":
+            return sortedTasks.sort(compareDueDates);
+                    case "priority":
+            return sortedTasks.sort(
+                (a, b) =>
+                    (PRIORITY_ORDER[b.priority] ?? 0) -
+                    (PRIORITY_ORDER[a.priority] ?? 0),
+            );
+                    case "title":
+            return sortedTasks.sort(
+                (a, b) =>
+                    a.title.localeCompare(b.title, undefined, {
+                        sensitivity: "base",
+                    }),
+            );
+                    case "newest":
+        default:
+            return sortedTasks.sort(
+                (a, b) =>
+                    new Date(b.createdAt) - new Date(a.createdAt),
+            );
+    }
+}
+
+// Check whether a task matches the selected deadline filter
+function matchesDueDateFilter(task, filter, now) {
+	// Include every task when no deadline filter is active
+	if (filter === ALL) return true;
+
+	// Match tasks without a valid deadline
+	if (filter === "none") {
+		return !toDateInputValue(task.dueDate);
+	}
+
+	// Resolve the existing smart deadline information
+	const dueDateInfo = getTaskDueDateInfo(task, now);
+
+	// Include tomorrow and all future deadlines
+	if (filter === "upcoming") {
+		return dueDateInfo.daysUntilDue > 0;
+	}
+
+	// Match overdue or due-today tasks
+	return dueDateInfo.type === filter;
 }
 
 // Check whether any filter differs from the default state
