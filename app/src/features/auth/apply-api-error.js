@@ -4,6 +4,7 @@ import { isApiError } from "@/lib/api/api-error";
 export function applyApiError(error, setError) {
     if(!isApiError(error)) {
         setError("root", { message: "Could not reach the server. Try again."})
+        return;
     }
 
     const fields = Object.entries(error.fieldErrors);

@@ -23,3 +23,11 @@ export const PRIORITY_BADGE = {
 // Select items cannot use "" as a value, so these stand for "nothing chosen"
 export const ALL = "all";
 export const NO_PROJECT = "none";
+
+// Default state for all task filters
+export const TASK_FILTER_DEFAULTS = {
+    search: "",
+    status: ALL,
+    priority: ALL,
+    projectId: ALL,
+}

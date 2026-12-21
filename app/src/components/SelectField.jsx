@@ -1,6 +1,11 @@
-import { SelectTrigger, SelectValue } from "radix-ui/select";
 import { Label } from "./ui/label";
-import { Select, SelectContent, SelectItem } from "./ui/select";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "./ui/select";
 
 export default function SelectField({
 	id,
