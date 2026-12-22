@@ -8,8 +8,8 @@ import {
 import { auth } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
-import { SESSION_KEY } from "./session";
 import { apiRequest } from "@/lib/api/client";
+import { SESSION_KEY } from "./session";
 import { toast } from "sonner";
 
 // Synchronize the Firebase session with the PlanBoard profile
@@ -21,6 +21,11 @@ async function startSession(user) {
 
 	// Cancel and remove cached data from previous sessions
 	await queryClient.cancelQueries();
+
+	// Verify the session again after cancelling pending queries
+	if (auth.currentUser !== user) {
+		throw createApiError(401, "Authentication session changed");
+	}
 
 	queryClient.removeQueries({
 		predicate: (query) => query.queryKey[0] !== SESSION_KEY[0],
@@ -42,17 +47,26 @@ export async function login(values) {
 		values.password,
 	);
 	const user = credential.user;
-	// Prevent unverified accounts from opening the workspace
-	if (!user.emailVerified) {
-		await logout();
 
-		throw createApiError(
-			403,
-			"Please verify your email address before signing in.",
-		);
+	try {
+		// Require a verified email before accessing the workspace
+		if (!user.emailVerified) {
+			throw createApiError(
+				403,
+				"Please verify your email address before signing in.",
+			);
+		}
+		// Load the authenticated PlanBoard profile
+		await startSession(user);
+	} catch (error) {
+		// Clear an incomplete session for the original user
+		if (auth.currentUser === user) {
+			await logout();
+		}
+
+		// Forward the error to the login form
+		throw error;
 	}
-	// Load the authenticated PlanBoard profile
-	await startSession(user);
 }
 
 // Create a Firebase account with email and password
@@ -70,14 +84,14 @@ export async function register(values) {
 			displayName: values.name,
 		}); // Send the account verification email
 		await sendEmailVerification(user);
-
-		toast.success("Account created. Check your verification email.");
 	} finally {
 		// Require verified users to sign in again
 		if (auth.currentUser === user) {
 			await logout();
 		}
 	}
+	// Notify the user after the registration flow completes
+	toast.success("Account created. Check your verification email.");
 }
 
 // Forgets the user on this device
