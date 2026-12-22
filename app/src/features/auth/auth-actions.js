@@ -4,7 +4,9 @@ import {
 	updateProfile,
 	sendEmailVerification,
 	signOut,
+	validatePassword,
 } from "firebase/auth";
+
 import { auth } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
@@ -19,7 +21,7 @@ async function startSession(user) {
 		throw createApiError(401, "Authentication session changed");
 	}
 
-	// Cancel and remove cached data from previous sessions
+	// Cancel pending queries from previous sessions
 	await queryClient.cancelQueries();
 
 	// Verify the session again after cancelling pending queries
@@ -27,14 +29,19 @@ async function startSession(user) {
 		throw createApiError(401, "Authentication session changed");
 	}
 
+	// Remove cached data from the previous account
 	queryClient.removeQueries({
 		predicate: (query) => query.queryKey[0] !== SESSION_KEY[0],
 	});
+
 	// Retrieve the synchronized PlanBoard user profile
 	const data = await apiRequest("/api/auth/me");
+
+	// Ensure the authentication session remains unchanged
 	if (auth.currentUser !== user) {
 		throw createApiError(401, "Authentication session changed");
 	}
+
 	// Store the public user profile in the session query
 	queryClient.setQueryData(SESSION_KEY, data.user);
 }
@@ -46,6 +53,7 @@ export async function login(values) {
 		values.email,
 		values.password,
 	);
+
 	const user = credential.user;
 
 	try {
@@ -56,6 +64,7 @@ export async function login(values) {
 				"Please verify your email address before signing in.",
 			);
 		}
+
 		// Load the authenticated PlanBoard profile
 		await startSession(user);
 	} catch (error) {
@@ -71,36 +80,94 @@ export async function login(values) {
 
 // Create a Firebase account with email and password
 export async function register(values) {
+	// Validate the password against the active Firebase policy
+	const passwordStatus = await validatePassword(auth, values.password);
+
+	// Reject passwords that do not meet the configured policy
+	if (!passwordStatus.isValid) {
+		throw createApiError(400, "Password does not meet the requirements.", {
+			password: [
+				"Enter a password that meets the configured requirements.",
+			],
+		});
+	}
+
+	// Create the Firebase authentication account
 	const credential = await createUserWithEmailAndPassword(
 		auth,
 		values.email,
 		values.password,
 	);
+
 	const user = credential.user;
 
 	try {
 		// Save the user's display name
 		await updateProfile(user, {
 			displayName: values.name,
-		}); // Send the account verification email
+		});
+
+		// Send the account verification email
 		await sendEmailVerification(user);
+	} catch {
+		// Handle incomplete account setup
+		throw createApiError(
+			503,
+			"Your account was created, but setup could not be completed. Use the resend verification option on the login page.",
+		);
 	} finally {
 		// Require verified users to sign in again
 		if (auth.currentUser === user) {
 			await logout();
 		}
 	}
-	// Notify the user after the registration flow completes
+
+	// Notify the user after successful registration
 	toast.success("Account created. Check your verification email.");
 }
 
-// Forgets the user on this device
+// Resend a verification email after confirming account credentials
+export async function resendVerification(values) {
+	// Authenticate the account before resending verification
+	const credential = await signInWithEmailAndPassword(
+		auth,
+		values.email,
+		values.password,
+	);
+
+	const user = credential.user;
+
+	try {
+		// Avoid sending unnecessary verification messages
+		if (user.emailVerified) {
+			throw createApiError(
+				409,
+				"Your email is already verified. Please log in.",
+			);
+		}
+
+		// Send a fresh verification email
+		await sendEmailVerification(user);
+	} finally {
+		// Clear the temporary authentication session
+		if (auth.currentUser === user) {
+			await logout();
+		}
+	}
+
+	// Notify the user after sending the verification email
+	toast.success("Verification email sent. Check your inbox.");
+}
+
 // Clear application data associated with the previous session
 async function endSession() {
+	// Cancel pending application queries
 	await queryClient.cancelQueries();
+
+	// Reset the current application session
 	queryClient.setQueryData(SESSION_KEY, null);
 
-	// Prevent the next user from seeing the previous user's cached data
+	// Remove cached application data
 	queryClient.removeQueries({
 		predicate: (query) => query.queryKey[0] !== SESSION_KEY[0],
 	});
@@ -108,7 +175,9 @@ async function endSession() {
 
 // Sign out from Firebase and clear the local application session
 export async function logout() {
+	// End the Firebase authentication session
 	await signOut(auth);
 
+	// Clear the PlanBoard session and cached data
 	await endSession();
 }
