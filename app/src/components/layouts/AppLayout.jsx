@@ -1,5 +1,6 @@
 import { useSession } from "@/features/auth/use-session";
-import SidebarNav, { navItems } from "./SidebarNav";
+import SidebarNav from "./SidebarNav";
+import { navItems } from "./nav-items";
 import MobileNav from "./MobileNav";
 import LogoutButton from "../LogoutButton";
 import { Outlet, useLocation } from "react-router";

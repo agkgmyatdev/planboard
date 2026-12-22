@@ -1,22 +1,64 @@
-import { refreshAccessToken } from "./refresh";
+import { auth } from "@/lib/firebase";
+import { createApiError } from "./api-error";
 import { readBody, toApiError } from "./response";
 import { sendRequest } from "./send-request";
 
+// Ensure a request still belongs to the original Firebase session
+function assertCurrentUser(user) {
+	if (auth.currentUser !== user) {
+		throw createApiError(401, "Authentication session changed");
+	}
+}
+
+// Execute an authenticated API request
 export async function apiRequest(path, options = {}) {
-	let response = await sendRequest(path, options);
+	// Wait for Firebase to restore the initial authentication state
+	await auth.authStateReady();
 
-	// Access token expired: get a new one and try the same request once more
-	if (response.status === 401 && !options.skipRefresh) {
-		const refreshed = await refreshAccessToken();
+	// Capture the user associated with this request
+	const user = auth.currentUser;
 
-		if (refreshed) {
-			response = await sendRequest(path, options);
-		}
+	// Reject requests without an active Firebase session
+	if (!user) {
+		throw createApiError(401, "Authentication required");
 	}
 
+	// Retrieve a valid ID token from Firebase
+	const token = await user.getIdToken();
+
+	// Prevent requests after the authentication session changes
+	assertCurrentUser(user);
+
+	// Send the request with the current Firebase ID token
+	let response = await sendRequest(path, options, token);
+
+	// Retry authentication failures only once
+	if (response.status === 401) {
+		assertCurrentUser(user);
+
+		// Force Firebase to refresh the ID token
+		const refreshedToken = await user.getIdToken(true);
+
+		// Ensure the original Firebase session is still active
+		assertCurrentUser(user);
+
+		// Retry the request with the refreshed ID token
+		response = await sendRequest(path, options, refreshedToken);
+	}
+
+	// Reject responses from an outdated authentication session
+	assertCurrentUser(user);
+
+	// Convert unsuccessful responses into API errors
 	if (!response.ok) {
 		throw await toApiError(response);
 	}
 
-	return readBody(response);
+	// Parse the successful API response
+	const data = await readBody(response);
+
+	// Ensure the response belongs to the active session
+	assertCurrentUser(user);
+
+	return data;
 }

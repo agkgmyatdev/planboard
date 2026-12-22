@@ -1,16 +1,6 @@
-import {
-	FolderSimpleIcon,
-	ListChecksIcon,
-	SquaresFourIcon,
-} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
+import { navItems } from "./nav-items";
 import { NavLink } from "react-router";
-
-export const navItems = [
-	{ to: "/", label: "Dashboard", icon: SquaresFourIcon },
-	{ to: "/projects", label: "Projects", icon: FolderSimpleIcon },
-	{ to: "/tasks", label: "Tasks", icon: ListChecksIcon },
-];
 
 // compact: icons only on medium screens, icons and labels on large screens
 export default function SidebarNav({ compact = false, onNavigate }) {

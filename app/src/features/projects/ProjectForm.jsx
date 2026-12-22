@@ -1,9 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cn } from "@/lib/utils";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+
 import { PROJECT_COLORS, projectFormSchema } from "./project-schema";
 import { useCreateProject, useUpdateProject } from "./projects-queries";
+
 import { applyApiError } from "../auth/apply-api-error";
+
 import TextField from "@/components/TextField";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,7 +43,11 @@ export default function ProjectForm({ project, onDone }) {
 		}
 	});
 
-	const color = form.watch("color");
+	// Subscribe to changes in the selected project color
+	const color = useWatch({
+		control: form.control,
+		name: "color",
+	});
 	const { errors } = form.formState;
 
 	return (

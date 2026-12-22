@@ -7,7 +7,11 @@ import {
 import { cn } from "@/lib/utils";
 import { useUpdateTask } from "./tasks-queries";
 import { useId, useRef } from "react";
-import { formatDueDate, getOptionLabel, isTaskOverdue } from "./task-utils";
+import {
+	formatDueDate,
+	getOptionLabel,
+	getTaskDueDateInfo,
+} from "./task-utils";
 import {
 	PRIORITY_BADGE,
 	PRIORITY_OPTIONS,
@@ -23,7 +27,6 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { getTaskDueDateInfo } from "./task-utils";
 
 // Semantic colors for task status badges
 const STATUS_STYLES = {
@@ -33,10 +36,10 @@ const STATUS_STYLES = {
 };
 // Semantic styles for deadline indicators
 const DUE_DATE_STYLES = {
-    overdue: "border-transparent bg-destructive/10 text-destructive",
-    today: "border-transparent bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    tomorrow: "bg-muted text-muted-foreground",
-    upcoming: "bg-muted text-muted-foreground",
+	overdue: "border-transparent bg-destructive/10 text-destructive",
+	today: "border-transparent bg-amber-500/10 text-amber-700 dark:text-amber-400",
+	tomorrow: "bg-muted text-muted-foreground",
+	upcoming: "bg-muted text-muted-foreground",
 };
 
 // Render an interactive task item inside a project group
@@ -244,4 +247,3 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 		</li>
 	);
 }
-

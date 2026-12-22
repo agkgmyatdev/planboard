@@ -2,15 +2,13 @@ import {
 	AlertDialog,
 	AlertDialogFooter,
 	AlertDialogHeader,
-} from "@/components/ui/alert-dialog";
-import { useDeleteProject } from "./projects-queries";
-import {
 	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
 	AlertDialogTitle,
-} from "radix-ui/alert-dialog";
+} from "@/components/ui/alert-dialog";
+import { useDeleteProject } from "./projects-queries";
 import { buttonVariants } from "@/components/ui/button";
 
 // project is the one being deleted, or null when the dialog is closed
@@ -36,8 +34,8 @@ export default function DeleteProjectDialog({ project, onClose }) {
 				<AlertDialogHeader>
 					<AlertDialogTitle>Delete {project?.name}?</AlertDialogTitle>
 					<AlertDialogDescription>
-						The tasks inside stay in your list, but they will no
-						longer belong to a project.
+						This project and its associated tasks will be
+						permanently deleted. This action cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
@@ -54,7 +52,7 @@ export default function DeleteProjectDialog({ project, onClose }) {
 						Cancel
 					</AlertDialogCancel>
 					<AlertDialogAction
-						className={buttonVariants({ variant: "destructive" })}
+						variant="destructive"
 						disabled={mutation.isPending}
 						onClick={confirm}>
 						{mutation.isPending ? "Deleting..." : "Delete"}

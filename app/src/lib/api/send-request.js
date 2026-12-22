@@ -1,25 +1,29 @@
 import { env } from "@/lib/env";
-import { getAccessToken } from "./token-store";
 
-// options: { method, body, skipRefresh }
-// skipRefresh stops login/register from trying a refresh on 401
-
-export function sendRequest(path, options) {
+// Send an HTTP request using the supplied Firebase ID token
+export function sendRequest(path, options = {}, token) {
+	// Prepare headers for the outgoing API request
 	const headers = {};
 
+	// Add JSON content type when a request body exists
 	if (options.body !== undefined) {
-		headers["Content-Type"] = "Application/json";
+		headers["Content-Type"] = "application/json";
 	}
 
-	const token = getAccessToken();
 	if (token) {
 		headers.Authorization = `Bearer ${token}`;
 	}
+
 	return fetch(`${env.apiUrl}${path}`, {
 		method: options.method ?? "GET",
 		headers,
-		body: options.body === undefined ? undefined : JSON.stringify(options.body),
-		// Send the refresh token cookie to the API
-		credentials: "include",
+		body:
+			options.body === undefined
+				? undefined
+				: JSON.stringify(options.body),
+		// Firebase authentication does not require custom refresh cookies
+		credentials: "omit",
+		// Allow callers to cancel requests
+		signal: options.signal,
 	});
 }

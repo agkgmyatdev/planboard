@@ -5,7 +5,6 @@ import {
 	CardDescription,
 	CardFooter,
 	CardHeader,
-	CardTitle,
 } from "./ui/card";
 
 function Brand() {
