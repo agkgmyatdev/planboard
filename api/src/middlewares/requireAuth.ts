@@ -1,30 +1,79 @@
 import type { Request, Response, NextFunction } from "express";
-import { verifyAccessToken } from "../lib/auth/tokens.js";
-// Blocks the request unless a valid access token is sent
-export function requireAuth(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-): void {
-    const header = req.headers.authorization ?? "";
+import type { DecodedIdToken } from "firebase-admin/auth";
 
-    if (!header.startsWith("Bearer ")) {
-        res.status(401).json({ message: "Authentication required" });
-        return;
-    }
-    const token = header.slice(7); // Cut off the "Bearer " prefix (7 characters)
-    const userId = verifyAccessToken(token);
+import { firebaseAdminAuth } from "../lib/firebase-admin.js";
+import { syncFirebaseUser } from "../services/user/syncFirebaseUser.js";
+import { isFirebaseAuthError } from "../lib/auth/firebase-errors.js";
+import { createHttpError } from "../lib/errors/httpError.js";
 
-    if (!userId) {
-        res.status(401).json({ message: "Invalid or expired token" });
-        return;
-    }
+// Protect API routes using Firebase Authentication
+export async function requireAuth(
+	req: Request,
+	res: Response,
+	next: NextFunction,
+): Promise<void> {
+	// Extract the Firebase ID token from the authorization header
+	const header = req.headers.authorization ?? "";
+	const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1];
 
-    res.locals.userId = userId;
-    next();
+	// Reject requests without valid authorization credentials
+	if (!token) {
+		res.status(401).json({
+			message: "Authentication required",
+		});
+		return;
+	}
+
+	// Store the verified Firebase token claims
+	let decodedToken: DecodedIdToken;
+
+	try {
+		// Verify the ID token and check for token revocation
+		decodedToken = await firebaseAdminAuth.verifyIdToken(token, true);
+	} catch (error) {
+		// Handle invalid, expired, or revoked tokens
+		if (isFirebaseAuthError(error)) {
+			res.status(401).json({
+				message: "Invalid or expired session",
+			});
+			return;
+		}
+
+		// Handle unexpected authentication service failures
+		throw createHttpError(
+			503,
+			"Authentication service is temporarily unavailable",
+		);
+	}
+
+	// Allow only supported authentication providers
+	const provider = decodedToken.firebase.sign_in_provider;
+
+	if (provider !== "password" && provider !== "google.com") {
+		throw createHttpError(403, "Unsupported sign-in provider");
+	}
+
+	// Synchronize the Firebase identity with the local database
+	const user = await syncFirebaseUser(decodedToken);
+
+	// Store the internal database user ID for downstream controllers
+	res.locals.userId = user.id;
+
+	// Make the synchronized user available to the current request
+	res.locals.user = user;
+
+	// Continue to the protected route
+	next();
 }
 
-// Reads the user id that requireAuth stored for this request
+// Read the authenticated internal user ID from the request
 export function getAuthUserId(res: Response): string {
-    return res.locals.userId as string;
+	const userId = res.locals.userId;
+
+	// Prevent controllers from running without authentication context
+	if (typeof userId !== "string" || !userId) {
+		throw createHttpError(500, "Authentication context is missing");
+	}
+
+	return userId;
 }
