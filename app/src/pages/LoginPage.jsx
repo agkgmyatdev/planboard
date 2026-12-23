@@ -15,7 +15,7 @@ import { loginSchema } from "@/features/auth/auth-schemas";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 
 export default function LoginPage() {
@@ -26,6 +26,12 @@ export default function LoginPage() {
 			email: "",
 			password: "",
 		},
+	});
+
+	// Watch the current email address
+	const email = useWatch({
+		control: form.control,
+		name: "email",
 	});
 
 	// Handle email and password authentication
@@ -59,6 +65,11 @@ export default function LoginPage() {
 		resendMutation.isPending ||
 		googleMutation.isPending;
 
+	// Show verification recovery only for the failed login account
+	const showResendVerification =
+		mutation.error?.code === "EMAIL_NOT_VERIFIED" &&
+		mutation.variables?.email === email?.trim();
+
 	// Access form validation errors
 	const { errors } = form.formState;
 
@@ -72,7 +83,7 @@ export default function LoginPage() {
 
 	// Resend verification using validated credentials
 	const handleResend = form.handleSubmit((values) => {
-		if (isPending) return;
+		if (isPending || !showResendVerification) return;
 
 		form.clearErrors();
 		resendMutation.mutate(values);
@@ -81,6 +92,9 @@ export default function LoginPage() {
 	// Start Google authentication without form validation
 	const handleGoogleSignIn = () => {
 		if (isPending) return;
+
+		// Clear the previous email authentication state
+		mutation.reset();
 
 		form.clearErrors();
 		googleMutation.mutate();
@@ -165,17 +179,20 @@ export default function LoginPage() {
 						{mutation.isPending ? "Logging in..." : "Log in"}
 					</Button>
 
-					<Button
-						type="button"
-						variant="outline"
-						size="lg"
-						className="h-11 w-full rounded-lg"
-						disabled={isPending}
-						onClick={handleResend}>
-						{resendMutation.isPending
-							? "Sending..."
-							: "Resend verification email"}
-					</Button>
+					{/* Display verification recovery only when required */}
+					{showResendVerification && (
+						<Button
+							type="button"
+							variant="outline"
+							size="lg"
+							className="h-11 w-full rounded-lg"
+							disabled={isPending}
+							onClick={handleResend}>
+							{resendMutation.isPending
+								? "Sending..."
+								: "Resend verification email"}
+						</Button>
+					)}
 				</div>
 
 				{/* Separate authentication methods */}

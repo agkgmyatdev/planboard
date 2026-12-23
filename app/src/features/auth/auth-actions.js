@@ -9,14 +9,15 @@ import {
 	signInWithPopup,
 } from "firebase/auth";
 
+import { FirebaseError } from "firebase/app";
+import { toast } from "sonner";
+
 import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
 import { apiRequest } from "@/lib/api/client";
 
 import { SESSION_KEY } from "./session";
-import { toast } from "sonner";
-import { FirebaseError } from "firebase/app";
 
 // Synchronize the Firebase session with the PlanBoard profile
 async function startSession(user) {
@@ -63,10 +64,15 @@ export async function login(values) {
 	try {
 		// Require a verified email before accessing the workspace
 		if (!user.emailVerified) {
-			throw createApiError(
+			const error = createApiError(
 				403,
 				"Please verify your email address before signing in.",
 			);
+
+			// Identify email verification failures
+			error.code = "EMAIL_NOT_VERIFIED";
+
+			throw error;
 		}
 
 		// Load the authenticated PlanBoard profile
@@ -86,6 +92,7 @@ export async function login(values) {
 export async function loginWithGoogle() {
 	// Open the Google authentication popup
 	const credential = await signInWithPopup(auth, googleProvider);
+
 	// Retrieve the authenticated Firebase user
 	const user = credential.user;
 
@@ -97,6 +104,7 @@ export async function loginWithGoogle() {
 				"Please verify your Google email address.",
 			);
 		}
+
 		// Synchronize the Google user with PlanBoard
 		await startSession(user);
 	} catch (error) {
@@ -145,7 +153,7 @@ export async function register(values) {
 		// Handle incomplete account setup
 		throw createApiError(
 			503,
-			"Your account was created, but setup could not be completed. Use the resend verification option on the login page.",
+			"Your account was created, but setup could not be completed. Try logging in to request another verification email.",
 		);
 	} finally {
 		// Require verified users to sign in again
@@ -204,10 +212,12 @@ export async function resetPassword(values) {
 		) {
 			return;
 		}
+
 		// Forward unexpected errors to the form
 		throw error;
 	}
 }
+
 // Clear application data associated with the previous session
 async function endSession() {
 	// Cancel pending application queries
