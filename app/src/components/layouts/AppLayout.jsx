@@ -19,7 +19,10 @@ export default function AppLayout() {
 
 	// Match the current route to its navigation label
 	const pageTitle =
-		navItems.find((item) => item.to === pathname)?.label ?? "Workspace";
+		pathname === "/settings"
+			? "Settings"
+			: (navItems.find((item) => item.to === pathname)?.label ??
+				"Workspace");
 
 	return (
 		<div className="min-h-svh md:grid md:grid-cols-[4.5rem_1fr] lg:grid-cols-[16rem_1fr]">

@@ -2,14 +2,7 @@ import type { DecodedIdToken } from "firebase-admin/auth";
 import { Prisma } from "../../generated/prisma/client.js";
 import { createHttpError } from "../../lib/errors/httpError.js";
 import { prisma } from "../../lib/db/prisma.js";
-
-// Select only fields that are safe to expose to the client
-const publicUserSelect = {
-	id: true,
-	name: true,
-	email: true,
-	avatarUrl: true,
-} as const;
+import { publicUserSelect } from "./shared.js";
 
 // Resolve a verified Firebase identity to a PlanBoard user
 export async function syncFirebaseUser(decodedToken: DecodedIdToken) {

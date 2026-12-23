@@ -8,13 +8,13 @@ import {
 	MoonIcon,
 	MonitorIcon,
 	SignOutIcon,
+	GearSixIcon,
 } from "@phosphor-icons/react";
 
 import { logout } from "@/features/auth/auth-actions";
-
 import { Button } from "./ui/button";
-
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
+import { Link } from "react-router";
 
 import {
 	DropdownMenu,
@@ -103,6 +103,16 @@ export default function UserMenu({ user }) {
 						</p>
 					</div>
 				</DropdownMenuLabel>
+
+				<DropdownMenuSeparator />
+
+				{/* Navigate to account settings */}
+				<DropdownMenuItem asChild>
+					<Link to="/settings">
+						<GearSixIcon aria-hidden="true" />
+						Account Settings
+					</Link>
+				</DropdownMenuItem>
 
 				<DropdownMenuSeparator />
 

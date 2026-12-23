@@ -1,14 +1,16 @@
 import { createBrowserRouter } from "react-router";
 import ProtectedRoute from "./components/ProtectedRoute";
-import DashboardPage from "./pages/DashboardPage";
 import GuestRoute from "./components/GuestRoute";
+import AppLayout from "./components/layouts/AppLayout";
+
+import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import TasksPage from "./pages/TasksPage";
-import AppLayout from "./components/layouts/AppLayout";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import SettingsPage from "./features/settings/SettingsPage";
 
 export const router = createBrowserRouter([
 	{
@@ -20,6 +22,10 @@ export const router = createBrowserRouter([
 					{ path: "/", element: <DashboardPage /> },
 					{ path: "/projects", element: <ProjectsPage /> },
 					{ path: "/tasks", element: <TasksPage /> },
+					{
+						path: "/settings",
+						element: <SettingsPage />,
+					},
 				],
 			},
 		],
