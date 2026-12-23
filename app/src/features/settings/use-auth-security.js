@@ -24,6 +24,7 @@ export function useAuthSecurity() {
 
 			// Store only the security information required by the UI
 			setSecurity({
+				uid: user.uid,
 				emailVerified: user.emailVerified,
 				hasPassword: providers.includes("password"),
 				hasGoogle: providers.includes("google.com"),

@@ -7,12 +7,18 @@ import {
 } from "@/components/ui/card";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
-import { EnvelopeSimpleIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import {
+	EnvelopeSimpleIcon,
+	ShieldCheckIcon,
+	ArrowSquareOutIcon,
+} from "@phosphor-icons/react";
 
 import { useAuthSecurity } from "./use-auth-security";
+import ChangePasswordForm from "./ChangePasswordForm";
 
-// Display the authenticated user's security information
+// Display and manage the authenticated user's security information
 export default function SecurityCard() {
 	// Retrieve Firebase security information
 	const security = useAuthSecurity();
@@ -46,7 +52,7 @@ export default function SecurityCard() {
 					</p>
 				)}
 
-				{/* Render security details only for an authenticated user */}
+				{/* Render security details for an authenticated user */}
 				{security && (
 					<div className="divide-y divide-border">
 						{/* Email verification status */}
@@ -83,7 +89,7 @@ export default function SecurityCard() {
 						</div>
 
 						{/* Linked authentication providers */}
-						<div className="flex items-start gap-3 pt-5">
+						<div className="flex items-start gap-3 py-5 last:pb-0">
 							<div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
 								<ShieldCheckIcon
 									aria-hidden="true"
@@ -109,7 +115,7 @@ export default function SecurityCard() {
 										<Badge variant="outline">Google</Badge>
 									)}
 
-									{/* Handle unsupported or unavailable providers */}
+									{/* Handle unsupported authentication providers */}
 									{!security.hasPassword &&
 										!security.hasGoogle && (
 											<Badge variant="outline">
@@ -119,6 +125,58 @@ export default function SecurityCard() {
 								</div>
 							</div>
 						</div>
+
+						{/* Password management for password-enabled accounts */}
+						{security.hasPassword && (
+							<section className="space-y-5 py-5 last:pb-0">
+								<div className="space-y-1">
+									<h3 className="text-sm font-semibold">
+										Change password
+									</h3>
+
+									<p className="text-xs text-muted-foreground">
+										Verify your current password to set a
+										new one.
+									</p>
+								</div>
+
+								{/* Reset the form when the authenticated account changes */}
+								<ChangePasswordForm key={security.uid} />
+							</section>
+						)}
+
+						{/* External security management for Google accounts */}
+						{security.hasGoogle && (
+							<section className="space-y-4 py-5 last:pb-0">
+								<div className="space-y-1">
+									<h3 className="text-sm font-semibold">
+										Google account
+									</h3>
+
+									<p className="text-xs leading-relaxed text-muted-foreground">
+										Manage your Google password and security
+										settings through your Google Account.
+									</p>
+								</div>
+
+								{/* Open Google Account security settings */}
+								<Button
+									asChild
+									variant="outline"
+									className="w-full sm:w-auto">
+									<a
+										href="https://myaccount.google.com/security"
+										target="_blank"
+										rel="noopener noreferrer">
+										Manage Google Account
+										<ArrowSquareOutIcon
+											aria-hidden="true"
+											className="size-4"
+										/>
+									</a>
+								</Button>
+							</section>
+						)}
 					</div>
 				)}
 			</CardContent>
