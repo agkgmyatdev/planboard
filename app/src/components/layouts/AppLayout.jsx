@@ -3,9 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { useSession } from "@/features/auth/use-session";
 
 import BrandIcon from "../BrandIcon";
-import ThemeSwitcher from "../ThemeSwitcher";
 import UserMenu from "../UserMenu";
-import LogoutButton from "../LogoutButton";
 
 import SidebarNav from "./SidebarNav";
 import MobileNav from "./MobileNav";
@@ -61,16 +59,9 @@ export default function AppLayout() {
 						{pageTitle}
 					</span>
 
-					{/* Authenticated user actions */}
-					<div className="ml-auto flex shrink-0 items-center gap-2">
-						{/* Application theme preferences */}
-						<ThemeSwitcher />
-
-						{/* Authenticated user profile menu */}
+					{/* Authenticated user menu */}
+					<div className="ml-auto flex shrink-0 items-center">
 						<UserMenu user={user} />
-
-						{/* Logout action */}
-						<LogoutButton />
 					</div>
 				</header>
 

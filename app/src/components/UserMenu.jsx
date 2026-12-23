@@ -1,15 +1,37 @@
+import { useTheme } from "next-themes";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import {
+	CaretDownIcon,
+	SunIcon,
+	MoonIcon,
+	MonitorIcon,
+	SignOutIcon,
+} from "@phosphor-icons/react";
+
+import { logout } from "@/features/auth/auth-actions";
+
+import { Button } from "./ui/button";
+
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
+
 import {
 	DropdownMenu,
 	DropdownMenuTrigger,
 	DropdownMenuContent,
 	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuItem,
 } from "./ui/dropdown-menu";
-import { Button } from "./ui/button";
-import { CaretDownIcon } from "@phosphor-icons/react";
 
 // Reusable authenticated user profile menu
 export default function UserMenu({ user }) {
+	// Read and update the user's theme preference
+	const { theme, setTheme } = useTheme();
+
 	// Resolve the user's display name
 	const displayName = user.name?.trim() || "PlanBoard user";
 
@@ -19,6 +41,15 @@ export default function UserMenu({ user }) {
 		.slice(0, 2)
 		.map((word) => word.charAt(0).toUpperCase())
 		.join("");
+
+	// Handle Firebase sign-out
+	const logoutMutation = useMutation({
+		mutationFn: logout,
+
+		onError: () => {
+			toast.error("Unable to log out. Please try again.");
+		},
+	});
 
 	return (
 		<DropdownMenu>
@@ -41,21 +72,26 @@ export default function UserMenu({ user }) {
 							{initials}
 						</AvatarFallback>
 					</Avatar>
+
 					{/* Display the username on larger screens */}
 					<span className="hidden max-w-40 truncate font-medium lg:inline">
 						{displayName}
 					</span>
+
+					{/* Dropdown menu indicator */}
 					<CaretDownIcon
 						aria-hidden="true"
 						className="size-4 text-muted-foreground"
 					/>
 				</Button>
 			</DropdownMenuTrigger>
-			{/* User account information */}
+
+			{/* User profile dropdown */}
 			<DropdownMenuContent
 				align="end"
 				sideOffset={8}
 				className="w-64">
+				{/* Authenticated user information */}
 				<DropdownMenuLabel className="font-normal">
 					<div className="flex flex-col gap-1 px-1 py-1.5">
 						<p className="truncate text-sm font-semibold text-foreground">
@@ -67,6 +103,48 @@ export default function UserMenu({ user }) {
 						</p>
 					</div>
 				</DropdownMenuLabel>
+
+				<DropdownMenuSeparator />
+
+				{/* Application appearance settings */}
+				<DropdownMenuLabel>Appearance</DropdownMenuLabel>
+
+				{/* Synchronize the selected theme preference */}
+				<DropdownMenuRadioGroup
+					value={theme ?? "light"}
+					onValueChange={setTheme}>
+					{/* Light appearance */}
+					<DropdownMenuRadioItem value="light">
+						<SunIcon aria-hidden="true" />
+						Light
+					</DropdownMenuRadioItem>
+
+					{/* Dark appearance */}
+					<DropdownMenuRadioItem value="dark">
+						<MoonIcon aria-hidden="true" />
+						Dark
+					</DropdownMenuRadioItem>
+
+					{/* Follow the operating system appearance */}
+					<DropdownMenuRadioItem value="system">
+						<MonitorIcon aria-hidden="true" />
+						System
+					</DropdownMenuRadioItem>
+				</DropdownMenuRadioGroup>
+
+				<DropdownMenuSeparator />
+
+				{/* Sign out from the authenticated account */}
+				<DropdownMenuItem
+					disabled={logoutMutation.isPending}
+					onSelect={(event) => {
+						event.preventDefault();
+						logoutMutation.mutate();
+					}}>
+					<SignOutIcon aria-hidden="true" />
+
+					{logoutMutation.isPending ? "Logging out..." : "Log out"}
+				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
