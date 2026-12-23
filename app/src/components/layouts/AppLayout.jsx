@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { useSession } from "@/features/auth/use-session";
 
 import BrandIcon from "../BrandIcon";
+import ThemeSwitcher from "../ThemeSwitcher";
 import LogoutButton from "../LogoutButton";
 import SidebarNav from "./SidebarNav";
 import MobileNav from "./MobileNav";
@@ -67,6 +68,9 @@ export default function AppLayout() {
 
 					{/* Authenticated user actions */}
 					<div className="ml-auto flex shrink-0 items-center gap-2">
+						{/* Application theme preferences */}
+						<ThemeSwitcher />
+
 						{/* Decorative user initials avatar */}
 						<div
 							aria-hidden="true"
@@ -79,6 +83,7 @@ export default function AppLayout() {
 							{user.name}
 						</span>
 
+						{/* Logout action */}
 						<LogoutButton />
 					</div>
 				</header>
