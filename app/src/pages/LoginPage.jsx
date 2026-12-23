@@ -2,8 +2,15 @@ import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
+import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/apply-auth-error";
-import { login, resendVerification } from "@/features/auth/auth-actions";
+
+import {
+	login,
+	resendVerification,
+	loginWithGoogle,
+} from "@/features/auth/auth-actions";
+
 import { loginSchema } from "@/features/auth/auth-schemas";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,22 +31,38 @@ export default function LoginPage() {
 	// Handle email and password authentication
 	const mutation = useMutation({
 		mutationFn: login,
-		onError: (error) => applyAuthError(error, form.setError),
+		onError: (error) => {
+			applyAuthError(error, form.setError);
+		},
 	});
 
 	// Handle verification email requests
 	const resendMutation = useMutation({
 		mutationFn: resendVerification,
-		onError: (error) => applyAuthError(error, form.setError),
+		onError: (error) => {
+			applyAuthError(error, form.setError);
+		},
+	});
+
+	// Handle Google authentication
+	const googleMutation = useMutation({
+		mutationFn: loginWithGoogle,
+		retry: false,
+		onError: (error) => {
+			applyAuthError(error, form.setError);
+		},
 	});
 
 	// Prevent overlapping authentication requests
-	const isPending = mutation.isPending || resendMutation.isPending;
+	const isPending =
+		mutation.isPending ||
+		resendMutation.isPending ||
+		googleMutation.isPending;
 
-	// Access validation and authentication errors
+	// Access form validation errors
 	const { errors } = form.formState;
 
-	// Submit the login form
+	// Submit the email and password form
 	const onSubmit = form.handleSubmit((values) => {
 		if (isPending) return;
 
@@ -47,13 +70,21 @@ export default function LoginPage() {
 		mutation.mutate(values);
 	});
 
-	// Validate credentials before resending verification
+	// Resend verification using validated credentials
 	const handleResend = form.handleSubmit((values) => {
 		if (isPending) return;
 
 		form.clearErrors();
 		resendMutation.mutate(values);
 	});
+
+	// Start Google authentication without form validation
+	const handleGoogleSignIn = () => {
+		if (isPending) return;
+
+		form.clearErrors();
+		googleMutation.mutate();
+	};
 
 	return (
 		<AuthCard
@@ -107,7 +138,7 @@ export default function LoginPage() {
 					</p>
 				) : null}
 
-				{/* Login and verification actions */}
+				{/* Email authentication actions */}
 				<div className="flex flex-col gap-3">
 					<Button
 						type="submit"
@@ -129,6 +160,24 @@ export default function LoginPage() {
 							: "Resend verification email"}
 					</Button>
 				</div>
+
+				{/* Separate authentication methods */}
+				<div className="flex items-center gap-3">
+					<div className="h-px flex-1 bg-border" />
+
+					<span className="text-xs text-muted-foreground">
+						Or continue with
+					</span>
+
+					<div className="h-px flex-1 bg-border" />
+				</div>
+
+				{/* Google authentication option */}
+				<GoogleSignInButton
+					onClick={handleGoogleSignIn}
+					isPending={googleMutation.isPending}
+					disabled={isPending}
+				/>
 			</form>
 		</AuthCard>
 	);

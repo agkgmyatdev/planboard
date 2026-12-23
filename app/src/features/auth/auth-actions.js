@@ -5,14 +5,18 @@ import {
 	sendEmailVerification,
 	signOut,
 	validatePassword,
+	sendPasswordResetEmail,
+	signInWithPopup,
 } from "firebase/auth";
 
-import { auth } from "@/lib/firebase";
+import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
 import { apiRequest } from "@/lib/api/client";
+
 import { SESSION_KEY } from "./session";
 import { toast } from "sonner";
+import { FirebaseError } from "firebase/app";
 
 // Synchronize the Firebase session with the PlanBoard profile
 async function startSession(user) {
@@ -74,6 +78,34 @@ export async function login(values) {
 		}
 
 		// Forward the error to the login form
+		throw error;
+	}
+}
+
+// Authenticate a user with their Google account
+export async function loginWithGoogle() {
+	// Open the Google authentication popup
+	const credential = await signInWithPopup(auth, googleProvider);
+	// Retrieve the authenticated Firebase user
+	const user = credential.user;
+
+	try {
+		// Require a verified email address
+		if (!user.emailVerified) {
+			throw createApiError(
+				403,
+				"Please verify your Google email address.",
+			);
+		}
+		// Synchronize the Google user with PlanBoard
+		await startSession(user);
+	} catch (error) {
+		// Clear the incomplete authentication session
+		if (auth.currentUser === user) {
+			await logout();
+		}
+
+		// Forward the authentication error to the UI
 		throw error;
 	}
 }
@@ -159,6 +191,23 @@ export async function resendVerification(values) {
 	toast.success("Verification email sent. Check your inbox.");
 }
 
+// Request a password reset email
+export async function resetPassword(values) {
+	try {
+		// Send the Firebase password reset email
+		await sendPasswordResetEmail(auth, values.email);
+	} catch (error) {
+		// Avoid revealing whether an account exists
+		if (
+			error instanceof FirebaseError &&
+			error.code === "auth/user-not-found"
+		) {
+			return;
+		}
+		// Forward unexpected errors to the form
+		throw error;
+	}
+}
 // Clear application data associated with the previous session
 async function endSession() {
 	// Cancel pending application queries

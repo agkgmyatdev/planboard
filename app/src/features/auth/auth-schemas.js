@@ -28,3 +28,8 @@ export const loginSchema = z.object({
 	email,
 	password: z.string().min(1, "Password is required"),
 });
+
+// Validate password reset requests
+export const forgotPasswordSchema = z.object({
+  email,
+});

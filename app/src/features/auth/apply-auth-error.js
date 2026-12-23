@@ -19,6 +19,14 @@ const AUTH_ERROR_MESSAGES = {
 	"auth/user-disabled": "Unable to sign in. Please contact support.",
 	"auth/operation-not-allowed":
 		"This sign-in method is currently unavailable.",
+	"auth/popup-closed-by-user": "Google sign-in was cancelled.",
+	"auth/popup-blocked": "Please allow pop-ups in your browser and try again.",
+	"auth/cancelled-popup-request":
+		"Another sign-in request is already in progress.",
+	"auth/unauthorized-domain":
+		"Google sign-in is unavailable on this website.",
+	"auth/account-exists-with-different-credential":
+		"Please sign in using your original authentication method.",
 };
 
 // Display Firebase and API errors in authentication forms

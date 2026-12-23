@@ -2,8 +2,11 @@ import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
+import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/apply-auth-error";
-import { register } from "@/features/auth/auth-actions";
+
+import { register, loginWithGoogle } from "@/features/auth/auth-actions";
+
 import { registerSchema } from "@/features/auth/auth-schemas";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,7 +28,7 @@ export default function RegisterPage() {
 		},
 	});
 
-	// Handle Firebase account registration
+	// Handle email and password registration
 	const mutation = useMutation({
 		mutationFn: register,
 
@@ -34,14 +37,23 @@ export default function RegisterPage() {
 			navigate("/login", { replace: true });
 		},
 
-		// Display Firebase and API errors
+		// Display authentication errors
 		onError: (error) => {
 			applyAuthError(error, form.setError);
 		},
 	});
 
-	// Track the registration request state
-	const isPending = mutation.isPending;
+	// Handle Google account registration and sign-in
+	const googleMutation = useMutation({
+		mutationFn: loginWithGoogle,
+		retry: false,
+		onError: (error) => {
+			applyAuthError(error, form.setError);
+		},
+	});
+
+	// Prevent overlapping authentication requests
+	const isPending = mutation.isPending || googleMutation.isPending;
 
 	// Access form validation errors
 	const { errors } = form.formState;
@@ -53,6 +65,14 @@ export default function RegisterPage() {
 		form.clearErrors();
 		mutation.mutate(values);
 	});
+
+	// Start Google authentication without form validation
+	const handleGoogleSignIn = () => {
+		if (isPending) return;
+
+		form.clearErrors();
+		googleMutation.mutate();
+	};
 
 	return (
 		<AuthCard
@@ -85,7 +105,7 @@ export default function RegisterPage() {
 					{...form.register("name")}
 				/>
 
-				{/* User email address */}
+				{/* Email address */}
 				<TextField
 					id="email"
 					label="Email"
@@ -116,7 +136,7 @@ export default function RegisterPage() {
 					</p>
 				</div>
 
-				{/* Display general registration errors */}
+				{/* Display general authentication errors */}
 				{errors.root ? (
 					<p
 						role="alert"
@@ -125,14 +145,34 @@ export default function RegisterPage() {
 					</p>
 				) : null}
 
-				{/* Create account button */}
+				{/* Create an email and password account */}
 				<Button
 					type="submit"
 					size="lg"
 					className="mt-1 h-11 w-full rounded-lg"
 					disabled={isPending}>
-					{isPending ? "Creating account..." : "Create account"}
+					{mutation.isPending
+						? "Creating account..."
+						: "Create account"}
 				</Button>
+
+				{/* Separate authentication methods */}
+				<div className="flex items-center gap-3">
+					<div className="h-px flex-1 bg-border" />
+
+					<span className="text-xs text-muted-foreground">
+						Or continue with
+					</span>
+
+					<div className="h-px flex-1 bg-border" />
+				</div>
+
+				{/* Google account authentication */}
+				<GoogleSignInButton
+					onClick={handleGoogleSignIn}
+					isPending={googleMutation.isPending}
+					disabled={isPending}
+				/>
 			</form>
 		</AuthCard>
 	);

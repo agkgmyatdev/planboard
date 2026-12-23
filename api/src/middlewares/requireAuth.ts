@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from "express";
 import type { DecodedIdToken } from "firebase-admin/auth";
 
+import { env } from "../config/env.js";
+
 import { firebaseAdminAuth } from "../lib/firebase-admin.js";
 import { syncFirebaseUser } from "../services/user/syncFirebaseUser.js";
 import { isFirebaseAuthError } from "../lib/auth/firebase-errors.js";
@@ -31,6 +33,15 @@ export async function requireAuth(
 		// Verify the ID token and check for token revocation
 		decodedToken = await firebaseAdminAuth.verifyIdToken(token, true);
 	} catch (error) {
+		// Log the Firebase error code for local debugging
+		if (
+			env.NODE_ENV === "development" &&
+			typeof error === "object" &&
+			error !== null &&
+			"code" in error
+		) {
+			console.error("Firebase verification error:", error.code);
+		}
 		// Handle invalid, expired, or revoked tokens
 		if (isFirebaseAuthError(error)) {
 			res.status(401).json({
