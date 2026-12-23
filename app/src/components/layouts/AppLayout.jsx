@@ -4,13 +4,16 @@ import { useSession } from "@/features/auth/use-session";
 
 import BrandIcon from "../BrandIcon";
 import ThemeSwitcher from "../ThemeSwitcher";
+import UserMenu from "../UserMenu";
 import LogoutButton from "../LogoutButton";
+
 import SidebarNav from "./SidebarNav";
 import MobileNav from "./MobileNav";
 import { navItems } from "./nav-items";
 
 // Shared authenticated application layout
 export default function AppLayout() {
+	// Retrieve the authenticated user
 	const { user } = useSession();
 
 	// Read the current route
@@ -19,14 +22,6 @@ export default function AppLayout() {
 	// Match the current route to its navigation label
 	const pageTitle =
 		navItems.find((item) => item.to === pathname)?.label ?? "Workspace";
-
-	// Generate initials from the authenticated user's name
-	const initials = user.name
-		.trim()
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((word) => word.charAt(0).toUpperCase())
-		.join("");
 
 	return (
 		<div className="min-h-svh md:grid md:grid-cols-[4.5rem_1fr] lg:grid-cols-[16rem_1fr]">
@@ -71,17 +66,8 @@ export default function AppLayout() {
 						{/* Application theme preferences */}
 						<ThemeSwitcher />
 
-						{/* Decorative user initials avatar */}
-						<div
-							aria-hidden="true"
-							className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground sm:flex">
-							{initials}
-						</div>
-
-						{/* Authenticated user's name */}
-						<span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
-							{user.name}
-						</span>
+						{/* Authenticated user profile menu */}
+						<UserMenu user={user} />
 
 						{/* Logout action */}
 						<LogoutButton />
