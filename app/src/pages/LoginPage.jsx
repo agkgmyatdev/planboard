@@ -118,16 +118,33 @@ export default function LoginPage() {
 				/>
 
 				{/* Account password */}
-				<TextField
-					id="password"
-					label="Password"
-					type="password"
-					placeholder="Enter your password"
-					autoComplete="current-password"
-					disabled={isPending}
-					error={errors.password?.message}
-					{...form.register("password")}
-				/>
+				<div className="space-y-2">
+					<TextField
+						id="password"
+						label="Password"
+						type="password"
+						placeholder="Enter your password"
+						autoComplete="current-password"
+						disabled={isPending}
+						error={errors.password?.message}
+						{...form.register("password")}
+					/>
+
+					{/* Password recovery link */}
+					<div className="flex justify-end">
+						{isPending ? (
+							<span className="text-sm text-muted-foreground">
+								Forgot password?
+							</span>
+						) : (
+							<Link
+								to="/forgot-password"
+								className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
+								Forgot password?
+							</Link>
+						)}
+					</div>
+				</div>
 
 				{/* Display general authentication errors */}
 				{errors.root ? (

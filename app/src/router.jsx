@@ -8,6 +8,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import TasksPage from "./pages/TasksPage";
 import AppLayout from "./components/layouts/AppLayout";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 export const router = createBrowserRouter([
 	{
@@ -28,6 +29,10 @@ export const router = createBrowserRouter([
 		children: [
 			{ path: "/login", element: <LoginPage /> },
 			{ path: "/register", element: <RegisterPage /> },
+			{
+				path: "/forgot-password",
+				element: <ForgotPasswordPage />,
+			},
 		],
 	},
 	{ path: "*", element: <NotFoundPage /> },

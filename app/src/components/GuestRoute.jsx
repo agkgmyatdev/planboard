@@ -2,7 +2,7 @@ import { useSession } from "@/features/auth/use-session";
 import PageLoader from "./PageLoader";
 import { Navigate, Outlet, useLocation } from "react-router";
 
-// Login and register pages are only for people who are not logged in
+// Restrict authentication pages to unauthenticated users
 export default function GuestRoute() {
 	const { user, isLoading } = useSession();
     const location = useLocation();
