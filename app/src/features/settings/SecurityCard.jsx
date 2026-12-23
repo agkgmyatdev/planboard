@@ -17,6 +17,7 @@ import {
 
 import { useAuthSecurity } from "./use-auth-security";
 import ChangePasswordForm from "./ChangePasswordForm";
+import SetPasswordForm from "./SetPasswordForm";
 
 // Display and manage the authenticated user's security information
 export default function SecurityCard() {
@@ -126,6 +127,43 @@ export default function SecurityCard() {
 							</div>
 						</div>
 
+						{/* Password setup for verified Google-only accounts */}
+						{security.hasGoogle &&
+							!security.hasPassword &&
+							security.emailVerified && (
+								<section className="space-y-5 py-5 last:pb-0">
+									<div className="space-y-1">
+										<h3 className="text-sm font-semibold">
+											Set password
+										</h3>
+
+										<p className="text-xs text-muted-foreground">
+											Add a password to sign in with your
+											email address.
+										</p>
+									</div>
+
+									{/* Reset the form when the account changes */}
+									<SetPasswordForm key={security.uid} />
+								</section>
+							)}
+
+						{/* Explain why password setup is unavailable */}
+						{security.hasGoogle &&
+							!security.hasPassword &&
+							!security.emailVerified && (
+								<section className="space-y-1 py-5 last:pb-0">
+									<h3 className="text-sm font-semibold">
+										Set password
+									</h3>
+
+									<p className="text-xs text-muted-foreground">
+										Verify your email address before setting
+										a password.
+									</p>
+								</section>
+							)}
+
 						{/* Password management for password-enabled accounts */}
 						{security.hasPassword && (
 							<section className="space-y-5 py-5 last:pb-0">
@@ -140,7 +178,7 @@ export default function SecurityCard() {
 									</p>
 								</div>
 
-								{/* Reset the form when the authenticated account changes */}
+								{/* Reset the form when the account changes */}
 								<ChangePasswordForm key={security.uid} />
 							</section>
 						)}
