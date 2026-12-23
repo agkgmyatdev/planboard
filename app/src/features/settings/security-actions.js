@@ -1,13 +1,15 @@
 import {
 	EmailAuthProvider,
 	reauthenticateWithCredential,
+	reauthenticateWithPopup,
+	linkWithCredential,
 	validatePassword,
 	updatePassword,
 } from "firebase/auth";
 
 import { FirebaseError } from "firebase/app";
 
-import { auth } from "@/lib/firebase";
+import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 
 // Ensure the original authentication session is still active
@@ -105,6 +107,132 @@ export async function changePassword(values) {
 		}
 
 		// Forward unexpected password update errors
+		throw error;
+	}
+}
+
+// Ensure the account is eligible for password setup
+function assertPasswordSetupAvailable(user) {
+	// Require an authenticated user with an email address
+	if (!user?.email) {
+		throw createApiError(401, "Authentication required.");
+	}
+
+	// Require a verified email address
+	if (!user.emailVerified) {
+		throw createApiError(403, "Please verify your email address first.");
+	}
+
+	// Check existing authentication providers
+	const hasGoogle = user.providerData.some(
+		(provider) => provider.providerId === "google.com",
+	);
+
+	const hasPassword = user.providerData.some(
+		(provider) => provider.providerId === "password",
+	);
+
+	// Prevent unsupported accounts from setting a password
+	if (!hasGoogle) {
+		throw createApiError(403, "Google authentication is required.");
+	}
+
+	// Prevent overwriting an existing password
+	if (hasPassword) {
+		throw createApiError(
+			409,
+			"This account already has password authentication.",
+		);
+	}
+}
+
+// Add email and password authentication to a Google account
+export async function setPassword(values) {
+	// Retrieve the currently authenticated Firebase user
+	const user = auth.currentUser;
+
+	// Ensure the account is eligible for password setup
+	assertPasswordSetupAvailable(user);
+
+	try {
+		// Reauthenticate using the existing Google account
+		await reauthenticateWithPopup(user, googleProvider);
+	} catch (error) {
+		// Reject authentication with a different Google account
+		if (
+			error instanceof FirebaseError &&
+			error.code === "auth/user-mismatch"
+		) {
+			throw createApiError(
+				403,
+				"Please select your current Google account.",
+			);
+		}
+
+		// Forward unexpected authentication errors
+		throw error;
+	}
+
+	// Ensure the authentication session has not changed
+	assertCurrentUser(user);
+
+	// Recheck account eligibility after reauthentication
+	assertPasswordSetupAvailable(user);
+
+	// Validate the new password against the Firebase password policy
+	const passwordStatus = await validatePassword(auth, values.newPassword);
+
+	// Ensure the original user is still authenticated
+	assertCurrentUser(user);
+
+	// Reject passwords that do not meet the configured policy
+	if (!passwordStatus.isValid) {
+		throw createApiError(400, "Password does not meet the requirements.", {
+			newPassword: [
+				"Please choose a password that meets the requirements.",
+			],
+		});
+	}
+
+	// Create credentials using the existing account email
+	const credential = EmailAuthProvider.credential(
+		user.email,
+		values.newPassword,
+	);
+
+	try {
+		// Link password authentication to the existing Firebase account
+		await linkWithCredential(user, credential);
+	} catch (error) {
+		if (error instanceof FirebaseError) {
+			// Prevent duplicate or conflicting authentication providers
+			if (
+				error.code === "auth/provider-already-linked" ||
+				error.code === "auth/email-already-in-use" ||
+				error.code === "auth/credential-already-in-use"
+			) {
+				throw createApiError(
+					409,
+					"These credentials cannot be linked to your account.",
+				);
+			}
+
+			// Map Firebase password policy errors to the form field
+			if (
+				error.code === "auth/weak-password" ||
+				error.code === "auth/password-does-not-meet-requirements"
+			) {
+				throw createApiError(
+					400,
+					"Password does not meet the requirements.",
+					{
+						newPassword: ["Please choose a stronger password."],
+					},
+				);
+			}
+		}
+
+		// Forward unexpected account linking errors
 		throw error;
 	}
 }
