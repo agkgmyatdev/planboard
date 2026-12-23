@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onIdTokenChanged } from "firebase/auth";
 
 import { auth } from "@/lib/firebase";
 
@@ -9,8 +9,8 @@ export function useAuthSecurity() {
 	const [security, setSecurity] = useState(undefined);
 
 	useEffect(() => {
-		// Subscribe to Firebase authentication state changes
-		const unsubscribe = onAuthStateChanged(auth, (user) => {
+		// Subscribe to authentication and ID token changes
+		const unsubscribe = onIdTokenChanged(auth, (user) => {
 			// Clear security information when no user is authenticated
 			if (!user) {
 				setSecurity(null);
