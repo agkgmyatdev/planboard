@@ -1,6 +1,7 @@
 import { useSession } from "@/features/auth/use-session";
 import PageLoader from "@/components/PageLoader";
 import ProfileCard from "./ProfileCard";
+import SecurityCard from "./SecurityCard";
 
 // Main account settings view
 export default function SettingsView() {
@@ -27,6 +28,9 @@ export default function SettingsView() {
 			</div>
 			{/* Authenticated user profile */}
 			<ProfileCard user={user} />
+
+			{/* Account authentication and security settings */}
+			<SecurityCard />
 		</section>
   );
 }
