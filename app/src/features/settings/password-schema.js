@@ -39,3 +39,14 @@ export const changePasswordSchema = z
 			});
 		}
 	});
+
+// Validate the password setup form for Google-only accounts
+export const setPasswordSchema = z
+	.strictObject({
+		newPassword,
+		confirmPassword,
+	})
+	.refine((values) => values.newPassword === values.confirmPassword, {
+		path: ["confirmPassword"],
+		message: "Passwords do not match",
+	});
