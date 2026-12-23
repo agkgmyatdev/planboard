@@ -5,9 +5,12 @@ import {
 	CardDescription,
 	CardContent,
 } from "@/components/ui/card";
+
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
-// Display the authenticated user's profile information
+import ProfileForm from "./ProfileForm";
+
+// Display and manage the authenticated user's profile
 export default function ProfileCard({ user }) {
 	// Resolve the user's display name
 	const displayName = user.name?.trim() || "PlanBoard user";
@@ -19,65 +22,53 @@ export default function ProfileCard({ user }) {
 		.map((word) => word.charAt(0).toUpperCase())
 		.join("");
 
-        return (
-			<Card>
-				{/* Profile section heading */}
-				<CardHeader>
-					<CardTitle>Profile</CardTitle>
+	return (
+		<Card>
+			{/* Profile section heading */}
+			<CardHeader>
+				<CardTitle>Profile</CardTitle>
 
-					<CardDescription>
-						Your personal account information.
-					</CardDescription>
-				</CardHeader>
-				{/* Profile information */}
-				<CardContent className="space-y-6">
-					{/* Profile avatar and identity */}
-					<div className="flex min-w-0 items-center gap-4">
-						<Avatar className="size-16 shrink-0">
-							<AvatarImage
-								src={user.avatarUrl || undefined}
-								alt=""
-								referrerPolicy="no-referrer"
-							/>
+				<CardDescription>
+					Manage your personal account information.
+				</CardDescription>
+			</CardHeader>
 
-							<AvatarFallback className="bg-muted text-lg font-semibold">
-								{initials}
-							</AvatarFallback>
-						</Avatar>
+			{/* Profile information */}
+			<CardContent className="gap-6">
+				{/* Profile avatar and identity */}
+				<div className="flex min-w-0 items-center gap-4">
+					<Avatar className="size-16 shrink-0">
+						<AvatarImage
+							src={user.avatarUrl || undefined}
+							alt=""
+							referrerPolicy="no-referrer"
+						/>
 
-						<div className="min-w-0 space-y-1">
-							<p className="truncate font-semibold">
-								{displayName}
-							</p>
+						<AvatarFallback className="bg-muted text-lg font-semibold">
+							{initials}
+						</AvatarFallback>
+					</Avatar>
 
-							<p className="truncate text-sm text-muted-foreground">
-								{user.email}
-							</p>
-						</div>
+					{/* Display the user's identity */}
+					<div className="min-w-0 space-y-1">
+						<p className="break-words font-semibold">
+							{displayName}
+						</p>
+
+						<p className="break-all text-sm text-muted-foreground">
+							{user.email}
+						</p>
 					</div>
-					{/* Read-only account details */}
-					<dl className="grid gap-5 border-t pt-6 sm:grid-cols-2">
-						<div className="min-w-0 space-y-1">
-							<dt className="text-sm text-muted-foreground">
-								Full name
-							</dt>
+				</div>
 
-							<dd className="break-words text-sm font-medium">
-								{displayName}
-							</dd>
-						</div>
-
-						<div className="min-w-0 space-y-1">
-							<dt className="text-sm text-muted-foreground">
-								Email address
-							</dt>
-
-							<dd className="break-all text-sm font-medium">
-								{user.email}
-							</dd>
-						</div>
-					</dl>
-				</CardContent>
-			</Card>
-		);
+				{/* Editable profile information */}
+				<div className="border-t pt-6">
+					<ProfileForm
+						key={user.id}
+						user={user}
+					/>
+				</div>
+			</CardContent>
+		</Card>
+	);
 }
