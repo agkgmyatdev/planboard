@@ -33,6 +33,11 @@ export default function ProjectCard({ project, onEdit, onDelete }) {
 	// Format the project creation date
 	const createdOn = new Date(project.createdAt).toLocaleDateString();
 
+	// Use a valid project color or fall back to the default color
+	const projectColor = /^#[0-9a-fA-F]{6}$/.test(project.color ?? "")
+		? project.color
+		: "#6366f1";
+
 	return (
 		<Card className="min-w-0 gap-0 border py-0 shadow-none ring-0">
 			{/* Keep project details collapsed initially */}
@@ -45,13 +50,15 @@ export default function ProjectCard({ project, onEdit, onDelete }) {
 								type="button"
 								className="group flex w-full min-w-0 items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
 								{/* Display the configured project color */}
-								<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">
+								<span
+									className="flex size-11 shrink-0 items-center justify-center rounded-lg"
+									style={{
+										backgroundColor: `${projectColor}20`,
+									}}>
 									<FolderSimpleIcon
 										weight="duotone"
+										color={projectColor}
 										className="size-6"
-										style={{
-											color: project.color,
-										}}
 										aria-hidden="true"
 									/>
 								</span>
