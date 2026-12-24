@@ -1,4 +1,4 @@
-import { PROJECT_FILTER_DEFAULTS } from "./project-constants";
+import { PROJECT_FILTER_DEFAULTS } from "./project-constants.js";
 
 // Derive the project status from task statistics
 export function getProjectStatus(stats) {

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { NO_PROJECT, TASK_PRIORITIES, TASK_STATUSES } from "./task-constants";
+
+import {
+	NO_PROJECT,
+	TASK_PRIORITIES,
+	TASK_STATUSES,
+} from "./task-constants.js";
 
 // Validate task form values before making API requests
 export const taskFormSchema = z.object({
@@ -15,14 +20,14 @@ export const taskFormSchema = z.object({
 	status: z.enum(TASK_STATUSES, "Choose a status"),
 	priority: z.enum(TASK_PRIORITIES, "Choose a priority"),
 	dueDate: z.union([z.literal(""), z.iso.date()]),
-    projectId: z.union([z.literal(NO_PROJECT), z.uuid()])
+	projectId: z.union([z.literal(NO_PROJECT), z.uuid()]),
 });
 
 export const TASK_FORM_DEFAULT = {
-    title: "",
-    description: "",
-    status: "TODO",
-    priority: "MEDIUM",
-    dueDate: "",
-    projectId: NO_PROJECT,
-}
+	title: "",
+	description: "",
+	status: "TODO",
+	priority: "MEDIUM",
+	dueDate: "",
+	projectId: NO_PROJECT,
+};

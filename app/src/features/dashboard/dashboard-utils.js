@@ -2,9 +2,9 @@ import {
 	getProjectTaskStats,
 	getTaskDueDateInfo,
 	groupTasksByProject,
-} from "../tasks/task-utils";
+} from "../tasks/task-utils.js";
 
-import { sortProjects } from "../projects/project-utils";
+import { sortProjects } from "../projects/project-utils.js";
 
 // Calculate dashboard statistics from the current task collection
 export function getDashboardTaskStats(tasks, now = new Date()) {

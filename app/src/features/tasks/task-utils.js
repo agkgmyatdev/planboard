@@ -4,8 +4,9 @@ import {
 	TASK_FILTER_DEFAULTS,
 	DEFAULT_TASK_SORT,
 	PRIORITY_ORDER,
-} from "./task-constants";
-import { TASK_FORM_DEFAULT } from "./task-schema";
+} from "./task-constants.js";
+
+import { TASK_FORM_DEFAULT } from "./task-schema.js";
 
 // Number of milliseconds in a calendar day
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -195,42 +196,39 @@ function compareDueDates(a, b) {
 	if (!firstDate) return 1;
 	if (!secondDate) return -1;
 
-        // Sort valid deadlines from earliest to latest
-    return firstDate.localeCompare(secondDate);
+	// Sort valid deadlines from earliest to latest
+	return firstDate.localeCompare(secondDate);
 }
 
 // Return a sorted copy of the task collection
 export function sortTasks(tasks, sortBy = DEFAULT_TASK_SORT) {
-    const sortedTasks = [...tasks];
+	const sortedTasks = [...tasks];
 
-        switch (sortBy) {
-                    case "oldest":
-            return sortedTasks.sort(
-                (a, b) =>
-                    new Date(a.createdAt) - new Date(b.createdAt),
-            );
-                    case "dueDate":
-            return sortedTasks.sort(compareDueDates);
-                    case "priority":
-            return sortedTasks.sort(
-                (a, b) =>
-                    (PRIORITY_ORDER[b.priority] ?? 0) -
-                    (PRIORITY_ORDER[a.priority] ?? 0),
-            );
-                    case "title":
-            return sortedTasks.sort(
-                (a, b) =>
-                    a.title.localeCompare(b.title, undefined, {
-                        sensitivity: "base",
-                    }),
-            );
-                    case "newest":
-        default:
-            return sortedTasks.sort(
-                (a, b) =>
-                    new Date(b.createdAt) - new Date(a.createdAt),
-            );
-    }
+	switch (sortBy) {
+		case "oldest":
+			return sortedTasks.sort(
+				(a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+			);
+		case "dueDate":
+			return sortedTasks.sort(compareDueDates);
+		case "priority":
+			return sortedTasks.sort(
+				(a, b) =>
+					(PRIORITY_ORDER[b.priority] ?? 0) -
+					(PRIORITY_ORDER[a.priority] ?? 0),
+			);
+		case "title":
+			return sortedTasks.sort((a, b) =>
+				a.title.localeCompare(b.title, undefined, {
+					sensitivity: "base",
+				}),
+			);
+		case "newest":
+		default:
+			return sortedTasks.sort(
+				(a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+			);
+	}
 }
 
 // Check whether a task matches the selected deadline filter
