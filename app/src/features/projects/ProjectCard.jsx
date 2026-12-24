@@ -1,48 +1,149 @@
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { useRef } from "react";
+
+import {
+	FolderSimpleIcon,
+	CaretDownIcon,
+	DotsThreeIcon,
+	PencilSimpleIcon,
+	TrashIcon,
+} from "@phosphor-icons/react";
+
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+
+import {
+	DropdownMenu,
+	DropdownMenuTrigger,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+
+// Display an expandable project card
 export default function ProjectCard({ project, onEdit, onDelete }) {
+	// Store the action until the dropdown has closed
+	const pendingAction = useRef(null);
+
+	// Format the project creation date
 	const createdOn = new Date(project.createdAt).toLocaleDateString();
 
 	return (
-		<div className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-			<div
-				className="h-1.5"
-				style={{ backgroundColor: project.color }}
-			/>
+		<Card className="min-w-0 gap-0 border py-0 shadow-none ring-0">
+			{/* Keep project details collapsed initially */}
+			<Collapsible>
+				{/* Project heading and actions */}
+				<div className="flex min-w-0 items-center">
+					<h2 className="min-w-0 flex-1">
+						<CollapsibleTrigger asChild>
+							<button
+								type="button"
+								className="group flex w-full min-w-0 items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+								{/* Display the configured project color */}
+								<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">
+									<FolderSimpleIcon
+										weight="duotone"
+										className="size-6"
+										style={{
+											color: project.color,
+										}}
+										aria-hidden="true"
+									/>
+								</span>
 
-			<div className="flex flex-col gap-3 p-5">
-				<div className="flex items-start justify-between gap-2">
-					<h2 className="min-w-0 wrap-break-word font-semibold leading-tight">
-						{project.name}
+								{/* Project name and creation date */}
+								<span className="min-w-0 flex-1 space-y-1">
+									<span className="block wrap-break-word text-base font-semibold tracking-tight">
+										{project.name}
+									</span>
+
+									<span className="block text-xs text-muted-foreground">
+										Created {createdOn}
+									</span>
+								</span>
+
+								{/* Rotate the indicator when expanded */}
+								<CaretDownIcon
+									className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+									aria-hidden="true"
+								/>
+							</button>
+						</CollapsibleTrigger>
 					</h2>
 
-					<div className="flex shrink-0 gap-1">
-						<Button
-							variant="ghost"
-							size="icon"
-							aria-label={`Edit ${project.name}`}
-							onClick={() => onEdit(project)}>
-							<PencilSimpleIcon aria-hidden="true" />
-						</Button>
-						<Button
-							variant="ghost"
-							size="icon"
-							aria-label={`Delete ${project.name}`}
-							onClick={() => onDelete(project)}>
-							<TrashIcon aria-hidden="true" />
-						</Button>
+					{/* Project actions dropdown */}
+					<div className="shrink-0 pr-3">
+						<DropdownMenu modal={false}>
+							<DropdownMenuTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className="size-11"
+									aria-label={`Actions for ${project.name}`}>
+									<DotsThreeIcon
+										weight="bold"
+										aria-hidden="true"
+									/>
+								</Button>
+							</DropdownMenuTrigger>
+
+							<DropdownMenuContent
+								align="end"
+								className="w-40"
+								onCloseAutoFocus={(event) => {
+									const action = pendingAction.current;
+
+									pendingAction.current = null;
+
+									if (action) {
+										event.preventDefault();
+										action();
+									}
+								}}>
+								{/* Open the project edit dialog */}
+								<DropdownMenuItem
+									onSelect={() => {
+										pendingAction.current = () =>
+											onEdit(project);
+									}}>
+									<PencilSimpleIcon aria-hidden="true" />
+									Edit project
+								</DropdownMenuItem>
+
+								<DropdownMenuSeparator />
+
+								{/* Open the delete confirmation dialog */}
+								<DropdownMenuItem
+									variant="destructive"
+									onSelect={() => {
+										pendingAction.current = () =>
+											onDelete(project);
+									}}>
+									<TrashIcon aria-hidden="true" />
+									Delete project
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					</div>
 				</div>
 
-				<p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
-					{project.description ?? "No description"}
-				</p>
+				{/* Display additional project details when expanded */}
+				<CollapsibleContent className="border-t">
+					<div className="space-y-2 p-4">
+						<h3 className="text-sm font-medium">Description</h3>
 
-				<p className="text-xs text-muted-foreground">
-					Created {createdOn}
-				</p>
-			</div>
-		</div>
+						<p className="wrap-break-word whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+							{project.description || "No description provided."}
+						</p>
+					</div>
+				</CollapsibleContent>
+			</Collapsible>
+		</Card>
 	);
 }
