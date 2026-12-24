@@ -211,8 +211,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 								"border-transparent",
 								PRIORITY_STYLES[priority],
 							)}>
-							{getOptionLabel(PRIORITY_OPTIONS, priority)}{" "}
-							priority
+							{getOptionLabel(PRIORITY_OPTIONS, priority)}
 						</Badge>
 					</div>
 				)}
