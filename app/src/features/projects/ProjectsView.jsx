@@ -6,6 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
 import { useProjects } from "./projects-queries";
+import { useTasks } from "../tasks/tasks-queries";
+import { getProjectTaskStats } from "../tasks/task-utils";
 
 import ProjectCard from "./ProjectCard";
 import ProjectFormDialog from "./ProjectFormDialog";
@@ -13,11 +15,13 @@ import DeleteProjectDialog from "./DeleteProjectDialog";
 
 // Display and manage the authenticated user's projects
 export default function ProjectsView() {
-	// Load projects through TanStack Query
+	// Load projects and tasks through TanStack Query
 	const projectsQuery = useProjects();
+	const tasksQuery = useTasks();
 
-	// Provide a safe default before the query finishes
+	// Provide safe defaults before the queries finish
 	const projects = projectsQuery.data ?? [];
+	const tasks = tasksQuery.data ?? [];
 
 	// Manage create and edit dialog state
 	const [formOpen, setFormOpen] = useState(false);
@@ -25,6 +29,22 @@ export default function ProjectsView() {
 
 	// Track the project selected for deletion
 	const [deleting, setDeleting] = useState(null);
+
+	// Index tasks by their assigned project
+	const tasksByProject = new Map();
+
+	for (const task of tasks) {
+		// Ignore tasks without an assigned project
+		if (!task.projectId) continue;
+
+		// Initialize the task collection for each project
+		if (!tasksByProject.has(task.projectId)) {
+			tasksByProject.set(task.projectId, []);
+		}
+
+		// Append the task to its project collection
+		tasksByProject.get(task.projectId).push(task);
+	}
 
 	// Open the project form in create mode
 	function openCreate() {
@@ -51,21 +71,31 @@ export default function ProjectsView() {
 					{Array.from({ length: 3 }, (_, index) => (
 						<div
 							key={index}
-							className="flex items-center gap-3 rounded-xl border bg-card p-4">
-							{/* Project icon placeholder */}
-							<Skeleton className="size-11 shrink-0 rounded-lg" />
+							className="space-y-4 rounded-xl border bg-card p-4">
+							{/* Project header placeholder */}
+							<div className="flex items-center gap-3">
+								<Skeleton className="size-11 shrink-0 rounded-lg" />
 
-							{/* Project information placeholder */}
-							<div className="flex-1 space-y-2">
-								<Skeleton className="h-4 w-1/2" />
+								<div className="flex-1 space-y-2">
+									<Skeleton className="h-4 w-1/2" />
 
-								<Skeleton className="h-3 w-1/3" />
+									<Skeleton className="h-3 w-1/3" />
+								</div>
+
+								<Skeleton className="size-5 rounded-sm" />
+
+								<Skeleton className="size-8 rounded-md" />
 							</div>
 
-							{/* Project action placeholders */}
-							<Skeleton className="size-5 rounded-sm" />
+							{/* Completion information placeholder */}
+							<div className="flex items-center justify-between">
+								<Skeleton className="h-3 w-32" />
 
-							<Skeleton className="size-8 rounded-md" />
+								<Skeleton className="h-3 w-10" />
+							</div>
+
+							{/* Progress bar placeholder */}
+							<Skeleton className="h-2 w-full rounded-full" />
 						</div>
 					))}
 				</div>
@@ -98,7 +128,6 @@ export default function ProjectsView() {
 		if (projects.length === 0) {
 			return (
 				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-					{/* Empty state icon */}
 					<div className="rounded-xl bg-muted p-3">
 						<FolderSimpleIcon
 							className="size-8 text-muted-foreground"
@@ -112,7 +141,6 @@ export default function ProjectsView() {
 						Create your first project to organize related tasks.
 					</p>
 
-					{/* Create the first project */}
 					<Button
 						onClick={openCreate}
 						className="min-h-11">
@@ -130,6 +158,13 @@ export default function ProjectsView() {
 					<ProjectCard
 						key={project.id}
 						project={project}
+						stats={
+							tasksQuery.data
+								? getProjectTaskStats(
+										tasksByProject.get(project.id) ?? [],
+									)
+								: null
+						}
 						onEdit={openEdit}
 						onDelete={setDeleting}
 					/>
@@ -152,7 +187,6 @@ export default function ProjectsView() {
 					</p>
 				</div>
 
-				{/* Create a new project */}
 				<Button
 					onClick={openCreate}
 					className="min-h-11 w-full sm:w-auto">
@@ -161,7 +195,7 @@ export default function ProjectsView() {
 				</Button>
 			</div>
 
-			{/* Preserve cached projects when background refresh fails */}
+			{/* Preserve cached projects when refresh fails */}
 			{projectsQuery.isError && projectsQuery.data && (
 				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
 					<p
@@ -175,6 +209,36 @@ export default function ProjectsView() {
 						size="sm"
 						disabled={projectsQuery.isFetching}
 						onClick={() => projectsQuery.refetch()}>
+						Retry
+					</Button>
+				</div>
+			)}
+
+			{/* Display task statistics loading independently */}
+			{projects.length > 0 && tasksQuery.isPending && (
+				<p
+					role="status"
+					className="text-sm text-muted-foreground">
+					Loading project statistics...
+				</p>
+			)}
+
+			{/* Handle task statistics fetching errors */}
+			{projects.length > 0 && tasksQuery.isError && (
+				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+					<p
+						role="alert"
+						className="flex-1 text-sm text-muted-foreground">
+						{tasksQuery.data
+							? "Showing cached statistics. Refresh failed."
+							: "Project statistics could not be loaded."}
+					</p>
+
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={tasksQuery.isFetching}
+						onClick={() => tasksQuery.refetch()}>
 						Retry
 					</Button>
 				</div>
