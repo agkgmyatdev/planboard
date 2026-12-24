@@ -1,19 +1,17 @@
 import { FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Checkbox } from "@/components/ui/checkbox";
-
 import { Badge } from "@/components/ui/badge";
-
 import { cn } from "@/lib/utils";
 
 import { useUpdateTask } from "@/features/tasks/tasks-queries";
+import { getOptionLabel } from "@/features/tasks/task-utils";
 
 import {
-	PRIORITY_BADGE,
+	PRIORITY_STYLES,
 	PRIORITY_OPTIONS,
 } from "@/features/tasks/task-constants";
 
-import { getOptionLabel } from "@/features/tasks/task-utils";
 
 // Display an interactive dashboard deadline task
 export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
@@ -84,7 +82,12 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 						<span className="wrap-break-word">{projectName}</span>
 					</span>
 
-					<Badge variant={PRIORITY_BADGE[task.priority] ?? "outline"}>
+					<Badge
+						variant="outline"
+						className={cn(
+							"border-transparent",
+							PRIORITY_STYLES[task.priority],
+						)}>
 						{priorityLabel}
 					</Badge>
 				</div>
@@ -95,7 +98,7 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 						"text-xs font-medium",
 
 						deadline.type === "overdue"
-							? "text-destructive"
+							? "text-task-overdue"
 							: deadline.type === "today"
 								? "text-task-in-progress"
 								: "text-task-todo",

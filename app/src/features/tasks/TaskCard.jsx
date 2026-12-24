@@ -1,18 +1,20 @@
-import {
-	CalendarBlankIcon,
-	FolderSimpleIcon,
-	PencilSimpleIcon,
-	TrashIcon,
-} from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { formatDueDate, getOptionLabel, isTaskOverdue } from "./task-utils";
 import {
-	PRIORITY_BADGE,
+    PRIORITY_STYLES,
 	PRIORITY_OPTIONS,
+	STATUS_STYLES,
 	STATUS_OPTIONS,
 } from "./task-constants";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+    CalendarBlankIcon,
+    FolderSimpleIcon,
+    PencilSimpleIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 
 // Semantic colors for task status badges
 const STATUS_STYLES = {
@@ -40,12 +42,18 @@ export default function TaskCard({ task, project, onEdit, onDelete }) {
 				<Badge
 					variant="outline"
 					className={cn(
-						"border-transparent px-2.5 py-1 ",
+						"border-transparent px-2.5 py-1",
 						STATUS_STYLES[task.status],
 					)}>
 					{statusLabel}
 				</Badge>
-				<Badge variant={PRIORITY_BADGE[task.priority] ?? "outline"}>
+
+				<Badge
+					variant="outline"
+					className={cn(
+						"border-transparent",
+						PRIORITY_STYLES[task.priority],
+					)}>
 					{priorityLabel}
 				</Badge>
 			</div>
@@ -66,8 +74,8 @@ export default function TaskCard({ task, project, onEdit, onDelete }) {
 			<div className="flex flex-wrap items-center gap-2">
 				<div
 					className={cn(
-						"flex items-center gap-1.5 text-xs ",
-						overdue ? "text-destructive " : "text-muted-foreground",
+						"flex items-center gap-1.5 text-xs",
+						overdue ? "text-task-overdue" : "text-muted-foreground",
 					)}>
 					<CalendarBlankIcon
 						aria-hidden="true"
@@ -75,7 +83,13 @@ export default function TaskCard({ task, project, onEdit, onDelete }) {
 					/>
 					<span>{formatDueDate(task.dueDate)}</span>
 				</div>
-				{overdue ? <Badge variant="destructive">Overdue</Badge> : null}
+				{overdue && (
+					<Badge
+						variant="outline"
+						className="border-transparent bg-task-overdue/10 text-task-overdue">
+						Overdue
+					</Badge>
+				)}
 			</div>
 
 			{/* Project information and task actions */}

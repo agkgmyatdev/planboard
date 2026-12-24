@@ -1,9 +1,3 @@
-import {
-	CalendarBlankIcon,
-	DotsThreeIcon,
-	PencilSimpleIcon,
-	TrashIcon,
-} from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { useUpdateTask } from "./tasks-queries";
 import { useId, useRef } from "react";
@@ -13,10 +7,18 @@ import {
 	getTaskDueDateInfo,
 } from "./task-utils";
 import {
-	PRIORITY_BADGE,
+	PRIORITY_STYLES,
 	PRIORITY_OPTIONS,
+	STATUS_STYLES,
 	STATUS_OPTIONS,
 } from "./task-constants";
+
+import {
+	CalendarBlankIcon,
+	DotsThreeIcon,
+	PencilSimpleIcon,
+	TrashIcon,
+} from "@phosphor-icons/react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,18 +30,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
-// Semantic colors for task status badges
-const STATUS_STYLES = {
-	TODO: "bg-muted text-muted-foreground",
-	IN_PROGRESS: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-	DONE: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-};
 // Semantic styles for deadline indicators
 const DUE_DATE_STYLES = {
-	overdue: "border-transparent bg-destructive/10 text-destructive",
-	today: "border-transparent bg-amber-500/10 text-amber-700 dark:text-amber-400",
-	tomorrow: "bg-muted text-muted-foreground",
-	upcoming: "bg-muted text-muted-foreground",
+	overdue: "border-transparent bg-task-overdue/10 text-task-overdue",
+	today: "border-transparent bg-task-in-progress/10 text-task-in-progress",
+	tomorrow: "border-transparent bg-task-todo/10 text-task-todo",
+	upcoming: "border-transparent bg-task-todo/10 text-task-todo",
 };
 
 // Render an interactive task item inside a project group
@@ -96,13 +92,14 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 				<label
 					htmlFor={checkboxId}
 					className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+					{/* Controlled checkbox for task completion */}
 					<Checkbox
 						id={checkboxId}
 						checked={isDone}
 						onCheckedChange={handleCheckedChange}
 						disabled={mutation.isPending}
 						aria-label={`Complete ${task.title}`}
-						className="size-5 data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600 data-[state=checked]:text-white"
+						className="size-5 data-checked:border-task-done data-checked:bg-task-done data-checked:text-card dark:data-checked:bg-task-done"
 					/>
 				</label>
 
@@ -138,9 +135,11 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 
 						{/* Task priority */}
 						<Badge
-							variant={
-								PRIORITY_BADGE[task.priority] ?? "outline"
-							}>
+							variant="outline"
+							className={cn(
+								"border-transparent",
+								PRIORITY_STYLES[task.priority],
+							)}>
 							{priorityLabel}
 						</Badge>
 
@@ -149,7 +148,7 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 							className={cn(
 								"flex items-center gap-1 text-xs",
 								overdue
-									? "text-destructive"
+									? "text-task-overdue"
 									: "text-muted-foreground",
 							)}>
 							<CalendarBlankIcon

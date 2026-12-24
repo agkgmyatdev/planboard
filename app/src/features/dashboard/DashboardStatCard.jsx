@@ -27,12 +27,12 @@ const STAT_VARIANTS = {
 	},
 
 	destructive: {
-		icon: "bg-destructive/10 text-destructive",
-		value: "text-destructive",
+		icon: "bg-task-overdue/10 text-task-overdue",
+		value: "text-task-overdue",
 	},
 };
 
-// Display a reusable dashboard statistic card
+// Display a reusable dashboard statistic
 export default function DashboardStatCard({
 	label,
 	value,

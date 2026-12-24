@@ -28,9 +28,6 @@ export default function DashboardOverview({
 
 	const isTasksLoading = tasksQuery.isPending && !hasTaskData;
 
-	// Determine whether overdue tasks require attention
-	const hasOverdueTasks = (stats?.overdueTasks ?? 0) > 0;
-
 	return (
 		<section
 			aria-label="Workspace overview"
@@ -108,13 +105,13 @@ export default function DashboardOverview({
 					variant="success"
 				/>
 
-				{/* Overdue tasks */}
+				{/* Display overdue tasks using a consistent red color */}
 				<DashboardStatCard
 					label="Overdue tasks"
 					value={stats?.overdueTasks}
 					icon={ClockIcon}
 					isLoading={isTasksLoading}
-					variant={hasOverdueTasks ? "destructive" : "default"}
+					variant="destructive"
 				/>
 			</div>
 		</section>

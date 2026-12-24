@@ -1,11 +1,8 @@
-import { Link } from "react-router";
-
 import {
 	ArrowRightIcon,
 	CalendarBlankIcon,
 	CheckCircleIcon,
 } from "@phosphor-icons/react";
-
 import {
 	Card,
 	CardHeader,
@@ -13,17 +10,13 @@ import {
 	CardDescription,
 	CardContent,
 } from "@/components/ui/card";
-
 import { Button } from "@/components/ui/button";
-
 import { Badge } from "@/components/ui/badge";
-
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { Link } from "react-router";
 import { cn } from "@/lib/utils";
-
 import { getDashboardDeadlineGroups } from "./dashboard-utils";
-
 import DashboardDeadlineTaskItem from "./DashboardDeadlineTaskItem";
 
 // Limit the number of tasks displayed in each group
@@ -31,21 +24,21 @@ const TASK_PREVIEW_LIMIT = 3;
 
 // Define the dashboard deadline groups
 const DEADLINE_GROUPS = [
-	{
-		key: "overdue",
-		label: "Overdue",
-		color: "text-destructive",
-	},
-	{
-		key: "today",
-		label: "Due today",
-		color: "text-task-in-progress",
-	},
-	{
-		key: "upcoming",
-		label: "Upcoming",
-		color: "text-task-todo",
-	},
+    {
+        key: "overdue",
+        label: "Overdue",
+        color: "text-task-overdue",
+    },
+    {
+        key: "today",
+        label: "Due today",
+        color: "text-task-in-progress",
+    },
+    {
+        key: "upcoming",
+        label: "Upcoming",
+        color: "text-task-todo",
+    },
 ];
 
 // Display upcoming and overdue tasks
