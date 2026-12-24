@@ -9,7 +9,6 @@ import {
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useDeleteProject } from "./projects-queries";
-import { buttonVariants } from "@/components/ui/button";
 
 // project is the one being deleted, or null when the dialog is closed
 export default function DeleteProjectDialog({ project, onClose }) {
