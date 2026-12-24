@@ -15,6 +15,8 @@ import DashboardTaskChart from "@/features/dashboard/DashboardTaskChart";
 
 import DashboardProjectProgress from "@/features/dashboard/DashboardProjectProgress";
 
+import DashboardTaskDeadlines from "@/features/dashboard/DashboardTaskDeadlines";
+
 import PageLoader from "@/components/PageLoader";
 
 // Display the main workspace dashboard
@@ -84,6 +86,13 @@ export default function DashboardPage() {
 					tasksQuery={tasksQuery}
 				/>
 			</div>
+
+			{/* Display upcoming and overdue tasks */}
+			<DashboardTaskDeadlines
+				tasksQuery={tasksQuery}
+				projectsQuery={projectsQuery}
+				now={now}
+			/>
 		</section>
 	);
 }

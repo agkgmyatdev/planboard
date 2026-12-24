@@ -1,0 +1,126 @@
+import { FolderSimpleIcon } from "@phosphor-icons/react";
+
+import { Checkbox } from "@/components/ui/checkbox";
+
+import { Badge } from "@/components/ui/badge";
+
+import { cn } from "@/lib/utils";
+
+import { useUpdateTask } from "@/features/tasks/tasks-queries";
+
+import {
+	PRIORITY_BADGE,
+	PRIORITY_OPTIONS,
+} from "@/features/tasks/task-constants";
+
+import { getOptionLabel } from "@/features/tasks/task-utils";
+
+// Display an interactive dashboard deadline task
+export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
+	// Create a mutation for completing the task
+	const mutation = useUpdateTask();
+
+	// Determine whether the task is completed
+	const isDone = task.status === "DONE";
+
+	// Resolve the associated project name
+	const projectName =
+		project?.name ??
+		(task.projectId ? "Project unavailable" : "No project");
+
+	// Resolve the readable priority label
+	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
+
+	// Resolve the configured project color
+	const projectColor = /^#[0-9a-fA-F]{6}$/.test(project?.color ?? "")
+		? project.color
+		: undefined;
+
+	// Complete the task when the checkbox is selected
+	function handleCheckedChange(checked) {
+		// Prevent invalid and duplicate requests
+		if (checked !== true || mutation.isPending || isDone) {
+			return;
+		}
+
+		// Update only the task status
+		mutation.mutate({
+			id: task.id,
+			values: {
+				status: "DONE",
+			},
+		});
+	}
+
+	return (
+		<li
+			aria-busy={mutation.isPending}
+			className="flex min-w-0 items-start gap-3 py-3">
+			{/* Display the task completion checkbox */}
+			<Checkbox
+				checked={isDone}
+				onCheckedChange={handleCheckedChange}
+				disabled={mutation.isPending}
+				aria-label={`Complete ${task.title}`}
+				className="mt-0.5 size-5 data-checked:border-task-done data-checked:bg-task-done data-checked:text-card dark:data-checked:bg-task-done"
+			/>
+
+			{/* Display the main task information */}
+			<div className="min-w-0 flex-1 space-y-2">
+				<p className="wrap-break-word text-sm font-medium">
+					{task.title}
+				</p>
+
+				{/* Display project and priority information */}
+				<div className="flex flex-wrap items-center gap-2">
+					<span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+						<FolderSimpleIcon
+							weight="duotone"
+							color={projectColor}
+							className="size-4 shrink-0"
+							aria-hidden="true"
+						/>
+
+						<span className="wrap-break-word">{projectName}</span>
+					</span>
+
+					<Badge variant={PRIORITY_BADGE[task.priority] ?? "outline"}>
+						{priorityLabel}
+					</Badge>
+				</div>
+
+				{/* Display the calculated deadline information */}
+				<p
+					className={cn(
+						"text-xs font-medium",
+
+						deadline.type === "overdue"
+							? "text-destructive"
+							: deadline.type === "today"
+								? "text-task-in-progress"
+								: "text-task-todo",
+					)}>
+					{deadline.label}
+				</p>
+
+				{/* Inform the user while completing the task */}
+				{mutation.isPending && (
+					<p
+						role="status"
+						className="text-xs text-muted-foreground">
+						Completing task...
+					</p>
+				)}
+
+				{/* Display an error when the update fails */}
+				{mutation.isError && (
+					<p
+						role="alert"
+						className="text-xs text-destructive">
+						Could not complete task. Please try again.
+					</p>
+				)}
+			</div>
+		</li>
+	);
+}

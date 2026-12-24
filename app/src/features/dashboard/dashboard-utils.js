@@ -101,3 +101,53 @@ export function getDashboardProjectProgress(projects, tasks) {
 		};
 	});
 }
+
+// Group incomplete tasks by their deadline
+export function getDashboardDeadlineGroups(tasks, now = new Date()) {
+	// Initialize deadline groups
+	const groups = {
+		overdue: [],
+		today: [],
+		upcoming: [],
+	};
+
+	// Process every task in the workspace
+	for (const task of tasks) {
+		// Reuse the existing deadline calculation
+		const deadline = getTaskDueDateInfo(task, now);
+
+		// Skip completed tasks and tasks without deadlines
+		if (deadline.daysUntilDue === null) {
+			continue;
+		}
+
+		// Store the task with its calculated deadline
+		const item = {
+			task,
+			deadline,
+		};
+
+		// Group overdue tasks
+		if (deadline.daysUntilDue < 0) {
+			groups.overdue.push(item);
+		}
+
+		// Group tasks due today
+		else if (deadline.daysUntilDue === 0) {
+			groups.today.push(item);
+		}
+
+		// Include tasks due within the next seven days
+		else if (deadline.daysUntilDue <= 7) {
+			groups.upcoming.push(item);
+		}
+	}
+
+	// Sort every group by the earliest deadline
+	for (const items of Object.values(groups)) {
+		items.sort((a, b) => a.deadline.daysUntilDue - b.deadline.daysUntilDue);
+	}
+
+	// Return the grouped deadline tasks
+	return groups;
+}
