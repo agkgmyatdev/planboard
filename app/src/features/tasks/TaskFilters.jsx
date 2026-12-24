@@ -1,12 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import FilterToolbar from "@/components/FilterToolbar";
 import SelectField from "@/components/SelectField";
-
-import {
-	ArrowCounterClockwiseIcon,
-	MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
 
 import {
 	ALL,
@@ -18,21 +11,20 @@ import {
 	TASK_FILTER_DEFAULTS,
 } from "./task-constants";
 
-import { hasActiveTaskFilters } from "./task-utils";
-
 // Controlled filters for the task list
 export default function TaskFilters({ filters, onChange, projects = [] }) {
-	// Build project options from the current project list
+	// Build project options dynamically
 	const projectOptions = [
 		{ value: ALL, label: "All projects" },
 		{ value: NO_PROJECT, label: "No project" },
+
 		...projects.map((project) => ({
 			value: project.id,
 			label: project.name,
 		})),
 	];
 
-	// Update one filter while preserving the remaining filters
+	// Update one filter while preserving other filters
 	function updateFilter(key, value) {
 		onChange({
 			...filters,
@@ -40,54 +32,30 @@ export default function TaskFilters({ filters, onChange, projects = [] }) {
 		});
 	}
 
-	// Restore filters and sorting to their default values
+	// Restore default task filters and sorting
 	function resetFilter() {
 		onChange({ ...TASK_FILTER_DEFAULTS });
 	}
 
+	// Count changed advanced options
+	const activeCount = [
+		"status",
+		"priority",
+		"projectId",
+		"dueDate",
+		"sortBy",
+	].filter((key) => filters[key] !== TASK_FILTER_DEFAULTS[key]).length;
+
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
-			{/* Filter panel header */}
-			<div className="flex items-center justify-between gap-3">
-				<h2 className="text-sm font-medium">Filters</h2>
-
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					onClick={resetFilter}
-					disabled={!hasActiveTaskFilters(filters)}>
-					<ArrowCounterClockwiseIcon aria-hidden="true" />
-					Reset
-				</Button>
-			</div>
-
-			{/* Responsive filter controls */}
+		<FilterToolbar
+			search={filters.search}
+			searchLabel="Search tasks"
+			onSearchChange={(value) => updateFilter("search", value)}
+			activeCount={activeCount}
+			onReset={resetFilter}>
+			{/* Advanced task filters */}
 			<div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-				{/* Search tasks by title or description */}
-				<div className="flex min-w-0 flex-col gap-2">
-					<Label htmlFor="task-search">Search</Label>
-
-					<div className="relative">
-						<MagnifyingGlassIcon
-							className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-							aria-hidden="true"
-						/>
-
-						<Input
-							id="task-search"
-							type="search"
-							placeholder="Search tasks..."
-							value={filters.search}
-							onChange={(event) =>
-								updateFilter("search", event.target.value)
-							}
-							className="h-11 rounded-lg bg-card pl-9"
-						/>
-					</div>
-				</div>
-
-				{/* Filter tasks by status */}
+				{/* Filter by status */}
 				<SelectField
 					id="filter-status"
 					label="Status"
@@ -102,7 +70,7 @@ export default function TaskFilters({ filters, onChange, projects = [] }) {
 					onValueChange={(value) => updateFilter("status", value)}
 				/>
 
-				{/* Filter tasks by priority */}
+				{/* Filter by priority */}
 				<SelectField
 					id="filter-priority"
 					label="Priority"
@@ -117,7 +85,7 @@ export default function TaskFilters({ filters, onChange, projects = [] }) {
 					onValueChange={(value) => updateFilter("priority", value)}
 				/>
 
-				{/* Filter tasks by project */}
+				{/* Filter by project */}
 				<SelectField
 					id="filter-project"
 					label="Project"
@@ -126,7 +94,7 @@ export default function TaskFilters({ filters, onChange, projects = [] }) {
 					onValueChange={(value) => updateFilter("projectId", value)}
 				/>
 
-				{/* Filter tasks by their deadline */}
+				{/* Filter by deadline */}
 				<SelectField
 					id="filter-due-date"
 					label="Due date"
@@ -144,6 +112,6 @@ export default function TaskFilters({ filters, onChange, projects = [] }) {
 					onValueChange={(value) => updateFilter("sortBy", value)}
 				/>
 			</div>
-		</div>
+		</FilterToolbar>
 	);
 }

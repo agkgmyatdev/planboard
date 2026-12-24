@@ -1,12 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import FilterToolbar from "@/components/FilterToolbar";
 import SelectField from "@/components/SelectField";
-
-import {
-	ArrowCounterClockwiseIcon,
-	MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
 
 import {
 	PROJECT_FILTER_DEFAULTS,
@@ -14,15 +7,13 @@ import {
 	PROJECT_SORT_OPTIONS,
 } from "./project-constants";
 
-import { hasActiveProjectFilters } from "./project-utils";
-
 // Controlled filters for the project list
 export default function ProjectFilters({
 	filters,
 	onChange,
 	statsAvailable = false,
 }) {
-	// Update one filter while preserving the remaining filters
+	// Update one filter while preserving other filters
 	function updateFilter(key, value) {
 		onChange({
 			...filters,
@@ -30,61 +21,31 @@ export default function ProjectFilters({
 		});
 	}
 
-	// Restore the default project filters
+	// Restore default project filters
 	function resetFilters() {
 		onChange({ ...PROJECT_FILTER_DEFAULTS });
 	}
 
-	// Disable progress sorting when task statistics are unavailable
+	// Disable progress sorting when statistics are unavailable
 	const sortOptions = PROJECT_SORT_OPTIONS.map((option) => ({
 		...option,
 		disabled: option.value === "progress" && !statsAvailable,
 	}));
 
+	// Count changed advanced options
+	const activeCount = ["status", "sortBy"].filter(
+		(key) => filters[key] !== PROJECT_FILTER_DEFAULTS[key],
+	).length;
+
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
-			{/* Filter panel header */}
-			<div className="flex items-center justify-between gap-3">
-				<h2 className="text-sm font-medium">Filters</h2>
-
-				{/* Restore the default filter values */}
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					onClick={resetFilters}
-					disabled={!hasActiveProjectFilters(filters)}>
-					<ArrowCounterClockwiseIcon aria-hidden="true" />
-					Reset
-				</Button>
-			</div>
-
-			{/* Responsive project filter controls */}
-			<div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-				{/* Search projects by name or description */}
-				<div className="flex min-w-0 flex-col gap-2">
-					<Label htmlFor="project-search">Search</Label>
-
-					<div className="relative">
-						<MagnifyingGlassIcon
-							className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-							aria-hidden="true"
-						/>
-
-						<Input
-							id="project-search"
-							type="search"
-							placeholder="Search projects..."
-							value={filters.search}
-							onChange={(event) =>
-								updateFilter("search", event.target.value)
-							}
-							className="h-11 rounded-lg bg-card pl-9"
-						/>
-					</div>
-				</div>
-
-				{/* Filter projects by their derived status */}
+		<FilterToolbar
+			search={filters.search}
+			searchLabel="Search projects"
+			onSearchChange={(value) => updateFilter("search", value)}
+			activeCount={activeCount}
+			onReset={resetFilters}>
+			{/* Advanced project filters */}
+			<div className="grid min-w-0 gap-4 sm:grid-cols-2">
 				<SelectField
 					id="project-filter-status"
 					label="Status"
@@ -94,7 +55,6 @@ export default function ProjectFilters({
 					onValueChange={(value) => updateFilter("status", value)}
 				/>
 
-				{/* Sort the visible project collection */}
 				<SelectField
 					id="project-filter-sort"
 					label="Sort by"
@@ -111,6 +71,6 @@ export default function ProjectFilters({
 					statistics.
 				</p>
 			)}
-		</div>
+		</FilterToolbar>
 	);
 }
