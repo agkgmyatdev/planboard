@@ -1,12 +1,14 @@
 import type { DecodedIdToken } from "firebase-admin/auth";
+
 import { Prisma } from "../../generated/prisma/client.js";
 import { createHttpError } from "../../lib/errors/httpError.js";
-import { prisma } from "../../lib/db/prisma.js";
+import { withFirebaseUserLock } from "../../lib/db/firebase-user-lock.js";
+
 import { publicUserSelect } from "./shared.js";
 
 // Resolve a verified Firebase identity to a PlanBoard user
 export async function syncFirebaseUser(decodedToken: DecodedIdToken) {
-	// Require an email address from the verified Firebase token
+	// Normalize the verified email address
 	const email = decodedToken.email?.trim().toLowerCase();
 
 	if (!email) {
@@ -18,62 +20,61 @@ export async function syncFirebaseUser(decodedToken: DecodedIdToken) {
 		throw createHttpError(403, "Please verify your email address");
 	}
 
-	// Find the existing user by their Firebase identity
-	const existingUser = await prisma.user.findUnique({
-		where: {
-			firebaseUid: decodedToken.uid,
-		},
-		select: publicUserSelect,
-	});
-
-	// Reuse the existing account instead of creating duplicates
-	if (existingUser) {
-		return existingUser;
-	}
-
-	// Resolve the initial display name
-	const name =
-		typeof decodedToken.name === "string"
-			? decodedToken.name.trim().slice(0, 50) || "PlanBoard user"
-			: email.split("@")[0] || "PlanBoard user";
-
-	// Accept an optional HTTPS profile image
-	const avatarUrl =
-		typeof decodedToken.picture === "string" &&
-		decodedToken.picture.startsWith("https://")
-			? decodedToken.picture
-			: null;
+	const firebaseUid = decodedToken.uid;
 
 	try {
-		// Provision a new PlanBoard account
-		return await prisma.user.create({
-			data: {
-				firebaseUid: decodedToken.uid,
-				email,
-				name,
-				avatarUrl,
-			},
-			select: publicUserSelect,
+		return await withFirebaseUserLock(firebaseUid, async (tx) => {
+			// Block both pending and completed deletion requests
+			const deletion = await tx.accountDeletion.findUnique({
+				where: { firebaseUid },
+				select: { firebaseUid: true },
+			});
+
+			if (deletion) {
+				throw createHttpError(403, "Account deletion requested");
+			}
+
+			// Find the existing PlanBoard account
+			const existingUser = await tx.user.findUnique({
+				where: { firebaseUid },
+				select: publicUserSelect,
+			});
+
+			// Reuse the existing account
+			if (existingUser) {
+				return existingUser;
+			}
+
+			// Resolve the initial display name
+			const name =
+				typeof decodedToken.name === "string"
+					? decodedToken.name.trim().slice(0, 50) || "PlanBoard user"
+					: email.split("@")[0] || "PlanBoard user";
+
+			// Accept only an optional HTTPS avatar URL
+			const avatarUrl =
+				typeof decodedToken.picture === "string" &&
+				decodedToken.picture.startsWith("https://")
+					? decodedToken.picture
+					: null;
+
+			// Provision only when no deletion request exists
+			return tx.user.create({
+				data: {
+					firebaseUid,
+					email,
+					name,
+					avatarUrl,
+				},
+				select: publicUserSelect,
+			});
 		});
 	} catch (error) {
-		// Handle unique constraint conflicts
+		// Handle identity conflicts after transaction rollback
 		if (
 			error instanceof Prisma.PrismaClientKnownRequestError &&
 			error.code === "P2002"
 		) {
-			// Reuse an account created by a concurrent request
-			const concurrentUser = await prisma.user.findUnique({
-				where: {
-					firebaseUid: decodedToken.uid,
-				},
-				select: publicUserSelect,
-			});
-
-			if (concurrentUser) {
-				return concurrentUser;
-			}
-
-			// Never link a conflicting account using email alone
 			throw createHttpError(409, "Account identity conflict");
 		}
 

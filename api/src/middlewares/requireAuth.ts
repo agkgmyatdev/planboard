@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+
 import type { DecodedIdToken } from "firebase-admin/auth";
 
 import { env } from "../config/env.js";
@@ -6,34 +7,28 @@ import { env } from "../config/env.js";
 import { firebaseAdminAuth } from "../lib/firebase-admin.js";
 import { syncFirebaseUser } from "../services/user/syncFirebaseUser.js";
 import { isFirebaseAuthError } from "../lib/auth/firebase-errors.js";
+import { assertRecentAuthentication } from "../lib/auth/recent-auth.js";
 import { createHttpError } from "../lib/errors/httpError.js";
 
-// Protect API routes using Firebase Authentication
-export async function requireAuth(
-	req: Request,
-	res: Response,
-	next: NextFunction,
-): Promise<void> {
-	// Extract the Firebase ID token from the authorization header
+// Verify a Firebase identity without provisioning a PlanBoard account
+async function verifyFirebaseIdentity(req: Request): Promise<DecodedIdToken> {
+	// Extract the Firebase ID token
 	const header = req.headers.authorization ?? "";
+
 	const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1];
 
-	// Reject requests without valid authorization credentials
+	// Reject requests without authentication credentials
 	if (!token) {
-		res.status(401).json({
-			message: "Authentication required",
-		});
-		return;
+		throw createHttpError(401, "Authentication required");
 	}
 
-	// Store the verified Firebase token claims
 	let decodedToken: DecodedIdToken;
 
 	try {
 		// Verify the ID token and check for token revocation
 		decodedToken = await firebaseAdminAuth.verifyIdToken(token, true);
 	} catch (error) {
-		// Log the Firebase error code for local debugging
+		// Log only the Firebase error code during development
 		if (
 			env.NODE_ENV === "development" &&
 			typeof error === "object" &&
@@ -42,12 +37,10 @@ export async function requireAuth(
 		) {
 			console.error("Firebase verification error:", error.code);
 		}
+
 		// Handle invalid, expired, or revoked tokens
 		if (isFirebaseAuthError(error)) {
-			res.status(401).json({
-				message: "Invalid or expired session",
-			});
-			return;
+			throw createHttpError(401, "Invalid or expired session");
 		}
 
 		// Handle unexpected authentication service failures
@@ -57,34 +50,80 @@ export async function requireAuth(
 		);
 	}
 
-	// Allow only supported authentication providers
+	// Allow only supported sign-in providers
 	const provider = decodedToken.firebase.sign_in_provider;
 
 	if (provider !== "password" && provider !== "google.com") {
 		throw createHttpError(403, "Unsupported sign-in provider");
 	}
 
-	// Synchronize the Firebase identity with the local database
+	// Require a valid email address
+	if (!decodedToken.email?.trim()) {
+		throw createHttpError(403, "Email address is required");
+	}
+
+	// Require a verified email address
+	if (decodedToken.email_verified !== true) {
+		throw createHttpError(403, "Please verify your email address");
+	}
+
+	return decodedToken;
+}
+
+// Protect normal API routes and synchronize the local account
+export async function requireAuth(
+	req: Request,
+	res: Response,
+	next: NextFunction,
+): Promise<void> {
+	const decodedToken = await verifyFirebaseIdentity(req);
+
+	// Synchronize the local account
 	const user = await syncFirebaseUser(decodedToken);
 
-	// Store the internal database user ID for downstream controllers
+	// Store verified authentication context
+	res.locals.firebaseUid = decodedToken.uid;
 	res.locals.userId = user.id;
-
-	// Make the synchronized user available to the current request
 	res.locals.user = user;
 
-	// Continue to the protected route
 	next();
 }
 
-// Read the authenticated internal user ID from the request
+// Protect sensitive operations without recreating local accounts
+export async function requireRecentAuth(
+	req: Request,
+	res: Response,
+	next: NextFunction,
+): Promise<void> {
+	const decodedToken = await verifyFirebaseIdentity(req);
+
+	// Check the original authentication time
+	assertRecentAuthentication(decodedToken.auth_time);
+
+	// Trust only the UID from the verified Firebase token
+	res.locals.firebaseUid = decodedToken.uid;
+
+	next();
+}
+
+// Read the authenticated internal user ID
 export function getAuthUserId(res: Response): string {
 	const userId = res.locals.userId;
 
-	// Prevent controllers from running without authentication context
 	if (typeof userId !== "string" || !userId) {
 		throw createHttpError(500, "Authentication context is missing");
 	}
 
 	return userId;
+}
+
+// Read the verified Firebase UID for sensitive operations
+export function getAuthFirebaseUid(res: Response): string {
+	const firebaseUid = res.locals.firebaseUid;
+
+	if (typeof firebaseUid !== "string" || !firebaseUid) {
+		throw createHttpError(500, "Authentication context is missing");
+	}
+
+	return firebaseUid;
 }
