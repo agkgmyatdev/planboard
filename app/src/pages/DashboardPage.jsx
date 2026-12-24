@@ -1,29 +1,80 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/features/auth/use-session";
 
-const stats = ["Todo", "In Progress", "Done"];
+import { useProjects } from "@/features/projects/projects-queries";
 
+import { useTasks } from "@/features/tasks/tasks-queries";
+
+import {
+	getDashboardGreeting,
+	getDashboardTaskStats,
+} from "@/features/dashboard/dashboard-utils";
+
+import DashboardOverview from "@/features/dashboard/DashboardOverview";
+
+import DashboardTaskChart from "@/features/dashboard/DashboardTaskChart";
+
+import PageLoader from "@/components/PageLoader";
+
+// Display the main workspace dashboard
 export default function DashboardPage() {
-    const { user } = useSession();
+	// Retrieve the authenticated user session
+	const { user, isLoading } = useSession();
 
-    return (
-        <div className="grid gap-6">
-            <h1 className="text-2xl font-semibold">Hello, {user.name}</h1>
+	// Retrieve workspace projects
+	const projectsQuery = useProjects();
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {stats.map((label) => (
-                    <Card key={label}>
-                        <CardHeader>
-                            <CardTitle className="text-sm font-medium text-muted-foreground">
-                                {label}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-3xl font-semibold">
-                            0
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-        </div>
-    );
+	// Retrieve workspace tasks
+	const tasksQuery = useTasks();
+
+	// Wait for the session to finish loading
+	if (isLoading) {
+		return <PageLoader />;
+	}
+
+	// Prevent rendering without an authenticated user
+	if (!user) {
+		return null;
+	}
+
+	// Use a consistent date for dashboard calculations
+	const now = new Date();
+
+	// Generate a time-based greeting
+	const greeting = getDashboardGreeting(now);
+
+	// Resolve the user's display name
+	const displayName = user.name?.trim() || "there";
+
+	// Calculate statistics only when task data is available
+	const stats = Array.isArray(tasksQuery.data)
+		? getDashboardTaskStats(tasksQuery.data, now)
+		: null;
+
+	return (
+		<section className="flex min-w-0 flex-col gap-6">
+			{/* Display the personalized dashboard heading */}
+			<div className="space-y-1">
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					{greeting}, {displayName}
+				</h1>
+
+				<p className="text-sm text-muted-foreground">
+					Here's an overview of your projects and tasks.
+				</p>
+			</div>
+
+			{/* Display the workspace statistics */}
+			<DashboardOverview
+				projectsQuery={projectsQuery}
+				tasksQuery={tasksQuery}
+				stats={stats}
+			/>
+
+			{/* Display the task status distribution */}
+			<DashboardTaskChart
+				stats={stats}
+				isLoading={tasksQuery.isPending && !stats}
+			/>
+		</section>
+	);
 }
