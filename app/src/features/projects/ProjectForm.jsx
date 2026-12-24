@@ -5,8 +5,6 @@ import { CheckIcon } from "@phosphor-icons/react";
 
 import { PROJECT_COLORS, projectFormSchema } from "./project-schema";
 
-import { useCreateProject, useUpdateProject } from "./projects-queries";
-
 import { applyApiError } from "../auth/apply-api-error";
 
 import TextField from "@/components/TextField";
@@ -25,7 +23,7 @@ const COLOR_LABELS = {
 };
 
 // Shared form for creating and editing projects
-export default function ProjectForm({ project, onDone }) {
+export default function ProjectForm({ project, onSave, onDone, isPending }) {
 	const isEdit = Boolean(project);
 
 	// Initialize validated form values
@@ -38,14 +36,13 @@ export default function ProjectForm({ project, onDone }) {
 		},
 	});
 
-	// Initialize project mutations
-	const createMutation = useCreateProject();
-	const updateMutation = useUpdateProject();
+	// Track validation and submission state
+	const { errors, isSubmitting } = form.formState;
 
-	const isPending = createMutation.isPending || updateMutation.isPending;
+	const isSaving = isPending || isSubmitting;
 
-	// Submit validated project values
-	const onSubmit = form.handleSubmit((values) => {
+	// Validate and submit the project
+	const onSubmit = form.handleSubmit(async (values) => {
 		if (isPending) return;
 
 		// Store an empty description as null
@@ -54,22 +51,11 @@ export default function ProjectForm({ project, onDone }) {
 			description: values.description || null,
 		};
 
-		const options = {
-			onSuccess: onDone,
-			onError: (error) => applyApiError(error, form.setError),
-		};
-
-		// Choose the appropriate mutation
-		if (isEdit) {
-			updateMutation.mutate(
-				{
-					id: project.id,
-					values: body,
-				},
-				options,
-			);
-		} else {
-			createMutation.mutate(body, options);
+		try {
+			await onSave(body);
+			onDone();
+		} catch (error) {
+			applyApiError(error, form.setError);
 		}
 	});
 
@@ -79,13 +65,11 @@ export default function ProjectForm({ project, onDone }) {
 		name: "color",
 	});
 
-	const { errors } = form.formState;
-
 	return (
 		<form
 			onSubmit={onSubmit}
 			noValidate
-			aria-busy={isPending}
+			aria-busy={isSaving}
 			className="flex min-w-0 flex-col gap-5">
 			{/* Project name */}
 			<TextField
@@ -94,7 +78,7 @@ export default function ProjectForm({ project, onDone }) {
 				placeholder="Enter project name"
 				autoComplete="off"
 				error={errors.name?.message}
-				disabled={isPending}
+				disabled={isSaving}
 				{...form.register("name")}
 			/>
 
@@ -111,7 +95,7 @@ export default function ProjectForm({ project, onDone }) {
 					id="project-description"
 					placeholder="Describe your project..."
 					className="min-h-24 resize-none rounded-lg bg-card"
-					disabled={isPending}
+					disabled={isSaving}
 					aria-invalid={errors.description ? true : undefined}
 					aria-describedby={
 						errors.description
@@ -133,7 +117,7 @@ export default function ProjectForm({ project, onDone }) {
 			{/* Accessible project color picker */}
 			<fieldset
 				className="min-w-0 space-y-3"
-				disabled={isPending}>
+				disabled={isSaving}>
 				<legend className="text-sm font-medium">Project color</legend>
 
 				<div className="flex flex-wrap gap-3">
@@ -196,15 +180,15 @@ export default function ProjectForm({ project, onDone }) {
 					variant="outline"
 					className="min-h-11"
 					onClick={onDone}
-					disabled={isPending}>
+					disabled={isSaving}>
 					Cancel
 				</Button>
 
 				<Button
 					type="submit"
 					className="min-h-11"
-					disabled={isPending}>
-					{isPending
+					disabled={isSaving}>
+					{isSaving
 						? "Saving..."
 						: isEdit
 							? "Save changes"

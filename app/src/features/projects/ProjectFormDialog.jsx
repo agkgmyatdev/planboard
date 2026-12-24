@@ -5,23 +5,68 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+
+import { useCreateProject, useUpdateProject } from "./projects-queries";
+
 import ProjectForm from "./ProjectForm";
 
+// Manage the project dialog and its mutations
 export default function ProjectFormDialog({ open, onOpenChange, project }) {
+	// Initialize project mutations
+	const createMutation = useCreateProject();
+	const updateMutation = useUpdateProject();
+
+	const isPending = createMutation.isPending || updateMutation.isPending;
+
+	// Select the correct mutation and return its promise
+	async function saveProject(values) {
+		if (project) {
+			return updateMutation.mutateAsync({
+				id: project.id,
+				values,
+			});
+		}
+
+		return createMutation.mutateAsync(values);
+	}
+
+	// Prevent accidental dismissal while saving
+	function handleOpenChange(nextOpen) {
+		if (!nextOpen && isPending) return;
+
+		onOpenChange(nextOpen);
+	}
+
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
-				<DialogHeader>
-					<DialogTitle>{project ? "Edit project" : "New project"}</DialogTitle>
+		<Dialog
+			open={open}
+			onOpenChange={handleOpenChange}>
+			<DialogContent
+				className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-md"
+				showCloseButton={!isPending}>
+				{/* Dialog heading */}
+				<DialogHeader className="pr-8">
+					<DialogTitle className="text-xl font-semibold tracking-tight">
+						{project ? "Edit project" : "New project"}
+					</DialogTitle>
+
 					<DialogDescription>
-                        {project ? "Change the details of this project." : "Group related tasks together."}
-                    </DialogDescription>
+						{project
+							? "Update your project details."
+							: "Organize related tasks in one place."}
+					</DialogDescription>
 				</DialogHeader>
 
-				<ProjectForm
-					project={project}
-					onDone={() => onOpenChange(false)}
-				/>
+				{/* Mount a fresh form each time the dialog opens */}
+				{open && (
+					<ProjectForm
+						key={project?.id ?? "new"}
+						project={project}
+						onSave={saveProject}
+						onDone={() => onOpenChange(false)}
+						isPending={isPending}
+					/>
+				)}
 			</DialogContent>
 		</Dialog>
 	);
