@@ -17,13 +17,6 @@ import {
 } from "@phosphor-icons/react";
 
 // Semantic colors for task status badges
-const STATUS_STYLES = {
-	TODO: "bg-muted text-muted-foreground",
-	IN_PROGRESS: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-	DONE: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-};
-
-// Semantic colors for task status badges
 export default function TaskCard({ task, project, onEdit, onDelete }) {
 	// Convert API enum values into readable labels
 	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
