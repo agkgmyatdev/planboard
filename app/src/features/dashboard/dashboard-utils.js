@@ -1,4 +1,10 @@
-import { getProjectTaskStats, getTaskDueDateInfo } from "../tasks/task-utils";
+import {
+	getProjectTaskStats,
+	getTaskDueDateInfo,
+	groupTasksByProject,
+} from "../tasks/task-utils";
+
+import { sortProjects } from "../projects/project-utils";
 
 // Calculate dashboard statistics from the current task collection
 export function getDashboardTaskStats(tasks, now = new Date()) {
@@ -68,4 +74,30 @@ export function getDashboardGreeting(now = new Date()) {
 
 	// Display an evening greeting
 	return "Good evening";
+}
+
+// Calculate completion statistics for dashboard projects
+export function getDashboardProjectProgress(projects, tasks) {
+	// Group tasks by their associated project
+	const groups = groupTasksByProject(tasks, projects);
+
+	// Index grouped tasks by project ID
+	const tasksByProject = new Map(
+		groups.map((group) => [group.projectId, group.tasks]),
+	);
+
+	// Sort projects from newest to oldest
+	const sortedProjects = sortProjects(projects, "newest");
+
+	// Calculate statistics for every project
+	return sortedProjects.map((project) => {
+		// Retrieve tasks assigned to the current project
+		const projectTasks = tasksByProject.get(project.id) ?? [];
+
+		// Return the project with its completion statistics
+		return {
+			project,
+			stats: getProjectTaskStats(projectTasks),
+		};
+	});
 }

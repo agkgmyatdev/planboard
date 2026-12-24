@@ -13,6 +13,8 @@ import DashboardOverview from "@/features/dashboard/DashboardOverview";
 
 import DashboardTaskChart from "@/features/dashboard/DashboardTaskChart";
 
+import DashboardProjectProgress from "@/features/dashboard/DashboardProjectProgress";
+
 import PageLoader from "@/components/PageLoader";
 
 // Display the main workspace dashboard
@@ -70,11 +72,18 @@ export default function DashboardPage() {
 				stats={stats}
 			/>
 
-			{/* Display the task status distribution */}
-			<DashboardTaskChart
-				stats={stats}
-				isLoading={tasksQuery.isPending && !stats}
-			/>
+			{/* Display task distribution and project progress */}
+			<div className="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-2">
+				<DashboardTaskChart
+					stats={stats}
+					isLoading={tasksQuery.isPending && !stats}
+				/>
+
+				<DashboardProjectProgress
+					projectsQuery={projectsQuery}
+					tasksQuery={tasksQuery}
+				/>
+			</div>
 		</section>
 	);
 }
