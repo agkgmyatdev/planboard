@@ -74,7 +74,7 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 				</CardDescription>
 			</CardHeader>
 
-			<CardContent>
+			<CardContent className="@container">
 				{isLoading ? (
 					// Display a placeholder while loading
 					<Skeleton className="mx-auto size-60 max-w-full rounded-full" />
@@ -95,14 +95,13 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 						</p>
 					</div>
 				) : (
-					<div className="flex min-w-0 flex-col items-center gap-6 sm:flex-row">
+					<div className="flex min-w-0 flex-col items-center gap-6 @lg:flex-row">
 						<div className="relative mx-auto w-full max-w-60 shrink-0">
 							{/* Render the task status donut chart */}
 							<ChartContainer
 								config={chartConfig}
 								className="mx-auto aspect-square w-full">
 								<PieChart>
-									{/* Display the task status tooltip */}
 									<ChartTooltip
 										cursor={false}
 										content={

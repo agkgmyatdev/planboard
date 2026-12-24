@@ -103,7 +103,7 @@ export default function DashboardTaskDeadlines({
 				</Button>
 			</CardHeader>
 
-			<CardContent>
+			<CardContent className="@container">
 				{isLoading ? (
 					// Display loading placeholders
 					<div className="space-y-4">
@@ -143,8 +143,8 @@ export default function DashboardTaskDeadlines({
 						</p>
 					</div>
 				) : (
-					// Display the grouped deadline tasks
-					<div className="space-y-5">
+					// Display the responsive deadline groups
+					<div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
 						{DEADLINE_GROUPS.map((group) => {
 							// Retrieve tasks for the current group
 							const items = groups[group.key];
@@ -161,7 +161,9 @@ export default function DashboardTaskDeadlines({
 							);
 
 							return (
-								<section key={group.key}>
+								<section
+									key={group.key}
+									className="min-w-0">
 									{/* Display the group heading and count */}
 									<div className="flex items-center gap-2">
 										<h3

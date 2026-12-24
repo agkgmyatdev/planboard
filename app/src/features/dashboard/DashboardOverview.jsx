@@ -80,7 +80,7 @@ export default function DashboardOverview({
 			)}
 
 			{/* Responsive dashboard statistics grid */}
-			<div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+			<div className="grid min-w-0 grid-cols-1 gap-4 @xs:grid-cols-2 @4xl:grid-cols-4">
 				{/* Total projects */}
 				<DashboardStatCard
 					label="Total projects"
