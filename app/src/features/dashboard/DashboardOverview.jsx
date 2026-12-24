@@ -87,6 +87,7 @@ export default function DashboardOverview({
 					value={projectCount}
 					icon={FolderSimpleIcon}
 					isLoading={isProjectsLoading}
+					variant="projects"
 				/>
 
 				{/* Total tasks */}
@@ -95,6 +96,7 @@ export default function DashboardOverview({
 					value={stats?.totalTasks}
 					icon={ListChecksIcon}
 					isLoading={isTasksLoading}
+					variant="tasks"
 				/>
 
 				{/* Completed tasks */}
@@ -103,6 +105,7 @@ export default function DashboardOverview({
 					value={stats?.completedTasks}
 					icon={CheckCircleIcon}
 					isLoading={isTasksLoading}
+					variant="success"
 				/>
 
 				{/* Overdue tasks */}

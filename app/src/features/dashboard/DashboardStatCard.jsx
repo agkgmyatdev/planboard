@@ -4,7 +4,35 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/utils";
 
-// Display a reusable dashboard statistic
+// Define semantic colors for dashboard statistic cards
+const STAT_VARIANTS = {
+	default: {
+		icon: "bg-muted text-muted-foreground",
+		value: "text-foreground",
+	},
+
+	projects: {
+		icon: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+		value: "text-violet-700 dark:text-violet-400",
+	},
+
+	tasks: {
+		icon: "bg-task-todo/10 text-task-todo",
+		value: "text-task-todo",
+	},
+
+	success: {
+		icon: "bg-task-done/10 text-task-done",
+		value: "text-task-done",
+	},
+
+	destructive: {
+		icon: "bg-destructive/10 text-destructive",
+		value: "text-destructive",
+	},
+};
+
+// Display a reusable dashboard statistic card
 export default function DashboardStatCard({
 	label,
 	value,
@@ -12,8 +40,8 @@ export default function DashboardStatCard({
 	isLoading = false,
 	variant = "default",
 }) {
-	// Determine whether the statistic requires warning styling
-	const isDestructive = variant === "destructive";
+	// Resolve the requested variant with a safe fallback
+	const styles = STAT_VARIANTS[variant] ?? STAT_VARIANTS.default;
 
 	return (
 		<Card
@@ -30,10 +58,8 @@ export default function DashboardStatCard({
 				{Icon && (
 					<div
 						className={cn(
-							"flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
-
-							isDestructive &&
-								"bg-destructive/10 text-destructive",
+							"flex size-10 shrink-0 items-center justify-center rounded-lg",
+							styles.icon,
 						)}>
 						<Icon
 							className="size-5"
@@ -59,8 +85,9 @@ export default function DashboardStatCard({
 					<p
 						className={cn(
 							"text-3xl font-semibold tracking-tight tabular-nums",
-
-							isDestructive && "text-destructive",
+							value == null
+								? "text-muted-foreground"
+								: styles.value,
 						)}>
 						{/* Preserve zero and distinguish unavailable data */}
 						{value ?? (
