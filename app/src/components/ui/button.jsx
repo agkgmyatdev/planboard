@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import { Slot } from "radix-ui";
@@ -8,7 +7,8 @@ const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: "bg-primary text-primary-foreground hover:bg-primary/80",
+				default:
+					"bg-primary text-primary-foreground hover:bg-primary/80",
 				outline:
 					"border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
 				secondary:
@@ -39,7 +39,13 @@ const buttonVariants = cva(
 	},
 );
 
-function Button({ className, variant = "default", size = "default", asChild = false, ...props }) {
+function Button({
+	className,
+	variant = "default",
+	size = "default",
+	asChild = false,
+	...props
+}) {
 	const Comp = asChild ? Slot.Root : "button";
 
 	return (
@@ -53,4 +59,4 @@ function Button({ className, variant = "default", size = "default", asChild = fa
 	);
 }
 
-export { Button, buttonVariants };
+export { Button };

@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "cn";
 
 function Card({ className, size = "default", ...props }) {
@@ -87,4 +86,12 @@ function CardFooter({ className, ...props }) {
 	);
 }
 
-export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent };
+export {
+	Card,
+	CardHeader,
+	CardFooter,
+	CardTitle,
+	CardAction,
+	CardDescription,
+	CardContent,
+};
