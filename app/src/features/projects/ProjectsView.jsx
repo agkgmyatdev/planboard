@@ -1,6 +1,10 @@
 import { useState } from "react";
 
-import { FolderSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+	FolderSimpleIcon,
+	MagnifyingGlassIcon,
+	PlusIcon,
+} from "@phosphor-icons/react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -9,7 +13,12 @@ import { useProjects } from "./projects-queries";
 import { useTasks } from "../tasks/tasks-queries";
 import { getProjectTaskStats } from "../tasks/task-utils";
 
+import { PROJECT_FILTER_DEFAULTS } from "./project-constants";
+
+import { filterProjects, sortProjects } from "./project-utils";
+
 import ProjectCard from "./ProjectCard";
+import ProjectFilters from "./ProjectFilters";
 import ProjectFormDialog from "./ProjectFormDialog";
 import DeleteProjectDialog from "./DeleteProjectDialog";
 
@@ -23,12 +32,20 @@ export default function ProjectsView() {
 	const projects = projectsQuery.data ?? [];
 	const tasks = tasksQuery.data ?? [];
 
+	// Manage project filters and sorting
+	const [filters, setFilters] = useState({
+		...PROJECT_FILTER_DEFAULTS,
+	});
+
 	// Manage create and edit dialog state
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState(null);
 
 	// Track the project selected for deletion
 	const [deleting, setDeleting] = useState(null);
+
+	// Determine whether task statistics are available
+	const statsAvailable = Array.isArray(tasksQuery.data);
 
 	// Index tasks by their assigned project
 	const tasksByProject = new Map();
@@ -46,6 +63,50 @@ export default function ProjectsView() {
 		tasksByProject.get(task.projectId).push(task);
 	}
 
+	// Calculate statistics for every project
+	const statsByProject = new Map();
+
+	if (statsAvailable) {
+		for (const project of projects) {
+			const projectTasks = tasksByProject.get(project.id) ?? [];
+
+			statsByProject.set(project.id, {
+				...getProjectTaskStats(projectTasks),
+
+				// Detect tasks that are currently in progress
+				hasInProgressTasks: projectTasks.some(
+					(task) => task.status === "IN_PROGRESS",
+				),
+			});
+		}
+	}
+
+	// Fall back to available filters when statistics are unavailable
+	const effectiveFilters = statsAvailable
+		? filters
+		: {
+				...filters,
+				status: "all",
+				sortBy:
+					filters.sortBy === "progress"
+						? PROJECT_FILTER_DEFAULTS.sortBy
+						: filters.sortBy,
+			};
+
+	// Filter projects using the active filters
+	const filteredProjects = filterProjects(
+		projects,
+		effectiveFilters,
+		statsByProject,
+	);
+
+	// Sort the filtered project collection
+	const visibleProjects = sortProjects(
+		filteredProjects,
+		effectiveFilters.sortBy,
+		statsByProject,
+	);
+
 	// Open the project form in create mode
 	function openCreate() {
 		setEditing(null);
@@ -56,6 +117,11 @@ export default function ProjectsView() {
 	function openEdit(project) {
 		setEditing(project);
 		setFormOpen(true);
+	}
+
+	// Restore the default project filters
+	function resetFilters() {
+		setFilters({ ...PROJECT_FILTER_DEFAULTS });
 	}
 
 	// Render content according to the current query state
@@ -78,19 +144,16 @@ export default function ProjectsView() {
 
 								<div className="flex-1 space-y-2">
 									<Skeleton className="h-4 w-1/2" />
-
 									<Skeleton className="h-3 w-1/3" />
 								</div>
 
 								<Skeleton className="size-5 rounded-sm" />
-
 								<Skeleton className="size-8 rounded-md" />
 							</div>
 
 							{/* Completion information placeholder */}
 							<div className="flex items-center justify-between">
 								<Skeleton className="h-3 w-32" />
-
 								<Skeleton className="h-3 w-10" />
 							</div>
 
@@ -151,20 +214,39 @@ export default function ProjectsView() {
 			);
 		}
 
-		// Render the expandable project list
+		// Display an empty filtered result
+		if (visibleProjects.length === 0) {
+			return (
+				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
+					<MagnifyingGlassIcon
+						className="size-9 text-muted-foreground"
+						aria-hidden="true"
+					/>
+
+					<h2 className="font-semibold">No matching projects</h2>
+
+					<p className="max-w-xs text-sm text-muted-foreground">
+						Try a different search or change your filters.
+					</p>
+
+					<Button
+						variant="outline"
+						onClick={resetFilters}
+						className="min-h-11">
+						Reset filters
+					</Button>
+				</div>
+			);
+		}
+
+		// Render the filtered and sorted project list
 		return (
 			<div className="flex min-w-0 flex-col gap-4">
-				{projects.map((project) => (
+				{visibleProjects.map((project) => (
 					<ProjectCard
 						key={project.id}
 						project={project}
-						stats={
-							tasksQuery.data
-								? getProjectTaskStats(
-										tasksByProject.get(project.id) ?? [],
-									)
-								: null
-						}
+						stats={statsByProject.get(project.id) ?? null}
 						onEdit={openEdit}
 						onDelete={setDeleting}
 					/>
@@ -193,6 +275,15 @@ export default function ProjectsView() {
 					<PlusIcon aria-hidden="true" />
 					New project
 				</Button>
+			</div>
+
+			{/* Controlled search and filter panel */}
+			<div className="rounded-xl border bg-card p-4">
+				<ProjectFilters
+					filters={effectiveFilters}
+					onChange={setFilters}
+					statsAvailable={statsAvailable}
+				/>
 			</div>
 
 			{/* Preserve cached projects when refresh fails */}
@@ -229,7 +320,7 @@ export default function ProjectsView() {
 					<p
 						role="alert"
 						className="flex-1 text-sm text-muted-foreground">
-						{tasksQuery.data
+						{statsAvailable
 							? "Showing cached statistics. Refresh failed."
 							: "Project statistics could not be loaded."}
 					</p>
@@ -244,13 +335,13 @@ export default function ProjectsView() {
 				</div>
 			)}
 
-			{/* Display the total number of projects */}
+			{/* Display the number of matching projects */}
 			{projectsQuery.data && (
 				<p
 					role="status"
 					className="text-sm text-muted-foreground">
-					{projects.length}{" "}
-					{projects.length === 1 ? "project" : "projects"} in total
+					Showing {visibleProjects.length} of {projects.length}{" "}
+					projects
 				</p>
 			)}
 
