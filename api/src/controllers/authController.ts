@@ -1,8 +1,15 @@
 import type { Response, Request } from "express";
 
+import { env } from "../config/env.js";
 import { createHttpError } from "../lib/errors/httpError.js";
-import { getAuthUserId } from "../middlewares/requireAuth.js";
+
+import {
+	getAuthUserId,
+	getAuthFirebaseUid,
+} from "../middlewares/requireAuth.js";
+
 import { updateUserProfile } from "../services/user/updateProfile.js";
+import { deleteAccount } from "../services/user/deleteAccount.js";
 
 // Return the currently authenticated PlanBoard user
 export function me(_req: Request, res: Response): void {
@@ -28,4 +35,32 @@ export async function updateMe(req: Request, res: Response): Promise<void> {
 
 	// Return the updated public user profile
 	res.status(200).json({ user });
+}
+
+// Request permanent deletion for the authenticated Firebase identity
+export async function requestAccountDeletion(
+	_req: Request,
+	res: Response,
+): Promise<void> {
+	// Never accept the target UID from the request body
+	const firebaseUid = getAuthFirebaseUid(res);
+
+	// Reject deletion requests when the background worker is disabled
+	if (!env.ACCOUNT_DELETION_ENABLED) {
+		throw createHttpError(
+			503,
+			"Account deletion is temporarily unavailable",
+		);
+	}
+
+	// Persist the deletion request and remove local account data
+	const deletion = await deleteAccount(firebaseUid);
+
+	// Distinguish pending processing from completed deletion
+	const statusCode = deletion.status === "pending" ? 202 : 200;
+
+	// Prevent caching sensitive account deletion responses
+	res.set("Cache-Control", "no-store");
+
+	res.status(statusCode).json({ deletion });
 }
