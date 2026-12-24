@@ -16,22 +16,25 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Define the task status chart configuration
+// Define chart colors using shared task status tokens
 const chartConfig = {
 	count: {
 		label: "Tasks",
 	},
+
 	todo: {
 		label: "Todo",
-		color: "var(--chart-3)",
+		color: "var(--task-todo)",
 	},
+
 	"in-progress": {
-		label: "In progress",
-		color: "var(--chart-2)",
+		label: "In Progress",
+		color: "var(--task-in-progress)",
 	},
+
 	done: {
 		label: "Done",
-		color: "var(--chart-1)",
+		color: "var(--task-done)",
 	},
 };
 
@@ -99,6 +102,7 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 								config={chartConfig}
 								className="mx-auto aspect-square w-full">
 								<PieChart>
+									{/* Display the task status tooltip */}
 									<ChartTooltip
 										cursor={false}
 										content={
@@ -109,6 +113,7 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 										}
 									/>
 
+									{/* Display non-empty status segments */}
 									<Pie
 										data={chartData.filter(
 											(item) => item.count > 0,
@@ -144,6 +149,7 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 									key={item.status}
 									className="flex items-center justify-between gap-3 text-sm">
 									<div className="flex items-center gap-2">
+										{/* Display the matching status color */}
 										<span
 											aria-hidden="true"
 											className="size-2.5 shrink-0 rounded-full"
@@ -154,11 +160,13 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 											}}
 										/>
 
+										{/* Display the status label */}
 										<span className="text-muted-foreground">
 											{chartConfig[item.status].label}
 										</span>
 									</div>
 
+									{/* Display the task count */}
 									<span className="font-medium tabular-nums">
 										{item.count}
 									</span>

@@ -16,6 +16,9 @@
 	--color-sidebar-primary: var(--sidebar-primary);
 	--color-sidebar-foreground: var(--sidebar-foreground);
 	--color-sidebar: var(--sidebar);
+	--color-task-todo: var(--task-todo);
+	--color-task-in-progress: var(--task-in-progress);
+	--color-task-done: var(--task-done);
 	--color-chart-5: var(--chart-5);
 	--color-chart-4: var(--chart-4);
 	--color-chart-3: var(--chart-3);
@@ -67,6 +70,9 @@
 	--border: #e4e4e7;
 	--input: #a1a1aa;
 	--ring: #71717a;
+	--task-todo: #1d4ed8;
+	--task-in-progress: #a16207;
+	--task-done: #047857;
 	--chart-1: oklch(0.871 0.006 286.286);
 	--chart-2: oklch(0.552 0.016 285.938);
 	--chart-3: oklch(0.442 0.017 285.786);
@@ -102,6 +108,9 @@
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
 	--ring: oklch(0.552 0.016 285.938);
+	--task-todo: #60a5fa;
+	--task-in-progress: #fbbf24;
+	--task-done: #34d399;
 	--chart-1: oklch(0.871 0.006 286.286);
 	--chart-2: oklch(0.552 0.016 285.938);
 	--chart-3: oklch(0.442 0.017 285.786);
