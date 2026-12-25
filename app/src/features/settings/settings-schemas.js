@@ -12,11 +12,11 @@ export const profileFormSchema = z.strictObject({
 // Validate the existing password without modifying its value.
 const currentPassword = z.string().min(1, "Current password is required");
 
-// Validate the new password length.
+// Validate new passwords with user-friendly messages.
 const newPassword = z
-	.string()
-	.min(12, "Password must be at least 12 characters")
-	.max(128, "Password must be at most 128 characters");
+  .string()
+  .min(12, "Use at least 12 characters.")
+  .max(128, "Please use 128 characters or fewer.");
 
 // Require password confirmation.
 const confirmPassword = z.string().min(1, "Please confirm your new password");

@@ -145,9 +145,10 @@ export default function RegisterPage() {
 						{...form.register("password")}
 					/>
 
-					{/* Display password requirements */}
-					<p className="text-xs text-muted-foreground">
-						Use 12–128 characters for your password.
+					{/* Provide clear password guidance */}
+					<p className="text-xs leading-relaxed text-muted-foreground">
+						Use at least 12 characters and choose a password you
+						don't use elsewhere.
 					</p>
 				</div>
 

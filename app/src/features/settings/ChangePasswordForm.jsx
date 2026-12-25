@@ -62,8 +62,10 @@ export default function ChangePasswordForm() {
 					{...form.register("newPassword")}
 				/>
 
-				<p className="text-xs text-muted-foreground">
-					Use between 12 and 128 characters.
+				{/* Explain the new password requirements */}
+				<p className="text-xs leading-relaxed text-muted-foreground">
+					Use at least 12 characters and choose a password you don't
+					use elsewhere.
 				</p>
 			</div>
 
