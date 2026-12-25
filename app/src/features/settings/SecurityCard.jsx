@@ -7,13 +7,8 @@ import {
 } from "@/components/ui/card";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
-import {
-	EnvelopeSimpleIcon,
-	ShieldCheckIcon,
-	ArrowSquareOutIcon,
-} from "@phosphor-icons/react";
+import { EnvelopeSimpleIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 
 import { useAuthSecurity } from "./use-auth-security";
 import ChangePasswordForm from "./ChangePasswordForm";
@@ -180,39 +175,6 @@ export default function SecurityCard() {
 
 								{/* Reset the form when the account changes */}
 								<ChangePasswordForm key={security.uid} />
-							</section>
-						)}
-
-						{/* External security management for Google accounts */}
-						{security.hasGoogle && (
-							<section className="space-y-4 py-5 last:pb-0">
-								<div className="space-y-1">
-									<h3 className="text-sm font-semibold">
-										Google account
-									</h3>
-
-									<p className="text-xs leading-relaxed text-muted-foreground">
-										Manage your Google password and security
-										settings through your Google Account.
-									</p>
-								</div>
-
-								{/* Open Google Account security settings */}
-								<Button
-									asChild
-									variant="outline"
-									className="w-full sm:w-auto">
-									<a
-										href="https://myaccount.google.com/security"
-										target="_blank"
-										rel="noopener noreferrer">
-										Manage Google Account
-										<ArrowSquareOutIcon
-											aria-hidden="true"
-											className="size-4"
-										/>
-									</a>
-								</Button>
 							</section>
 						)}
 					</div>

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SpinnerIcon } from "@phosphor-icons/react";
@@ -6,8 +5,6 @@ import { toast } from "sonner";
 
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 
 import { applyAuthError } from "@/features/auth/apply-auth-error";
 
@@ -16,9 +13,6 @@ import { setPassword } from "./security-actions";
 
 // Form for adding password authentication to a Google account
 export default function SetPasswordForm() {
-	// Manage password visibility
-	const [showPasswords, setShowPasswords] = useState(false);
-
 	// Initialize the password setup form
 	const form = useForm({
 		resolver: zodResolver(setPasswordSchema),
@@ -34,9 +28,6 @@ export default function SetPasswordForm() {
 	// Subscribe to form validation and submission states
 	const { errors, isSubmitting } = form.formState;
 
-	// Determine the input type based on password visibility
-	const passwordType = showPasswords ? "text" : "password";
-
 	// Submit the validated password setup form
 	const onSubmit = form.handleSubmit(async (values) => {
 		// Clear previous form-level errors
@@ -48,9 +39,6 @@ export default function SetPasswordForm() {
 
 			// Clear sensitive values after a successful update
 			form.reset();
-
-			// Restore hidden password inputs
-			setShowPasswords(false);
 
 			// Notify the user after successful account linking
 			toast.success("Password set successfully.");
@@ -72,7 +60,6 @@ export default function SetPasswordForm() {
 	// Clear unsaved password values
 	function handleReset() {
 		form.reset();
-		setShowPasswords(false);
 	}
 
 	return (
@@ -86,7 +73,7 @@ export default function SetPasswordForm() {
 				<TextField
 					id="setup-new-password"
 					label="New password"
-					type={passwordType}
+					type="password"
 					autoComplete="new-password"
 					placeholder="Enter your new password"
 					readOnly={isSubmitting}
@@ -103,31 +90,13 @@ export default function SetPasswordForm() {
 			<TextField
 				id="setup-confirm-password"
 				label="Confirm new password"
-				type={passwordType}
+				type="password"
 				autoComplete="new-password"
 				placeholder="Confirm your new password"
 				readOnly={isSubmitting}
 				error={errors.confirmPassword?.message}
 				{...form.register("confirmPassword")}
 			/>
-
-			{/* Toggle password visibility */}
-			<div className="flex items-center gap-2">
-				<Checkbox
-					id="setup-show-passwords"
-					checked={showPasswords}
-					disabled={isSubmitting}
-					onCheckedChange={(checked) => {
-						setShowPasswords(checked === true);
-					}}
-				/>
-
-				<Label
-					htmlFor="setup-show-passwords"
-					className="cursor-pointer text-sm font-normal">
-					Show passwords
-				</Label>
-			</div>
 
 			{/* Explain the Google verification requirement */}
 			<p className="text-xs leading-relaxed text-muted-foreground">

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SpinnerIcon } from "@phosphor-icons/react";
@@ -6,8 +5,6 @@ import { toast } from "sonner";
 
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 
 import { applyAuthError } from "@/features/auth/apply-auth-error";
 
@@ -16,9 +13,6 @@ import { changePassword } from "./security-actions";
 
 // Form for changing the authenticated user's password
 export default function ChangePasswordForm() {
-	// Manage password visibility
-	const [showPasswords, setShowPasswords] = useState(false);
-
 	// Initialize the password change form
 	const form = useForm({
 		resolver: zodResolver(changePasswordSchema),
@@ -35,9 +29,6 @@ export default function ChangePasswordForm() {
 	// Subscribe to form validation and submission states
 	const { errors, isSubmitting } = form.formState;
 
-	// Determine the input type based on password visibility
-	const passwordType = showPasswords ? "text" : "password";
-
 	// Submit validated password changes
 	const onSubmit = form.handleSubmit(async (values) => {
 		// Clear previous form-level errors
@@ -49,9 +40,6 @@ export default function ChangePasswordForm() {
 
 			// Clear sensitive form values after a successful update
 			form.reset();
-
-			// Restore hidden password inputs
-			setShowPasswords(false);
 
 			// Notify the user after a successful update
 			toast.success("Password changed successfully.");
@@ -73,7 +61,6 @@ export default function ChangePasswordForm() {
 	// Clear unsaved password values
 	function handleReset() {
 		form.reset();
-		setShowPasswords(false);
 	}
 
 	return (
@@ -86,7 +73,7 @@ export default function ChangePasswordForm() {
 			<TextField
 				id="current-password"
 				label="Current password"
-				type={passwordType}
+				type="password"
 				autoComplete="current-password"
 				placeholder="Enter your current password"
 				readOnly={isSubmitting}
@@ -99,7 +86,7 @@ export default function ChangePasswordForm() {
 				<TextField
 					id="new-password"
 					label="New password"
-					type={passwordType}
+					type="password"
 					autoComplete="new-password"
 					placeholder="Enter your new password"
 					readOnly={isSubmitting}
@@ -116,31 +103,13 @@ export default function ChangePasswordForm() {
 			<TextField
 				id="confirm-new-password"
 				label="Confirm new password"
-				type={passwordType}
+				type="password"
 				autoComplete="new-password"
 				placeholder="Confirm your new password"
 				readOnly={isSubmitting}
 				error={errors.confirmPassword?.message}
 				{...form.register("confirmPassword")}
 			/>
-
-			{/* Toggle password visibility */}
-			<div className="flex items-center gap-2">
-				<Checkbox
-					id="show-passwords"
-					checked={showPasswords}
-					disabled={isSubmitting}
-					onCheckedChange={(checked) => {
-						setShowPasswords(checked === true);
-					}}
-				/>
-
-				<Label
-					htmlFor="show-passwords"
-					className="cursor-pointer text-sm font-normal">
-					Show passwords
-				</Label>
-			</div>
 
 			{/* Display form-level authentication errors */}
 			{errors.root && (
