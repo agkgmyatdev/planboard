@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { test } from "node:test";
+
+// Never use real environment credentials in these tests.
+const fixture = {
+	NODE_ENV: "test",
+	CLIENT_URL: "http://localhost:5173",
+	DATABASE_URL: "postgresql://test:test@127.0.0.1:1/test",
+	FIREBASE_PROJECT_ID: "demo-planboard-env-tests",
+	TRUST_PROXY_HOPS: "0",
+	ACCOUNT_DELETION_ENABLED: "false",
+};
+
+Object.assign(process.env, fixture);
+
+const { parseEnv } = await import("./env.js");
+const { app } = await import("../app.js");
+
+// Test 1: Confirm safe default configuration.
+test("defaults to no trusted proxies and disabled deletion", () => {
+	const {
+		TRUST_PROXY_HOPS: _hops,
+		ACCOUNT_DELETION_ENABLED: _deletion,
+		...input
+	} = fixture;
+
+	const env = parseEnv(input);
+
+	assert.equal(env.TRUST_PROXY_HOPS, 0);
+
+	assert.equal(env.ACCOUNT_DELETION_ENABLED, false);
+
+	assert.equal(app.get("trust proxy"), false);
+});
+
+// Test 2: Reject unsafe frontend origins.
+test("normalizes valid origins and rejects unsafe origins", () => {
+	assert.equal(
+		parseEnv({
+			...fixture,
+			CLIENT_URL: "https://app.example.com/",
+		}).CLIENT_URL,
+		"https://app.example.com",
+	);
+
+	for (const url of [
+		"not-a-url",
+		"ftp://example.com",
+		"https://example.com/path",
+		"https://example.com/?a=1",
+		"https://example.com/#hash",
+		"https://user:password@example.com",
+	]) {
+		assert.throws(
+			() =>
+				parseEnv({
+					...fixture,
+					CLIENT_URL: url,
+				}),
+			/CLIENT_URL/,
+		);
+	}
+});
+
+// Test 3: Require HTTPS in production.
+test("requires a production HTTPS origin", () => {
+	assert.throws(
+		() =>
+			parseEnv({
+				...fixture,
+				NODE_ENV: "production",
+			}),
+		/CLIENT_URL/,
+	);
+
+	assert.equal(
+		parseEnv({
+			...fixture,
+			NODE_ENV: "production",
+			CLIENT_URL: "https://app.example.com",
+		}).CLIENT_URL,
+		"https://app.example.com",
+	);
+});
+
+// Test 4: Reject invalid database URLs without exposing secrets.
+test("rejects invalid database URLs without exposing secrets", () => {
+	for (const url of [
+		"",
+		"mysql://user:secret-marker@localhost/test",
+		"secret-marker",
+	]) {
+		assert.throws(
+			() =>
+				parseEnv({
+					...fixture,
+					DATABASE_URL: url,
+				}),
+
+			(error: unknown) =>
+				error instanceof Error &&
+				error.message.includes("DATABASE_URL") &&
+				!error.message.includes("secret-marker"),
+		);
+	}
+});
+
+// Test 5: Reject invalid proxy hop counts.
+test("accepts only supported proxy hop counts", () => {
+	assert.equal(
+		parseEnv({
+			...fixture,
+			TRUST_PROXY_HOPS: "1",
+		}).TRUST_PROXY_HOPS,
+		1,
+	);
+
+	for (const hops of ["true", "-1", "1.5", "11", ""]) {
+		assert.throws(
+			() =>
+				parseEnv({
+					...fixture,
+					TRUST_PROXY_HOPS: hops,
+				}),
+			/TRUST_PROXY_HOPS/,
+		);
+	}
+});
+
+// Test 6: Reject invalid port numbers.
+test("rejects invalid port numbers", () => {
+	for (const port of ["0", "65536", "abc", "3.5"]) {
+		assert.throws(
+			() =>
+				parseEnv({
+					...fixture,
+					PORT: port,
+				}),
+			/PORT/,
+		);
+	}
+});
+
+// Test 7: Require explicit account deletion configuration.
+test("requires an explicit account deletion setting", () => {
+	assert.equal(
+		parseEnv({
+			...fixture,
+			ACCOUNT_DELETION_ENABLED: "true",
+		}).ACCOUNT_DELETION_ENABLED,
+		true,
+	);
+
+	assert.throws(
+		() =>
+			parseEnv({
+				...fixture,
+				ACCOUNT_DELETION_ENABLED: "yes",
+			}),
+		/ACCOUNT_DELETION_ENABLED/,
+	);
+});
+
+// Test 8: Verify actual HTTP CORS response headers.
+test("allows only the configured frontend origin", async (t) => {
+	const server = app.listen(0, "127.0.0.1");
+
+	await once(server, "listening");
+
+	// Close the temporary test server after the test.
+	t.after(async () => {
+		await new Promise<void>((resolve, reject) =>
+			server.close((error) => (error ? reject(error) : resolve())),
+		);
+	});
+
+	const address = server.address();
+
+	assert.ok(address && typeof address !== "string");
+
+	const url = `http://127.0.0.1:${address.port}/api/health`;
+
+	for (const origin of [fixture.CLIENT_URL, "https://other.example.com"]) {
+		const response = await fetch(url, {
+			headers: {
+				Origin: origin,
+			},
+		});
+
+		assert.equal(response.status, 200);
+
+		assert.equal(
+			response.headers.get("access-control-allow-origin"),
+			origin === fixture.CLIENT_URL ? origin : null,
+		);
+
+		await response.text();
+	}
+});

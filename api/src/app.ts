@@ -16,10 +16,8 @@ import { resolveHttpError } from "./lib/errors/httpError.js";
 // Create the Express application.
 export const app = express();
 
-// Trust the configured proxy in production.
-if (env.NODE_ENV === "production") {
-	app.set("trust proxy", 1);
-}
+// Trust only the deployment-configured number of proxy hops.
+app.set("trust proxy", env.TRUST_PROXY_HOPS || false);
 
 // Apply secure HTTP headers.
 app.use(helmet());
@@ -31,10 +29,10 @@ app.use("/api", (_req, res, next) => {
 	next();
 });
 
-// Allow requests from the configured frontend origin.
+// Allow only the configured frontend origin.
 app.use(
 	cors({
-		origin: env.CLIENT_URL,
+		origin: [env.CLIENT_URL],
 	}),
 );
 
@@ -83,9 +81,7 @@ app.get("/api/health", (_req, res) => {
 
 // Register application routes.
 app.use("/api/auth", authRouter);
-
 app.use("/api/projects", projectRouter);
-
 app.use("/api/tasks", taskRouter);
 
 // Handle unknown routes.

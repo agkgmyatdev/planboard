@@ -1,32 +1,99 @@
 import "dotenv/config";
 import { z } from "zod";
 
-const envSchema = z.object({
-	NODE_ENV: z
-		.enum(["development", "test", "production"])
-		.default("development"),
+// Accept only an HTTP(S) origin, without credentials or a path.
+const clientOrigin = z.url().transform((value, ctx) => {
+	const url = new URL(value);
 
-	PORT: z.coerce.number().int().positive().default(4000),
+	if (
+		!["http:", "https:"].includes(url.protocol) ||
+		url.username ||
+		url.password ||
+		url.pathname !== "/" ||
+		url.search ||
+		url.hash
+	) {
+		ctx.addIssue({
+			code: "custom",
+			message: "Expected an HTTP(S) origin",
+		});
 
-	CLIENT_URL: z.url(),
+		return z.NEVER;
+	}
 
-	DATABASE_URL: z.string(),
-
-	// Firebase project used for authentication
-	FIREBASE_PROJECT_ID: z.string().min(1),
-
-	// Explicitly enable destructive account deletion and its worker
-	ACCOUNT_DELETION_ENABLED: z
-		.enum(["true", "false"])
-		.default("false")
-		.transform((value) => value === "true"),
+	return url.origin;
 });
 
-const result = envSchema.parse(process.env);
+// Accept PostgreSQL connection URLs only.
+const databaseUrl = z.url().refine((value) => {
+	const url = URL.parse(value);
 
-if (!result) {
-	console.log("Invalid environment variables");
+	return (
+		url !== null &&
+		["postgres:", "postgresql:"].includes(url.protocol) &&
+		Boolean(url.hostname)
+	);
+}, "Expected a PostgreSQL connection URL");
+
+// Validate supported runtime configuration.
+const envSchema = z
+	.object({
+		NODE_ENV: z
+			.enum(["development", "test", "production"])
+			.default("development"),
+
+		PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+
+		CLIENT_URL: clientOrigin,
+
+		DATABASE_URL: databaseUrl,
+
+		FIREBASE_PROJECT_ID: z.string().trim().min(1),
+
+		TRUST_PROXY_HOPS: z
+			.string()
+			.regex(/^(0|[1-9][0-9]*)$/)
+			.default("0")
+			.transform(Number)
+			.pipe(z.number().int().min(0).max(10)),
+
+		ACCOUNT_DELETION_ENABLED: z
+			.enum(["true", "false"])
+			.default("false")
+			.transform((value) => value === "true"),
+	})
+	.superRefine((value, ctx) => {
+		// Require a secure frontend origin in production.
+		if (
+			value.NODE_ENV === "production" &&
+			!value.CLIENT_URL.startsWith("https://")
+		) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["CLIENT_URL"],
+				message: "Production requires HTTPS",
+			});
+		}
+	});
+
+// Fail fast without printing environment values or credentials.
+export function parseEnv(input: NodeJS.ProcessEnv) {
+	const result = envSchema.safeParse(input);
+
+	if (!result.success) {
+		const fields = [
+			...new Set(
+				result.error.issues.map(
+					(issue) => issue.path.join(".") || "environment",
+				),
+			),
+		];
+
+		throw new Error(`Invalid environment variables: ${fields.join(", ")}`);
+	}
+
+	return result.data;
 }
 
-// Validate and export application environment variables
-export const env = envSchema.parse(process.env);
+// Validate the environment once at application startup.
+export const env = parseEnv(process.env);
