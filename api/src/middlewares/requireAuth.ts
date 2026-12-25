@@ -9,6 +9,7 @@ import { syncFirebaseUser } from "../services/user/syncFirebaseUser.js";
 import { isFirebaseAuthError } from "../lib/auth/firebase-errors.js";
 import { assertRecentAuthentication } from "../lib/auth/recent-auth.js";
 import { createHttpError } from "../lib/errors/httpError.js";
+import { performance } from "node:perf_hooks";
 
 // Verify a Firebase identity without provisioning a PlanBoard account
 async function verifyFirebaseIdentity(req: Request): Promise<DecodedIdToken> {
@@ -76,16 +77,49 @@ export async function requireAuth(
 	res: Response,
 	next: NextFunction,
 ): Promise<void> {
-	const decodedToken = await verifyFirebaseIdentity(req);
+	// Measure authentication without recording identity or token data.
+	const startedAt = performance.now();
 
-	// Synchronize the local account
-	const user = await syncFirebaseUser(decodedToken);
+	let verifiedAt: number | undefined;
 
-	// Store verified authentication context
-	res.locals.firebaseUid = decodedToken.uid;
-	res.locals.userId = user.id;
-	res.locals.user = user;
+	let outcome: "success" | "error" = "error";
 
+	try {
+		// Verify the Firebase identity and record completion time.
+		const decodedToken = await verifyFirebaseIdentity(req);
+
+		verifiedAt = performance.now();
+
+		// Synchronize the local account.
+		const user = await syncFirebaseUser(decodedToken);
+
+		// Store verified authentication context.
+		res.locals.firebaseUid = decodedToken.uid;
+		res.locals.userId = user.id;
+		res.locals.user = user;
+
+		outcome = "success";
+	} finally {
+		// Emit only aggregate timings during development.
+		if (env.NODE_ENV === "development") {
+			const finishedAt = performance.now();
+
+			console.info("API auth timing", {
+				firebaseMs: Math.round((verifiedAt ?? finishedAt) - startedAt),
+
+				accountSyncMs:
+					verifiedAt === undefined
+						? null
+						: Math.round(finishedAt - verifiedAt),
+
+				totalMs: Math.round(finishedAt - startedAt),
+
+				outcome,
+			});
+		}
+	}
+
+	// Continue only after successful authentication.
 	next();
 }
 
