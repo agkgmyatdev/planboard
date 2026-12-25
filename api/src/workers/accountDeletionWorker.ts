@@ -44,7 +44,7 @@ async function processJob(job: DeletionJob): Promise<void> {
 	};
 
 	try {
-		// Never remove authentication while local account data still exists.
+		// Never remove authentication while local data still exists.
 		const user = await prisma.user.findUnique({
 			where: {
 				firebaseUid: job.firebaseUid,
@@ -58,11 +58,11 @@ async function processJob(job: DeletionJob): Promise<void> {
 			throw new Error("Local account still exists");
 		}
 
-		// Perform the Firebase network request outside a database transaction.
+		// Perform the Firebase request outside a database transaction.
 		try {
 			await firebaseAdminAuth.deleteUser(job.firebaseUid);
 		} catch (error) {
-			// An already deleted Firebase user is treated as success.
+			// An already deleted Firebase user counts as success.
 			if (!isFirebaseUserNotFound(error)) {
 				throw error;
 			}
@@ -93,7 +93,9 @@ async function processJob(job: DeletionJob): Promise<void> {
 }
 
 // Process a bounded batch of due deletion requests.
-export async function processAccountDeletionBatch(): Promise<void> {
+export async function processAccountDeletionBatch(
+	shouldStop: () => boolean = () => false,
+): Promise<void> {
 	const jobs = await prisma.accountDeletion.findMany({
 		where: {
 			completedAt: null,
@@ -113,10 +115,13 @@ export async function processAccountDeletionBatch(): Promise<void> {
 	});
 
 	for (const job of jobs) {
+		// Leave unclaimed jobs available for a future worker.
+		if (shouldStop()) break;
+
 		try {
 			await processJob(job);
 		} catch {
-			// A failed database write can be recovered after lease expiry.
+			// A failed database write can recover after lease expiry.
 			console.error(
 				"Account deletion worker could not process a request.",
 			);
@@ -124,34 +129,40 @@ export async function processAccountDeletionBatch(): Promise<void> {
 	}
 }
 
-// Start one polling loop and return a function that stops future polls.
-export function startAccountDeletionWorker(): () => void {
-	let running = false;
+// Start one polling loop and return an asynchronous stop function.
+export function startAccountDeletionWorker(): () => Promise<void> {
+	let stopped = false;
 
-	const tick = async (): Promise<void> => {
-		// Prevent overlapping batches within this worker.
-		if (running) return;
+	let activeBatch: Promise<void> | undefined;
 
-		running = true;
+	const tick = (): void => {
+		// Prevent overlapping batches and polls after shutdown.
+		if (stopped || activeBatch) return;
 
-		try {
-			await processAccountDeletionBatch();
-		} catch {
-			console.error("Account deletion worker polling failed.");
-		} finally {
-			running = false;
-		}
+		activeBatch = processAccountDeletionBatch(() => stopped)
+			.catch(() => {
+				console.error("Account deletion worker polling failed.");
+			})
+			.finally(() => {
+				activeBatch = undefined;
+			});
 	};
 
 	// Process pending requests immediately.
-	void tick();
+	tick();
 
-	// Continue processing requests at the configured interval.
-	const timer = setInterval(() => void tick(), DELETION_POLL_MS);
+	// Continue polling at the configured interval.
+	const timer = setInterval(tick, DELETION_POLL_MS);
 
 	// Allow the Node.js process to exit naturally.
 	timer.unref();
 
-	// Stop future polling when shutting down the server.
-	return () => clearInterval(timer);
+	// Stop new work and wait for the active batch.
+	return async () => {
+		stopped = true;
+
+		clearInterval(timer);
+
+		await activeBatch;
+	};
 }

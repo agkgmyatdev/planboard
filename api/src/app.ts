@@ -1,7 +1,6 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
 
 import type { Request, Response, NextFunction } from "express";
 
@@ -10,6 +9,8 @@ import { env } from "./config/env.js";
 import { authRouter } from "./routes/auth.js";
 import { projectRouter } from "./routes/project.js";
 import { taskRouter } from "./routes/task.js";
+
+import { ipRateLimiter } from "./middlewares/rate-limit.js";
 
 import { resolveHttpError } from "./lib/errors/httpError.js";
 
@@ -36,26 +37,15 @@ app.use(
 	}),
 );
 
-// Limit each IP to 100 requests per 15 minutes.
-const rateLimiter = rateLimit({
-	windowMs: 15 * 60 * 1000,
-
-	limit: 100,
-
-	standardHeaders: "draft-8",
-
-	legacyHeaders: false,
-
-	ipv6Subnet: 56,
-
-	// Return a consistent JSON rate-limit response.
-	message: {
-		message: "Too many requests. Try again later.",
-	},
+// Keep lightweight health checks outside normal API limits.
+app.get("/api/health", (_req, res) => {
+	res.status(200).json({
+		message: "PlanBoard API is running...",
+	});
 });
 
-// Apply global rate limiting.
-app.use(rateLimiter);
+// Apply the IP limit before authentication and body parsing.
+app.use(ipRateLimiter);
 
 // Parse JSON requests with a limited body size.
 app.use(
@@ -71,13 +61,6 @@ app.use(
 		limit: "10kb",
 	}),
 );
-
-// Provide a basic API health endpoint.
-app.get("/api/health", (_req, res) => {
-	res.status(200).json({
-		message: "PlanBoard API is running...",
-	});
-});
 
 // Register application routes.
 app.use("/api/auth", authRouter);
@@ -104,7 +87,9 @@ app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
 
 	// Never log raw request data or exception details.
 	if (status >= 500) {
-		console.error("API request failed", { status });
+		console.error("API request failed", {
+			status,
+		});
 	}
 
 	// Return a consistent JSON error response.

@@ -8,23 +8,35 @@ import {
 
 import { requireAuth, requireRecentAuth } from "../middlewares/requireAuth.js";
 
+import {
+	userRateLimiter,
+	accountDeletionRateLimiter,
+} from "../middlewares/rate-limit.js";
+
 import { validateBody } from "../middlewares/validate.js";
 
 import { updateProfileSchema } from "../config/user.js";
 
-// Create the authentication router
+// Create the authentication router.
 export const authRouter = Router();
 
-// Return the authenticated user's public profile
-authRouter.get("/me", requireAuth, me);
+// Return the authenticated user's public profile.
+authRouter.get("/me", requireAuth, userRateLimiter, me);
 
-// Update the authenticated user's profile
+// Update the authenticated user's profile.
 authRouter.patch(
 	"/me",
 	requireAuth,
+	userRateLimiter,
 	validateBody(updateProfileSchema),
 	updateMe,
 );
 
-// Request deletion only after recent Firebase authentication
-authRouter.delete("/account", requireRecentAuth, requestAccountDeletion);
+// Protect permanent account deletion with additional limits.
+authRouter.delete(
+	"/account",
+	requireRecentAuth,
+	userRateLimiter,
+	accountDeletionRateLimiter,
+	requestAccountDeletion,
+);

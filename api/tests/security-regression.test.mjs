@@ -94,6 +94,9 @@ before(async () => {
 
 			email_verified: token !== "unverified",
 
+			// Simulate recent Firebase authentication.
+			auth_time: Math.floor(Date.now() / 1000),
+
 			firebase: {
 				sign_in_provider: "password",
 			},
@@ -543,14 +546,18 @@ test("rejects cross-account project and task writes", async (t) => {
 			resource: "projects",
 			model: prisma.project,
 			id: projects[2].id,
-			body: { name: "Changed" },
+			body: {
+				name: "Changed",
+			},
 			message: "Project not found",
 		},
 		{
 			resource: "tasks",
 			model: prisma.task,
 			id: "00000000-0000-4000-8000-000000000021",
-			body: { title: "Changed" },
+			body: {
+				title: "Changed",
+			},
 			message: "Task not found",
 		},
 	];
@@ -705,30 +712,146 @@ test("derives new resource owners from verified authentication", async (t) => {
 	assert.equal(createTask.mock.callCount(), 1);
 });
 
-// Test 20: Verify the JSON rate-limit response.
-// Run last because this exhausts the local test server's limit.
-test("returns a JSON rate-limit response", async () => {
-	for (let attempt = 0; attempt < 101; attempt += 1) {
-		const response = await request("/api/health");
+// Verify a consistent rate-limit response.
+async function assertRateLimited(response) {
+	assert.equal(response.status, 429);
 
-		// Verify the response after reaching the rate limit.
-		if (response.status === 429) {
-			assert.deepEqual(await response.json(), {
-				message: "Too many requests. Try again later.",
-			});
+	assert.deepEqual(await response.json(), {
+		message: "Too many requests. Try again later.",
+	});
 
-			assertNoStore(response);
+	assert.ok(Number(response.headers.get("retry-after")) > 0);
 
-			return;
-		}
+	assertNoStore(response);
+}
 
-		// Verify successful requests before the rate limit.
+// Test 20: Health probes must not consume the normal IP quota.
+test("keeps repeated health checks outside the API quota", async () => {
+	for (let attempt = 0; attempt < 301; attempt += 1) {
+		const response = await request("/api/health", null);
+
 		assert.equal(response.status, 200);
 
-		// Consume the response body.
+		assertNoStore(response);
+
 		await response.json();
 	}
 
-	// Fail if the expected rate limit is not enforced.
-	assert.fail("Rate limit was not enforced");
+	// Normal API requests must remain available.
+	const response = await request("/api/projects");
+
+	assert.equal(response.status, 200);
+
+	await response.json();
+});
+
+// Test 21: Limit account deletion separately for each verified UID.
+test("limits repeated account deletion attempts per identity", async () => {
+	// Send a deletion request for the specified test identity.
+	function deleteRequest(token) {
+		return fetch(`${baseUrl}/api/auth/account`, {
+			method: "DELETE",
+
+			headers: {
+				Authorization: `Bearer ${token}`,
+			},
+		});
+	}
+
+	// Deletion is disabled in the test environment.
+	for (let attempt = 0; attempt < 5; attempt += 1) {
+		const response = await deleteRequest("user-a");
+
+		assert.equal(response.status, 503);
+
+		await response.json();
+	}
+
+	// Reject the sixth deletion attempt.
+	await assertRateLimited(await deleteRequest("user-a"));
+
+	// Another user must retain a separate deletion quota.
+	const otherUser = await deleteRequest("user-b");
+
+	assert.equal(otherUser.status, 503);
+
+	await otherUser.json();
+
+	// The deletion quota must not block normal project requests.
+	const projects = await request("/api/projects");
+
+	assert.equal(projects.status, 200);
+
+	await projects.json();
+});
+
+// Test 22: The authenticated quota follows the user across routes.
+test("isolates authenticated rate limits by verified identity", async () => {
+	let limited = false;
+
+	for (let attempt = 0; attempt < 121; attempt += 1) {
+		const response = await request("/api/projects");
+
+		// Stop when the authenticated quota is exhausted.
+		if (response.status === 429) {
+			await assertRateLimited(response);
+
+			limited = true;
+
+			break;
+		}
+
+		assert.equal(response.status, 200);
+
+		await response.json();
+	}
+
+	// Require the authenticated limiter to reject excess requests.
+	assert.equal(limited, true);
+
+	// Different resource routes share the same authenticated quota.
+	await assertRateLimited(await request("/api/tasks"));
+
+	// A different verified user retains a separate quota.
+	const response = await request("/api/projects", "user-b");
+
+	assert.equal(response.status, 200);
+
+	await response.json();
+});
+
+// Test 23: Exhaust the IP quota without authenticated requests.
+// Keep this test last because it exhausts the shared IP limit.
+test("limits unauthenticated requests without blocking health checks", async () => {
+	let limited = false;
+
+	for (let attempt = 0; attempt < 301; attempt += 1) {
+		const response = await request("/api/projects", null);
+
+		// Stop when the shared IP quota is exhausted.
+		if (response.status === 429) {
+			await assertRateLimited(response);
+
+			limited = true;
+
+			break;
+		}
+
+		// Requests without credentials must remain unauthorized.
+		assert.equal(response.status, 401);
+
+		await response.json();
+	}
+
+	// Require the IP limiter to reject excess requests.
+	assert.equal(limited, true);
+
+	// Health checks must remain available after quota exhaustion.
+	const health = await request("/api/health", null);
+
+	assert.equal(health.status, 200);
+
+	assertNoStore(health);
+
+	await health.json();
 });
