@@ -1,14 +1,13 @@
 import { createBrowserRouter } from "react-router";
 
 import ProtectedRoute from "./components/ProtectedRoute";
-
 import GuestRoute from "./components/GuestRoute";
 
 import AppLayout from "./components/layouts/AppLayout";
 
 import PageLoader from "./components/PageLoader";
 
-// Load page modules only when their routes are requested
+// Load route modules only when requested.
 function lazyPage(importPage) {
 	return async () => {
 		const module = await importPage();
@@ -19,33 +18,53 @@ function lazyPage(importPage) {
 	};
 }
 
-// Define the application routes
+// Define the application routes.
 export const router = createBrowserRouter([
+	// Protected application routes.
 	{
 		element: <ProtectedRoute />,
+
 		hydrateFallbackElement: <PageLoader />,
 
 		children: [
+			// Shared authenticated application layout.
 			{
 				element: <AppLayout />,
 
 				children: [
+					// Dashboard.
 					{
 						path: "/",
-						lazy: lazyPage(() => import("./pages/DashboardPage")),
+
+						lazy: lazyPage(
+							() => import("./features/dashboard/DashboardView"),
+						),
 					},
+
+					// Projects.
 					{
 						path: "/projects",
-						lazy: lazyPage(() => import("./pages/ProjectsPage")),
+
+						lazy: lazyPage(
+							() => import("./features/projects/ProjectsView"),
+						),
 					},
+
+					// Tasks.
 					{
 						path: "/tasks",
-						lazy: lazyPage(() => import("./pages/TasksPage")),
+
+						lazy: lazyPage(
+							() => import("./features/tasks/TasksView"),
+						),
 					},
+
+					// Account settings.
 					{
 						path: "/settings",
+
 						lazy: lazyPage(
-							() => import("./features/settings/SettingsPage"),
+							() => import("./features/settings/SettingsView"),
 						),
 					},
 				],
@@ -53,29 +72,42 @@ export const router = createBrowserRouter([
 		],
 	},
 
+	// Public authentication routes.
 	{
 		element: <GuestRoute />,
+
 		hydrateFallbackElement: <PageLoader />,
 
 		children: [
+			// Login.
 			{
 				path: "/login",
+
 				lazy: lazyPage(() => import("./pages/LoginPage")),
 			},
+
+			// Registration.
 			{
 				path: "/register",
+
 				lazy: lazyPage(() => import("./pages/RegisterPage")),
 			},
+
+			// Password recovery.
 			{
 				path: "/forgot-password",
+
 				lazy: lazyPage(() => import("./pages/ForgotPasswordPage")),
 			},
 		],
 	},
 
+	// Handle unknown routes.
 	{
 		path: "*",
+
 		hydrateFallbackElement: <PageLoader />,
+
 		lazy: lazyPage(() => import("./pages/NotFoundPage")),
 	},
 ]);
