@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { QueryClient } from "@tanstack/react-query";
 
-import { clearPreviousSessionQueries, sessionKey } from "./session-cache.js";
+import { clearPreviousSessionQueries, sessionKey } from "../session-cache.js";
 
 // Test 1: Keep profile keys separate for each identity.
 test("scopes profile keys to a single identity", () => {
