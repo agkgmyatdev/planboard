@@ -6,6 +6,9 @@ import GuestRoute from "./components/GuestRoute";
 import AppLayout from "./components/layouts/AppLayout";
 
 import PageLoader from "./components/PageLoader";
+import RouteErrorBoundary from "./components/RouteErrorBoundary";
+
+import NotFoundPage from "./pages/NotFoundPage";
 
 // Load route modules only when requested.
 function lazyPage(importPage) {
@@ -24,6 +27,8 @@ export const router = createBrowserRouter([
 	{
 		element: <ProtectedRoute />,
 
+		errorElement: <RouteErrorBoundary />,
+
 		hydrateFallbackElement: <PageLoader />,
 
 		children: [
@@ -36,6 +41,8 @@ export const router = createBrowserRouter([
 					{
 						path: "/",
 
+						errorElement: <RouteErrorBoundary fullScreen={false} />,
+
 						lazy: lazyPage(
 							() => import("./features/dashboard/DashboardView"),
 						),
@@ -44,6 +51,8 @@ export const router = createBrowserRouter([
 					// Projects.
 					{
 						path: "/projects",
+
+						errorElement: <RouteErrorBoundary fullScreen={false} />,
 
 						lazy: lazyPage(
 							() => import("./features/projects/ProjectsView"),
@@ -54,6 +63,8 @@ export const router = createBrowserRouter([
 					{
 						path: "/tasks",
 
+						errorElement: <RouteErrorBoundary fullScreen={false} />,
+
 						lazy: lazyPage(
 							() => import("./features/tasks/TasksView"),
 						),
@@ -62,6 +73,8 @@ export const router = createBrowserRouter([
 					// Account settings.
 					{
 						path: "/settings",
+
+						errorElement: <RouteErrorBoundary fullScreen={false} />,
 
 						lazy: lazyPage(
 							() => import("./features/settings/SettingsView"),
@@ -75,6 +88,8 @@ export const router = createBrowserRouter([
 	// Public authentication routes.
 	{
 		element: <GuestRoute />,
+
+		errorElement: <RouteErrorBoundary />,
 
 		hydrateFallbackElement: <PageLoader />,
 
@@ -106,8 +121,8 @@ export const router = createBrowserRouter([
 	{
 		path: "*",
 
-		hydrateFallbackElement: <PageLoader />,
+		element: <NotFoundPage />,
 
-		lazy: lazyPage(() => import("./pages/NotFoundPage")),
+		errorElement: <RouteErrorBoundary />,
 	},
 ]);
