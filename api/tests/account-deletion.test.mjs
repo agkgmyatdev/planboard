@@ -174,7 +174,17 @@ function mockTransaction(t, { existing = null, foreign = null } = {}) {
 		},
 	};
 
-	prisma.$transaction = t.mock.fn(async (callback) => callback(tx));
+	prisma.$transaction = t.mock.fn(async (callback, options) => {
+		// Keep transaction limits finite without changing lock isolation.
+		assert.deepEqual(options, {
+			isolationLevel: "ReadCommitted",
+			maxWait: 5_000,
+			timeout: 15_000,
+		});
+
+		// Execute the operation with the mocked transaction.
+		return callback(tx);
+	});
 
 	return { events };
 }

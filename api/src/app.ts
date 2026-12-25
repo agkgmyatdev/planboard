@@ -6,6 +6,8 @@ import type { Request, Response, NextFunction } from "express";
 
 import { env } from "./config/env.js";
 
+import { Prisma } from "./generated/prisma/client.js";
+
 import { authRouter } from "./routes/auth.js";
 import { projectRouter } from "./routes/project.js";
 import { taskRouter } from "./routes/task.js";
@@ -87,8 +89,23 @@ app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
 
 	// Never log raw request data or exception details.
 	if (status >= 500) {
+		// Resolve recognized Prisma database error codes.
+		const databaseCode =
+			error instanceof Prisma.PrismaClientKnownRequestError
+				? error.code
+				: error instanceof Prisma.PrismaClientInitializationError
+					? error.errorCode
+					: undefined;
+
+		// Expose only validated database codes during development.
 		console.error("API request failed", {
 			status,
+
+			...(env.NODE_ENV === "development" &&
+			databaseCode &&
+			/^P[0-9]{4}$/.test(databaseCode)
+				? { databaseCode }
+				: {}),
 		});
 	}
 
