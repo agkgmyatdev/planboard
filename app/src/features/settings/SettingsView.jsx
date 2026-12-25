@@ -8,6 +8,7 @@ import PageLoader from "@/components/PageLoader";
 
 import ProfileCard from "./ProfileCard";
 import SecurityCard from "./SecurityCard";
+import DangerZoneCard from "./DangerZoneCard";
 
 // Main account settings view
 export default function SettingsView() {
@@ -52,6 +53,9 @@ export default function SettingsView() {
 
 			{/* Account authentication and security settings */}
 			<SecurityCard />
+
+			{/* Permanent account actions */}
+			<DangerZoneCard user={user} />
 		</section>
 	);
 }
