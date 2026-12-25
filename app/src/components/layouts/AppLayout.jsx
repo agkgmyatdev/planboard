@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 
 import { useSession } from "@/features/auth/use-session";
 
@@ -9,15 +9,15 @@ import SidebarNav from "./SidebarNav";
 import MobileNav from "./MobileNav";
 import { navItems } from "./nav-items";
 
-// Shared authenticated application layout
+// Shared authenticated application layout.
 export default function AppLayout() {
-	// Retrieve the authenticated user
+	// Retrieve the authenticated user.
 	const { user } = useSession();
 
-	// Read the current route
+	// Read the current route.
 	const { pathname } = useLocation();
 
-	// Match the current route to its navigation label
+	// Match the current route to its navigation label.
 	const pageTitle =
 		pathname === "/settings"
 			? "Settings"
@@ -28,14 +28,17 @@ export default function AppLayout() {
 		<div className="min-h-svh md:grid md:grid-cols-[4.5rem_1fr] lg:grid-cols-[16rem_1fr]">
 			{/* Desktop and tablet sidebar */}
 			<aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:flex-col">
-				{/* Application branding */}
-				<div className="flex h-16 shrink-0 items-center justify-center gap-3 border-b px-4 lg:justify-start">
+				{/* Navigate to the dashboard through the brand link */}
+				<Link
+					to="/"
+					aria-label="PlanBoard dashboard"
+					className="flex h-16 shrink-0 items-center justify-center gap-3 border-b px-4 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 lg:justify-start">
 					<BrandIcon className="size-9" />
 
 					<span className="sr-only text-lg font-semibold tracking-tight lg:not-sr-only">
 						PlanBoard
 					</span>
-				</div>
+				</Link>
 
 				{/* Sidebar navigation */}
 				<SidebarNav compact />
@@ -48,14 +51,17 @@ export default function AppLayout() {
 					{/* Mobile navigation trigger */}
 					<MobileNav />
 
-					{/* Mobile application branding */}
-					<div className="flex min-w-0 items-center gap-2 md:hidden">
+					{/* Navigate to the dashboard from the mobile header */}
+					<Link
+						to="/"
+						aria-label="PlanBoard dashboard"
+						className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden">
 						<BrandIcon className="size-8" />
 
 						<span className="truncate font-semibold tracking-tight">
 							PlanBoard
 						</span>
-					</div>
+					</Link>
 
 					{/* Current page title */}
 					<span className="hidden text-sm font-semibold md:inline">

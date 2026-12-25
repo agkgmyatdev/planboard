@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { ListIcon } from "@phosphor-icons/react";
 
 import {
@@ -14,9 +15,9 @@ import { Button } from "../ui/button";
 import BrandIcon from "../BrandIcon";
 import SidebarNav from "./SidebarNav";
 
-// Responsive mobile navigation drawer
+// Responsive mobile navigation drawer.
 export default function MobileNav() {
-	// Manage navigation drawer visibility
+	// Manage navigation drawer visibility.
 	const [open, setOpen] = useState(false);
 
 	return (
@@ -40,11 +41,17 @@ export default function MobileNav() {
 				className="w-72 max-w-[85vw] border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
 				{/* Mobile sidebar header */}
 				<SheetHeader className="border-b border-sidebar-border px-5 py-4 pr-14">
-					{/* Shared PlanBoard branding */}
-					<SheetTitle className="flex items-center gap-3 text-lg font-semibold tracking-tight">
-						<BrandIcon className="size-9" />
+					{/* Navigate to the dashboard and close the drawer */}
+					<SheetTitle className="text-lg font-semibold tracking-tight">
+						<Link
+							to="/"
+							aria-label="PlanBoard dashboard"
+							onClick={() => setOpen(false)}
+							className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+							<BrandIcon className="size-9" />
 
-						<span>PlanBoard</span>
+							<span>PlanBoard</span>
+						</Link>
 					</SheetTitle>
 
 					{/* Accessible navigation description */}
