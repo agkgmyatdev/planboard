@@ -4,7 +4,7 @@ import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
-import { applyAuthError } from "@/features/auth/apply-auth-error";
+import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
 
 import { resetPassword } from "@/features/auth/auth-actions";

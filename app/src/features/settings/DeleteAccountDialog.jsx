@@ -20,9 +20,9 @@ import TextField from "@/components/TextField";
 import { auth } from "@/lib/firebase";
 import { createApiError, isApiError } from "@/lib/api/api-error";
 
-import { applyAuthError } from "@/features/auth/apply-auth-error";
 import { useSession } from "@/features/auth/use-session";
-import { mutationSession } from "@/features/auth/mutation-session";
+import { applyAuthError } from "@/features/auth/auth-errors";
+import { mutationSession } from "@/features/auth/session-scope";
 
 import { useAuthSecurity } from "./use-auth-security";
 import { useDeleteAccount } from "./settings-queries";

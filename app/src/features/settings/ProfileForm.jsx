@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SpinnerIcon } from "@phosphor-icons/react";
 
-import { applyApiError } from "@/features/auth/apply-api-error";
+import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";

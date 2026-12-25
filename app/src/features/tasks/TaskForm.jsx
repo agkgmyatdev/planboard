@@ -16,7 +16,7 @@ import {
 	STATUS_STYLES,
 } from "./task-constants";
 
-import { applyApiError } from "../auth/apply-api-error";
+import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
 import SelectField from "@/components/SelectField";

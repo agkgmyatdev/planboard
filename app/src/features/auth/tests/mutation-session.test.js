@@ -3,9 +3,9 @@ import { test } from "node:test";
 
 import { QueryClient } from "@tanstack/react-query";
 
-import { createMutationSession } from "../mutation-session.js";
+import { createMutationSession } from "../session-scope.js";
 
-import { clearPrivateMutations } from "../mutation-cache.js";
+import { clearPrivateMutations } from "../session-cache.js";
 
 // Create a simulated verified Firebase user.
 const verifiedUser = (uid) => ({

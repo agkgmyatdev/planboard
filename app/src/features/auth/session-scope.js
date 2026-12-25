@@ -1,6 +1,6 @@
 import { createApiError } from "../../lib/api/api-error.js";
 
-// Verify that a request or cache update belongs to the active identity.
+// Verify that a request belongs to the active Firebase identity.
 export function isActiveScope(firebaseUser, uid) {
 	return (
 		typeof uid === "string" &&
@@ -10,7 +10,7 @@ export function isActiveScope(firebaseUser, uid) {
 	);
 }
 
-// Reject a missing or outdated identity before sending a request.
+// Reject a missing or outdated identity.
 export function requireScopedUser(firebaseUser, uid) {
 	if (!isActiveScope(firebaseUser, uid)) {
 		throw createApiError(401, "Authentication session changed");
@@ -18,3 +18,55 @@ export function requireScopedUser(firebaseUser, uid) {
 
 	return firebaseUser;
 }
+
+// Manage authentication generations in memory.
+export function createMutationSession() {
+	let generation = 0;
+
+	let active = null;
+
+	// Advance the generation whenever authentication changes.
+	function advance(firebaseUser) {
+		generation += 1;
+
+		active = firebaseUser?.emailVerified
+			? {
+					uid: firebaseUser.uid,
+					sessionId: generation,
+					firebaseUser,
+				}
+			: null;
+
+		return generation;
+	}
+
+	// Validate both the identity and authentication generation.
+	function isActive(scope, firebaseUser) {
+		return Boolean(
+			scope &&
+			active &&
+			active.uid === scope.uid &&
+			active.sessionId === scope.sessionId &&
+			active.firebaseUser === firebaseUser &&
+			firebaseUser?.emailVerified === true,
+		);
+	}
+
+	// Reject operations belonging to an outdated session.
+	function require(scope, firebaseUser) {
+		if (!isActive(scope, firebaseUser)) {
+			throw createApiError(401, "Authentication session changed");
+		}
+
+		return firebaseUser;
+	}
+
+	return {
+		advance,
+		isActive,
+		require,
+	};
+}
+
+// Share one session manager throughout the application.
+export const mutationSession = createMutationSession();

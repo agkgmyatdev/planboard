@@ -1,8 +1,9 @@
 import { auth } from "@/lib/firebase";
 
-import { requireScopedUser } from "@/features/auth/session-scope";
-
-import { mutationSession } from "@/features/auth/mutation-session";
+import {
+	requireScopedUser,
+	mutationSession,
+} from "@/features/auth/session-scope";
 
 // Bind a read request to the expected Firebase identity.
 export function scopedRequestOptions(uid, signal) {
@@ -15,7 +16,7 @@ export function scopedRequestOptions(uid, signal) {
 
 // Bind a write request to its original authentication session.
 export function scopedMutationOptions(scope) {
-	// Recheck the session throughout the request lifecycle.
+	// Recheck the authentication scope throughout the request.
 	const assertSession = () =>
 		mutationSession.require(scope, auth.currentUser);
 

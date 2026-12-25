@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
-import { applyAuthError } from "@/features/auth/apply-auth-error";
+import { applyAuthError } from "@/features/auth/auth-errors";
 
 import { changePasswordSchema } from "./password-schema";
 import { changePassword } from "./security-actions";

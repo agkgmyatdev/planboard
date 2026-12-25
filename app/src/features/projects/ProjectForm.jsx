@@ -5,7 +5,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 
 import { PROJECT_COLORS, projectFormSchema } from "./project-schema";
 
-import { applyApiError } from "../auth/apply-api-error";
+import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
 import { Label } from "@/components/ui/label";

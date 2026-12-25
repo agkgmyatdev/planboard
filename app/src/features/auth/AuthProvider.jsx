@@ -8,10 +8,12 @@ import { auth } from "@/lib/firebase";
 
 import { AuthContext } from "./auth-context";
 import { sessionOptions } from "./session";
-import { clearPreviousSessionQueries } from "./session-cache";
+import {
+	clearPreviousSessionQueries,
+	clearPrivateMutations,
+} from "./session-cache";
 
-import { mutationSession } from "./mutation-session";
-import { clearPrivateMutations } from "./mutation-cache";
+import { mutationSession } from "./session-scope";
 
 // Synchronize Firebase authentication with the application profile.
 export default function AuthProvider({ children }) {

@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { auth } from "@/lib/firebase";
 
 import { useSession } from "./use-session";
-import { mutationSession } from "./mutation-session";
+import { mutationSession } from "./session-scope";
 
 // Check whether a mutation belongs to the active session.
 function isActive(scope) {
