@@ -1,63 +1,31 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { SpinnerIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
-import { applyAuthError } from "@/features/auth/auth-errors";
-
 import { setPasswordSchema } from "./settings-schemas";
 import { setPassword } from "./security-actions";
+import { usePasswordForm } from "./use-auth-security";
 
-// Form for adding password authentication to a Google account
+// Add password authentication to a Google account.
 export default function SetPasswordForm() {
-	// Initialize the password setup form
-	const form = useForm({
-		resolver: zodResolver(setPasswordSchema),
+	// Initialize the shared secure password form.
+	const { form, errors, isSubmitting, onSubmit } = usePasswordForm({
+		schema: setPasswordSchema,
 
 		defaultValues: {
 			newPassword: "",
 			confirmPassword: "",
 		},
 
-		mode: "onSubmit",
+		name: "setPassword",
+
+		action: setPassword,
+
+		successMessage: "Password set successfully.",
 	});
 
-	// Subscribe to form validation and submission states
-	const { errors, isSubmitting } = form.formState;
-
-	// Submit the validated password setup form
-	const onSubmit = form.handleSubmit(async (values) => {
-		// Clear previous form-level errors
-		form.clearErrors("root");
-
-		try {
-			// Reauthenticate and link password credentials
-			await setPassword(values);
-
-			// Clear sensitive values after a successful update
-			form.reset();
-
-			// Notify the user after successful account linking
-			toast.success("Password set successfully.");
-		} catch (error) {
-			// Map authentication errors to the correct form fields
-			applyAuthError(error, (field, options) => {
-				const targetField =
-					field === "password"
-						? "newPassword"
-						: field === "newPassword" || field === "confirmPassword"
-							? field
-							: "root";
-
-				form.setError(targetField, options);
-			});
-		}
-	});
-
-	// Clear unsaved password values
+	// Clear unsaved password values.
 	function handleReset() {
 		form.reset();
 	}

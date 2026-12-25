@@ -1,21 +1,17 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { SpinnerIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
-import { applyAuthError } from "@/features/auth/auth-errors";
-
 import { changePasswordSchema } from "./settings-schemas";
 import { changePassword } from "./security-actions";
+import { usePasswordForm } from "./use-auth-security";
 
-// Form for changing the authenticated user's password
+// Manage password changes for an authenticated account.
 export default function ChangePasswordForm() {
-	// Initialize the password change form
-	const form = useForm({
-		resolver: zodResolver(changePasswordSchema),
+	// Initialize the shared secure password form.
+	const { form, errors, isSubmitting, onSubmit } = usePasswordForm({
+		schema: changePasswordSchema,
 
 		defaultValues: {
 			currentPassword: "",
@@ -23,42 +19,14 @@ export default function ChangePasswordForm() {
 			confirmPassword: "",
 		},
 
-		mode: "onSubmit",
+		name: "changePassword",
+
+		action: changePassword,
+
+		successMessage: "Password changed successfully.",
 	});
 
-	// Subscribe to form validation and submission states
-	const { errors, isSubmitting } = form.formState;
-
-	// Submit validated password changes
-	const onSubmit = form.handleSubmit(async (values) => {
-		// Clear previous form-level errors
-		form.clearErrors("root");
-
-		try {
-			// Change the password through Firebase Authentication
-			await changePassword(values);
-
-			// Clear sensitive form values after a successful update
-			form.reset();
-
-			// Notify the user after a successful update
-			toast.success("Password changed successfully.");
-		} catch (error) {
-			// Map authentication errors to the correct form fields
-			applyAuthError(error, (field, options) => {
-				const targetField =
-					field === "password"
-						? "newPassword"
-						: field === "email"
-							? "root"
-							: field;
-
-				form.setError(targetField, options);
-			});
-		}
-	});
-
-	// Clear unsaved password values
+	// Clear unsaved password values.
 	function handleReset() {
 		form.reset();
 	}

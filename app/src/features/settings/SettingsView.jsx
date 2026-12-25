@@ -10,15 +10,15 @@ import ProfileCard from "./ProfileCard";
 import SecurityCard from "./SecurityCard";
 import DangerZoneCard from "./DangerZoneCard";
 
-// Main account settings view
+// Main account settings view.
 export default function SettingsView() {
-	// Retrieve the authenticated user
-	const { user, isLoading } = useSession();
+	// Resolve the authenticated account and session generation.
+	const { user, isLoading, firebaseUid, sessionId } = useSession();
 
-	// Display a loading state while resolving the session
+	// Display a loading state while resolving the session.
 	if (isLoading) return <PageLoader />;
 
-	// Prevent rendering profile data without an active user
+	// Prevent rendering private settings without an active user.
 	if (!user) return null;
 
 	return (
@@ -51,8 +51,8 @@ export default function SettingsView() {
 			{/* Authenticated user profile */}
 			<ProfileCard user={user} />
 
-			{/* Account authentication and security settings */}
-			<SecurityCard />
+			{/* Reset security forms when the session changes */}
+			<SecurityCard key={`${firebaseUid}:${sessionId}`} />
 
 			{/* Permanent account actions */}
 			<DangerZoneCard user={user} />

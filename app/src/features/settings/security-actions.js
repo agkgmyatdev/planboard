@@ -11,30 +11,33 @@ import { FirebaseError } from "firebase/app";
 
 import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
+import { mutationSession } from "@/features/auth/session-scope";
 
-// Ensure the original authentication session is still active
-function assertCurrentUser(user) {
+// Ensure the original authentication session remains active.
+function assertCurrentUser(scope, user) {
+	mutationSession.require(scope, auth.currentUser);
+
 	if (auth.currentUser !== user) {
 		throw createApiError(401, "Authentication session changed.");
 	}
 }
 
-// Change the authenticated user's password
-export async function changePassword(values) {
-	// Retrieve the currently authenticated Firebase user
-	const user = auth.currentUser;
+// Change the authenticated user's password.
+export async function changePassword(scope, values) {
+	// Retrieve the Firebase user from the original session.
+	const user = mutationSession.require(scope, auth.currentUser);
 
-	// Require an authenticated user with an email address
+	// Require an authenticated user with an email address.
 	if (!user?.email) {
 		throw createApiError(401, "Authentication required.");
 	}
 
-	// Check whether the account supports password authentication
+	// Check whether the account supports password authentication.
 	const hasPassword = user.providerData.some(
 		(provider) => provider.providerId === "password",
 	);
 
-	// Prevent password changes for Google-only accounts
+	// Prevent password changes for Google-only accounts.
 	if (!hasPassword) {
 		throw createApiError(
 			403,
@@ -42,13 +45,13 @@ export async function changePassword(values) {
 		);
 	}
 
-	// Validate the new password against the Firebase password policy
+	// Validate the new password against the Firebase password policy.
 	const passwordStatus = await validatePassword(auth, values.newPassword);
 
-	// Confirm that the authentication session has not changed
-	assertCurrentUser(user);
+	// Ensure the original session remains active.
+	assertCurrentUser(scope, user);
 
-	// Reject passwords that do not satisfy the configured policy
+	// Reject passwords that do not satisfy the configured policy.
 	if (!passwordStatus.isValid) {
 		throw createApiError(400, "Password does not meet the requirements.", {
 			newPassword: [
@@ -57,17 +60,17 @@ export async function changePassword(values) {
 		});
 	}
 
-	// Create credentials using the current email and password
+	// Create credentials using the current email and password.
 	const credential = EmailAuthProvider.credential(
 		user.email,
 		values.currentPassword,
 	);
 
 	try {
-		// Verify the user's current password
+		// Verify the user's current password.
 		await reauthenticateWithCredential(user, credential);
 	} catch (error) {
-		// Map invalid credentials to the current password field
+		// Map invalid credentials to the current password field.
 		if (
 			error instanceof FirebaseError &&
 			(error.code === "auth/invalid-credential" ||
@@ -78,18 +81,21 @@ export async function changePassword(values) {
 			});
 		}
 
-		// Forward unexpected authentication errors
+		// Forward unexpected authentication errors.
 		throw error;
 	}
 
-	// Ensure the original user is still authenticated
-	assertCurrentUser(user);
+	// Revalidate the session after reauthentication.
+	assertCurrentUser(scope, user);
 
 	try {
-		// Update the password in Firebase Authentication
+		// Update the password in Firebase Authentication.
 		await updatePassword(user, values.newPassword);
+
+		// Reject results belonging to an outdated session.
+		assertCurrentUser(scope, user);
 	} catch (error) {
-		// Map Firebase password policy errors to the new password field
+		// Map password policy errors to the new password field.
 		if (
 			error instanceof FirebaseError &&
 			(error.code === "auth/weak-password" ||
@@ -106,38 +112,39 @@ export async function changePassword(values) {
 			);
 		}
 
-		// Forward unexpected password update errors
+		// Forward unexpected password update errors.
 		throw error;
 	}
 }
 
-// Ensure the account is eligible for password setup
+// Ensure the account is eligible for password setup.
 function assertPasswordSetupAvailable(user) {
-	// Require an authenticated user with an email address
+	// Require an authenticated user with an email address.
 	if (!user?.email) {
 		throw createApiError(401, "Authentication required.");
 	}
 
-	// Require a verified email address
+	// Require a verified email address.
 	if (!user.emailVerified) {
 		throw createApiError(403, "Please verify your email address first.");
 	}
 
-	// Check existing authentication providers
+	// Check whether Google authentication is available.
 	const hasGoogle = user.providerData.some(
 		(provider) => provider.providerId === "google.com",
 	);
 
+	// Check whether password authentication already exists.
 	const hasPassword = user.providerData.some(
 		(provider) => provider.providerId === "password",
 	);
 
-	// Prevent unsupported accounts from setting a password
+	// Prevent unsupported accounts from setting a password.
 	if (!hasGoogle) {
 		throw createApiError(403, "Google authentication is required.");
 	}
 
-	// Prevent overwriting an existing password
+	// Prevent overwriting an existing password.
 	if (hasPassword) {
 		throw createApiError(
 			409,
@@ -146,19 +153,19 @@ function assertPasswordSetupAvailable(user) {
 	}
 }
 
-// Add email and password authentication to a Google account
-export async function setPassword(values) {
-	// Retrieve the currently authenticated Firebase user
-	const user = auth.currentUser;
+// Add password authentication to an existing Google account.
+export async function setPassword(scope, values) {
+	// Retrieve the Firebase user from the original session.
+	const user = mutationSession.require(scope, auth.currentUser);
 
-	// Ensure the account is eligible for password setup
+	// Ensure the account is eligible for password setup.
 	assertPasswordSetupAvailable(user);
 
 	try {
-		// Reauthenticate using the existing Google account
+		// Reauthenticate using the existing Google account.
 		await reauthenticateWithPopup(user, googleProvider);
 	} catch (error) {
-		// Reject authentication with a different Google account
+		// Reject authentication with a different Google account.
 		if (
 			error instanceof FirebaseError &&
 			error.code === "auth/user-mismatch"
@@ -169,23 +176,23 @@ export async function setPassword(values) {
 			);
 		}
 
-		// Forward unexpected authentication errors
+		// Forward unexpected authentication errors.
 		throw error;
 	}
 
-	// Ensure the authentication session has not changed
-	assertCurrentUser(user);
+	// Ensure the original session remains active.
+	assertCurrentUser(scope, user);
 
-	// Recheck account eligibility after reauthentication
+	// Recheck eligibility after Google reauthentication.
 	assertPasswordSetupAvailable(user);
 
-	// Validate the new password against the Firebase password policy
+	// Validate the new password against the Firebase password policy.
 	const passwordStatus = await validatePassword(auth, values.newPassword);
 
-	// Ensure the original user is still authenticated
-	assertCurrentUser(user);
+	// Ensure the original session remains active.
+	assertCurrentUser(scope, user);
 
-	// Reject passwords that do not meet the configured policy
+	// Reject passwords that do not meet the configured policy.
 	if (!passwordStatus.isValid) {
 		throw createApiError(400, "Password does not meet the requirements.", {
 			newPassword: [
@@ -194,18 +201,24 @@ export async function setPassword(values) {
 		});
 	}
 
-	// Create credentials using the existing account email
+	// Recheck eligibility immediately before linking credentials.
+	assertPasswordSetupAvailable(user);
+
+	// Create credentials using the existing account email.
 	const credential = EmailAuthProvider.credential(
 		user.email,
 		values.newPassword,
 	);
 
 	try {
-		// Link password authentication to the existing Firebase account
+		// Link password authentication to the existing account.
 		await linkWithCredential(user, credential);
+
+		// Reject results belonging to an outdated session.
+		assertCurrentUser(scope, user);
 	} catch (error) {
 		if (error instanceof FirebaseError) {
-			// Prevent duplicate or conflicting authentication providers
+			// Prevent duplicate or conflicting authentication providers.
 			if (
 				error.code === "auth/provider-already-linked" ||
 				error.code === "auth/email-already-in-use" ||
@@ -217,7 +230,7 @@ export async function setPassword(values) {
 				);
 			}
 
-			// Map Firebase password policy errors to the form field
+			// Map password policy errors to the new password field.
 			if (
 				error.code === "auth/weak-password" ||
 				error.code === "auth/password-does-not-meet-requirements"
@@ -232,7 +245,7 @@ export async function setPassword(values) {
 			}
 		}
 
-		// Forward unexpected account linking errors
+		// Forward unexpected account linking errors.
 		throw error;
 	}
 }
