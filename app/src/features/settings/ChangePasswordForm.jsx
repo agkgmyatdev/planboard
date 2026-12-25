@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 import { applyAuthError } from "@/features/auth/auth-errors";
 
-import { changePasswordSchema } from "./password-schema";
+import { changePasswordSchema } from "./settings-schemas";
 import { changePassword } from "./security-actions";
 
 // Form for changing the authenticated user's password

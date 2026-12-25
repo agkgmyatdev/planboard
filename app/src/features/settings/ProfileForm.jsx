@@ -7,7 +7,7 @@ import { applyApiError } from "@/features/auth/auth-errors";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
-import { profileFormSchema } from "./profile-schema";
+import { profileFormSchema } from "./settings-schemas";
 import { useUpdateProfile } from "./settings-queries";
 
 // Form for editing the authenticated user's profile

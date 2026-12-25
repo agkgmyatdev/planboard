@@ -6,15 +6,14 @@ import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { isApiError } from "@/lib/api/api-error";
 
+import { useScopedMutation } from "@/features/auth/use-scoped-mutation";
+
 import { mutationSession } from "@/features/auth/session-scope";
+
 import {
 	sessionKey,
 	clearPreviousSessionQueries,
 	clearPrivateMutations,
-} from "@/features/auth/session-cache";
-import {
-	sessionKey,
-	clearPreviousSessionQueries,
 } from "@/features/auth/session-cache";
 
 import { updateProfile, requestAccountDeletion } from "./settings-api";

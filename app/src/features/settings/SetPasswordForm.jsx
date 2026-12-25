@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 import { applyAuthError } from "@/features/auth/auth-errors";
 
-import { setPasswordSchema } from "./password-schema";
+import { setPasswordSchema } from "./settings-schemas";
 import { setPassword } from "./security-actions";
 
 // Form for adding password authentication to a Google account

@@ -26,7 +26,7 @@ import { mutationSession } from "@/features/auth/session-scope";
 
 import { useAuthSecurity } from "./use-auth-security";
 import { useDeleteAccount } from "./settings-queries";
-import { deleteAccountSchema } from "./account-deletion-schema";
+import { deleteAccountSchema } from "./settings-schemas";
 
 import {
 	reauthenticateDeletionWithPassword,

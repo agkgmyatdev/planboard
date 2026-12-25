@@ -9,7 +9,7 @@ import { FirebaseError } from "firebase/app";
 import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 
-import { deleteAccountPasswordSchema } from "./account-deletion-schema";
+import { deleteAccountPasswordSchema } from "./settings-schemas";
 
 // Ensure the selected identity and authentication provider are still valid
 function assertDeletionUser(user, providerId) {
