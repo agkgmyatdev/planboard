@@ -298,7 +298,9 @@ test("scopes project lists to the authenticated user", async () => {
 
 // Test 9: Prevent HTTP caching of private responses.
 test("prevents HTTP caching of private API responses", async () => {
-	for (const path of ["/api/auth/me", "/api/projects", "/api/tasks"]) {
+	const paths = ["/api/auth/me", "/api/projects", "/api/tasks"];
+
+	for (const path of paths) {
 		const response = await request(path);
 
 		assert.equal(response.status, 200);
@@ -444,7 +446,266 @@ test("sanitizes service-unavailable errors", async () => {
 	}
 });
 
-// Test 15: Verify the JSON rate-limit response.
+// Replace Prisma proxy methods and restore them after each test.
+function mockPrismaMethod(t, delegate, method, implementation) {
+	const original = delegate[method];
+
+	const mock = t.mock.fn(implementation);
+
+	delegate[method] = mock;
+
+	t.after(() => {
+		delegate[method] = original;
+	});
+
+	return mock;
+}
+
+// Send authenticated write requests against the local test server.
+function writeRequest(path, method, body) {
+	return fetch(`${baseUrl}${path}`, {
+		method,
+
+		headers: {
+			Authorization: "Bearer user-a",
+			"Content-Type": "application/json",
+		},
+
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+}
+
+// Test 15: Ensure task filters cannot override the authenticated owner.
+test("scopes task lists to the authenticated owner", async (t) => {
+	const findMany = mockPrismaMethod(
+		t,
+		prisma.task,
+		"findMany",
+		async ({ where }) => {
+			assert.equal(where.userId, userA.id);
+
+			assert.equal(where.status, "DONE");
+
+			return [];
+		},
+	);
+
+	const response = await request("/api/tasks?status=DONE&userId=" + userB.id);
+
+	assert.equal(response.status, 200);
+
+	assert.deepEqual(await response.json(), {
+		tasks: [],
+	});
+
+	assert.equal(findMany.mock.callCount(), 1);
+
+	assertNoStore(response);
+});
+
+// Test 16: Deny access to tasks belonging to another user.
+test("denies access to another user's task", async (t) => {
+	const taskId = "00000000-0000-4000-8000-000000000021";
+
+	const findFirst = mockPrismaMethod(
+		t,
+		prisma.task,
+		"findFirst",
+		async ({ where }) => {
+			assert.deepEqual(where, {
+				id: taskId,
+				userId: userA.id,
+			});
+
+			return null;
+		},
+	);
+
+	const response = await request(`/api/tasks/${taskId}`);
+
+	assert.equal(response.status, 404);
+
+	assert.deepEqual(await response.json(), {
+		message: "Task not found",
+	});
+
+	assert.equal(findFirst.mock.callCount(), 1);
+
+	assertNoStore(response);
+});
+
+// Test 17: Require ownership for update and delete operations.
+test("rejects cross-account project and task writes", async (t) => {
+	const { Prisma } = await import("../src/generated/prisma/client.ts");
+
+	const cases = [
+		{
+			resource: "projects",
+			model: prisma.project,
+			id: projects[2].id,
+			body: { name: "Changed" },
+			message: "Project not found",
+		},
+		{
+			resource: "tasks",
+			model: prisma.task,
+			id: "00000000-0000-4000-8000-000000000021",
+			body: { title: "Changed" },
+			message: "Task not found",
+		},
+	];
+
+	for (const { resource, model, id, body, message } of cases) {
+		for (const [method, operation] of [
+			["PATCH", "update"],
+			["DELETE", "delete"],
+		]) {
+			const mock = mockPrismaMethod(
+				t,
+				model,
+				operation,
+				async ({ where }) => {
+					assert.deepEqual(where, {
+						id,
+						userId: userA.id,
+					});
+
+					throw new Prisma.PrismaClientKnownRequestError(
+						"Test record not found",
+						{
+							code: "P2025",
+							clientVersion: "test",
+						},
+					);
+				},
+			);
+
+			const response = await writeRequest(
+				`/api/${resource}/${id}`,
+				method,
+				method === "PATCH" ? body : undefined,
+			);
+
+			assert.equal(response.status, 404);
+
+			assert.deepEqual(await response.json(), {
+				message,
+			});
+
+			assert.equal(mock.mock.callCount(), 1);
+
+			assertNoStore(response);
+		}
+	}
+});
+
+// Test 18: Reject task assignments to another user's project.
+test("rejects foreign project assignments before task writes", async (t) => {
+	const foreignProjectId = projects[2].id;
+
+	const create = mockPrismaMethod(t, prisma.task, "create", async () => {
+		assert.fail("A foreign project must not reach a task creation");
+	});
+
+	const update = mockPrismaMethod(t, prisma.task, "update", async () => {
+		assert.fail("A foreign project must not reach a task update");
+	});
+
+	const createResponse = await writeRequest("/api/tasks", "POST", {
+		title: "Test task",
+		projectId: foreignProjectId,
+	});
+
+	const updateResponse = await writeRequest(
+		"/api/tasks/00000000-0000-4000-8000-000000000021",
+		"PATCH",
+		{
+			projectId: foreignProjectId,
+		},
+	);
+
+	for (const response of [createResponse, updateResponse]) {
+		assert.equal(response.status, 404);
+
+		assert.deepEqual(await response.json(), {
+			message: "Project not found",
+		});
+
+		assertNoStore(response);
+	}
+
+	assert.equal(create.mock.callCount(), 0);
+
+	assert.equal(update.mock.callCount(), 0);
+});
+
+// Test 19: Never accept client-supplied owner IDs.
+test("derives new resource owners from verified authentication", async (t) => {
+	const createProject = mockPrismaMethod(
+		t,
+		prisma.project,
+		"create",
+		async ({ data }) => {
+			assert.deepEqual(data, {
+				name: "Test project",
+				userId: userA.id,
+			});
+
+			return {
+				id: projects[0].id,
+				name: data.name,
+			};
+		},
+	);
+
+	const createTask = mockPrismaMethod(
+		t,
+		prisma.task,
+		"create",
+		async ({ data }) => {
+			assert.deepEqual(data, {
+				title: "Test task",
+				userId: userA.id,
+			});
+
+			return {
+				id: "00000000-0000-4000-8000-000000000021",
+				title: data.title,
+			};
+		},
+	);
+
+	for (const [resource, body] of [
+		[
+			"projects",
+			{
+				name: "Test project",
+				userId: userB.id,
+			},
+		],
+		[
+			"tasks",
+			{
+				title: "Test task",
+				userId: userB.id,
+			},
+		],
+	]) {
+		const response = await writeRequest(`/api/${resource}`, "POST", body);
+
+		assert.equal(response.status, 201);
+
+		await response.json();
+
+		assertNoStore(response);
+	}
+
+	assert.equal(createProject.mock.callCount(), 1);
+
+	assert.equal(createTask.mock.callCount(), 1);
+});
+
+// Test 20: Verify the JSON rate-limit response.
 // Run last because this exhausts the local test server's limit.
 test("returns a JSON rate-limit response", async () => {
 	for (let attempt = 0; attempt < 101; attempt += 1) {
