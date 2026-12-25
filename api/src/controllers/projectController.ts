@@ -1,11 +1,13 @@
 import type { Request, Response } from "express";
 
-import { listProjects } from "../services/project/list.js";
 import { getAuthUserId } from "../middlewares/requireAuth.js";
-import { createProject } from "../services/project/create.js";
-import { getProject } from "../services/project/get.js";
-import { updateProject } from "../services/project/update.js";
-import { deleteProject } from "../services/project/remove.js";
+import {
+	listProjects,
+	createProject,
+	getProject,
+	updateProject,
+	deleteProject,
+} from "../services/projectService.js";
 
 // Return all projects owned by the authenticated user.
 export async function list(req: Request, res: Response): Promise<void> {
