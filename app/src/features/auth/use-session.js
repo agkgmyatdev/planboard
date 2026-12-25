@@ -1,23 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useContext } from "react";
 
-import { fetchSession, SESSION_KEY } from "./session";
+import { AuthContext } from "./auth-context";
 
-// Retrieve the current authenticated user session
+// Read the shared authentication state from the provider.
 export function useSession() {
-	// Query and cache the authenticated user's profile
-	const query = useQuery({
-		queryKey: SESSION_KEY,
-		queryFn: fetchSession,
+	const session = useContext(AuthContext);
 
-		// Auth and profile mutations explicitly manage the session cache
-		staleTime: Infinity,
-	});
+	// Require the hook to be used inside AuthProvider.
+	if (!session) {
+		throw new Error("useSession must be used within AuthProvider.");
+	}
 
-	return {
-		// Return the authenticated user or null
-		user: query.data ?? null,
-
-		// Indicate whether the initial session check is pending
-		isLoading: query.isPending,
-	};
+	return session;
 }

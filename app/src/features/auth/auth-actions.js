@@ -15,40 +15,22 @@ import { toast } from "sonner";
 import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
-import { apiRequest } from "@/lib/api/client";
+import { sessionOptions } from "./session";
 
-import { SESSION_KEY } from "./session";
-
-// Synchronize the Firebase session with the PlanBoard profile
+// Load the same identity-scoped profile used by AuthProvider.
 async function startSession(user) {
-	// Verify that the original authentication session is still active
+	// Ensure the original authentication session is active.
 	if (auth.currentUser !== user) {
 		throw createApiError(401, "Authentication session changed");
 	}
 
-	// Cancel pending queries from previous sessions
-	await queryClient.cancelQueries();
+	// Load the profile using the shared session query configuration.
+	const profile = await queryClient.fetchQuery(sessionOptions(user));
 
-	// Verify the session again after cancelling pending queries
-	if (auth.currentUser !== user) {
+	// Reject an outdated or unavailable profile.
+	if (auth.currentUser !== user || !profile) {
 		throw createApiError(401, "Authentication session changed");
 	}
-
-	// Remove cached data from the previous account
-	queryClient.removeQueries({
-		predicate: (query) => query.queryKey[0] !== SESSION_KEY[0],
-	});
-
-	// Retrieve the synchronized PlanBoard user profile
-	const data = await apiRequest("/api/auth/me");
-
-	// Ensure the authentication session remains unchanged
-	if (auth.currentUser !== user) {
-		throw createApiError(401, "Authentication session changed");
-	}
-
-	// Store the public user profile in the session query
-	queryClient.setQueryData(SESSION_KEY, data.user);
 }
 
 // Authenticate an existing Firebase user
@@ -218,25 +200,7 @@ export async function resetPassword(values) {
 	}
 }
 
-// Clear application data associated with the previous session
-async function endSession() {
-	// Cancel pending application queries
-	await queryClient.cancelQueries();
-
-	// Reset the current application session
-	queryClient.setQueryData(SESSION_KEY, null);
-
-	// Remove cached application data
-	queryClient.removeQueries({
-		predicate: (query) => query.queryKey[0] !== SESSION_KEY[0],
-	});
-}
-
-// Sign out from Firebase and clear the local application session
+// Sign out; AuthProvider observes the change and clears private queries.
 export async function logout() {
-	// End the Firebase authentication session
-	await signOut(auth);
-
-	// Clear the PlanBoard session and cached data
-	await endSession();
+  await signOut(auth);
 }
