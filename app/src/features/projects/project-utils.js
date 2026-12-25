@@ -1,5 +1,3 @@
-import { PROJECT_FILTER_DEFAULTS } from "./project-constants.js";
-
 // Derive the project status from task statistics
 export function getProjectStatus(stats) {
 	// Keep unavailable statistics separate from empty projects
@@ -83,11 +81,4 @@ export function sortProjects(projects, sortBy, statsByProject) {
 				(a, b) => new Date(b.createdAt) - new Date(a.createdAt),
 			);
 	}
-}
-
-// Check whether any project filter has changed
-export function hasActiveProjectFilters(filters) {
-	return Object.keys(PROJECT_FILTER_DEFAULTS).some(
-		(key) => filters[key] !== PROJECT_FILTER_DEFAULTS[key],
-	);
 }

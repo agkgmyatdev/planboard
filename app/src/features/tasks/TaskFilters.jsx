@@ -9,7 +9,7 @@ import {
 	DUE_DATE_FILTER_OPTIONS,
 	TASK_SORT_OPTIONS,
 	TASK_FILTER_DEFAULTS,
-} from "./task-constants";
+} from "./task-config";
 
 // Controlled filters for the task list
 export default function TaskFilters({ filters, onChange, projects = [] }) {

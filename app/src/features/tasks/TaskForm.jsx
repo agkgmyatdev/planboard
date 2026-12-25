@@ -9,12 +9,13 @@ import { getOptionLabel, getTaskFormValues, toTaskPayload } from "./task-utils";
 import { useProjects } from "../projects/projects-queries";
 
 import {
+	taskFormSchema,
 	NO_PROJECT,
 	PRIORITY_OPTIONS,
 	PRIORITY_STYLES,
 	STATUS_OPTIONS,
 	STATUS_STYLES,
-} from "./task-constants";
+} from "./task-config";
 
 import { applyApiError } from "@/features/auth/auth-errors";
 

@@ -10,7 +10,7 @@ import { getOptionLabel } from "@/features/tasks/task-utils";
 import {
 	PRIORITY_STYLES,
 	PRIORITY_OPTIONS,
-} from "@/features/tasks/task-constants";
+} from "@/features/tasks/task-config";
 
 
 // Display an interactive dashboard deadline task

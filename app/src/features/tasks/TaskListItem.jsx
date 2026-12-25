@@ -11,7 +11,7 @@ import {
 	PRIORITY_OPTIONS,
 	STATUS_STYLES,
 	STATUS_OPTIONS,
-} from "./task-constants";
+} from "./task-config";
 
 import {
 	CalendarBlankIcon,

@@ -1,12 +1,10 @@
 import {
 	ALL,
 	NO_PROJECT,
-	TASK_FILTER_DEFAULTS,
+	TASK_FORM_DEFAULT,
 	DEFAULT_TASK_SORT,
 	PRIORITY_ORDER,
-} from "./task-constants.js";
-
-import { TASK_FORM_DEFAULT } from "./task-schema.js";
+} from "./task-config.js";
 
 // Number of milliseconds in a calendar day
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -113,11 +111,6 @@ export function getTaskDueDateInfo(task, now = new Date()) {
 		label: `Due in ${daysUntilDue} days`,
 		daysUntilDue,
 	};
-}
-
-// Check whether an incomplete task is overdue
-export function isTaskOverdue(task, now = new Date()) {
-	return getTaskDueDateInfo(task, now).type === "overdue";
 }
 
 // Prepare default values for create and edit forms
@@ -251,13 +244,6 @@ function matchesDueDateFilter(task, filter, now) {
 
 	// Match overdue or due-today tasks
 	return dueDateInfo.type === filter;
-}
-
-// Check whether any filter differs from the default state
-export function hasActiveTaskFilters(filters) {
-	return Object.keys(TASK_FILTER_DEFAULTS).some(
-		(key) => filters[key] !== TASK_FILTER_DEFAULTS[key],
-	);
 }
 
 // Group tasks by their associated project

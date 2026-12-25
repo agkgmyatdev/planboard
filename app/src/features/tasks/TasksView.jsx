@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useProjects } from "../projects/projects-queries";
 import { useTasks } from "./tasks-queries";
 
-import { TASK_FILTER_DEFAULTS } from "./task-constants";
+import { TASK_FILTER_DEFAULTS } from "./task-config";
 import { filterTasks, groupTasksByProject } from "./task-utils";
 
 import TaskGroupList from "./TaskGroupList";
