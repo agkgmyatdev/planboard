@@ -6,45 +6,45 @@ import {
 
 import { sortProjects } from "../projects/project-utils.js";
 
-// Calculate dashboard statistics from the current task collection
+// Calculate dashboard statistics from the current task collection.
 export function getDashboardTaskStats(tasks, now = new Date()) {
-	// Reuse the existing task completion calculation
+	// Reuse the existing task completion calculation.
 	const { totalTasks, completedTasks, remainingTasks, percentage } =
 		getProjectTaskStats(tasks);
 
-	// Initialize task status and deadline counters
+	// Initialize task status and deadline counters.
 	let todoTasks = 0;
 	let inProgressTasks = 0;
 	let overdueTasks = 0;
 	let dueTodayTasks = 0;
 
-	// Process every task in the workspace
+	// Process every task in the workspace.
 	for (const task of tasks) {
-		// Count tasks that have not started
+		// Count tasks that have not started.
 		if (task.status === "TODO") {
 			todoTasks += 1;
 		}
 
-		// Count tasks currently in progress
+		// Count tasks currently in progress.
 		if (task.status === "IN_PROGRESS") {
 			inProgressTasks += 1;
 		}
 
-		// Resolve the task deadline information
+		// Resolve the task deadline information.
 		const dueDateInfo = getTaskDueDateInfo(task, now);
 
-		// Count incomplete tasks past their deadline
+		// Count incomplete tasks past their deadline.
 		if (dueDateInfo.type === "overdue") {
 			overdueTasks += 1;
 		}
 
-		// Count incomplete tasks due today
+		// Count incomplete tasks due today.
 		if (dueDateInfo.type === "today") {
 			dueTodayTasks += 1;
 		}
 	}
 
-	// Return the calculated dashboard statistics
+	// Return the calculated dashboard statistics.
 	return {
 		totalTasks,
 		todoTasks,
@@ -57,97 +57,125 @@ export function getDashboardTaskStats(tasks, now = new Date()) {
 	};
 }
 
-// Generate a greeting based on the user's local time
+// Generate a greeting based on the user's local time.
 export function getDashboardGreeting(now = new Date()) {
-	// Retrieve the current local hour
+	// Retrieve the current local hour.
 	const hour = now.getHours();
 
-	// Display a morning greeting before noon
+	// Display a morning greeting before noon.
 	if (hour < 12) {
 		return "Good morning";
 	}
 
-	// Display an afternoon greeting before evening
+	// Display an afternoon greeting before evening.
 	if (hour < 18) {
 		return "Good afternoon";
 	}
 
-	// Display an evening greeting
+	// Display an evening greeting.
 	return "Good evening";
 }
 
-// Calculate completion statistics for dashboard projects
+// Reuse the clock snapshot while dashboard time-dependent values are unchanged.
+export function syncDashboardClock(previous, now) {
+	// Track the local calendar date, greeting period, and timezone offset.
+	const key = [
+		now.getFullYear(),
+
+		now.getMonth(),
+
+		now.getDate(),
+
+		getDashboardGreeting(now),
+
+		now.getTimezoneOffset(),
+	].join(":");
+
+	// Preserve the previous state reference when nothing visible changes.
+	if (previous?.key === key) {
+		return previous;
+	}
+
+	// Publish a fresh snapshot only when needed.
+	return {
+		key,
+		now,
+	};
+}
+
+// Calculate completion statistics for dashboard projects.
 export function getDashboardProjectProgress(projects, tasks) {
-	// Group tasks by their associated project
+	// Group tasks by their associated project.
 	const groups = groupTasksByProject(tasks, projects);
 
-	// Index grouped tasks by project ID
+	// Index grouped tasks by project ID.
 	const tasksByProject = new Map(
 		groups.map((group) => [group.projectId, group.tasks]),
 	);
 
-	// Sort projects from newest to oldest
+	// Sort projects from newest to oldest.
 	const sortedProjects = sortProjects(projects, "newest");
 
-	// Calculate statistics for every project
+	// Calculate statistics for every project.
 	return sortedProjects.map((project) => {
-		// Retrieve tasks assigned to the current project
+		// Retrieve tasks assigned to the current project.
 		const projectTasks = tasksByProject.get(project.id) ?? [];
 
-		// Return the project with its completion statistics
+		// Return the project with its completion statistics.
 		return {
 			project,
+
 			stats: getProjectTaskStats(projectTasks),
 		};
 	});
 }
 
-// Group incomplete tasks by their deadline
+// Group incomplete tasks by their deadline.
 export function getDashboardDeadlineGroups(tasks, now = new Date()) {
-	// Initialize deadline groups
+	// Initialize deadline groups.
 	const groups = {
 		overdue: [],
 		today: [],
 		upcoming: [],
 	};
 
-	// Process every task in the workspace
+	// Process every task in the workspace.
 	for (const task of tasks) {
-		// Reuse the existing deadline calculation
+		// Reuse the existing deadline calculation.
 		const deadline = getTaskDueDateInfo(task, now);
 
-		// Skip completed tasks and tasks without deadlines
+		// Skip completed tasks and tasks without deadlines.
 		if (deadline.daysUntilDue === null) {
 			continue;
 		}
 
-		// Store the task with its calculated deadline
+		// Store the task with its calculated deadline.
 		const item = {
 			task,
 			deadline,
 		};
 
-		// Group overdue tasks
+		// Group overdue tasks.
 		if (deadline.daysUntilDue < 0) {
 			groups.overdue.push(item);
 		}
 
-		// Group tasks due today
+		// Group tasks due today.
 		else if (deadline.daysUntilDue === 0) {
 			groups.today.push(item);
 		}
 
-		// Include tasks due within the next seven days
+		// Include tasks due within the next seven days.
 		else if (deadline.daysUntilDue <= 7) {
 			groups.upcoming.push(item);
 		}
 	}
 
-	// Sort every group by the earliest deadline
+	// Sort every group by the earliest deadline.
 	for (const items of Object.values(groups)) {
 		items.sort((a, b) => a.deadline.daysUntilDue - b.deadline.daysUntilDue);
 	}
 
-	// Return the grouped deadline tasks
+	// Return the grouped deadline tasks.
 	return groups;
 }

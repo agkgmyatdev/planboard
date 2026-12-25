@@ -1,39 +1,47 @@
 import { useEffect, useState } from "react";
 
-// Refresh the dashboard clock every minute
+import { syncDashboardClock } from "./dashboard-utils";
+
+// Check the dashboard clock every minute.
 const CLOCK_REFRESH_INTERVAL = 60_000;
 
-// Keep dashboard time synchronized with the local clock
+// Keep dashboard time-dependent values synchronized.
 export function useDashboardClock() {
-	// Initialize the clock with the current local time
-	const [now, setNow] = useState(() => new Date());
+	// Store the current semantic clock snapshot.
+	const [snapshot, setSnapshot] = useState(() =>
+		syncDashboardClock(null, new Date()),
+	);
 
 	useEffect(() => {
-		// Update the current date and time
+		// Publish an update only when visible time-dependent values change.
 		function refreshClock() {
-			setNow(new Date());
+			const currentTime = new Date();
+
+			setSnapshot((previous) =>
+				syncDashboardClock(previous, currentTime),
+			);
 		}
 
-		// Refresh when the browser tab becomes visible
+		// Refresh when the browser tab becomes visible.
 		function handleVisibilityChange() {
 			if (document.visibilityState === "visible") {
 				refreshClock();
 			}
 		}
 
-		// Start the automatic clock refresh
+		// Start the automatic clock check.
 		const intervalId = window.setInterval(
 			refreshClock,
 			CLOCK_REFRESH_INTERVAL,
 		);
 
-		// Refresh when the browser window receives focus
+		// Refresh when the browser window receives focus.
 		window.addEventListener("focus", refreshClock);
 
-		// Listen for browser tab visibility changes
+		// Listen for browser tab visibility changes.
 		document.addEventListener("visibilitychange", handleVisibilityChange);
 
-		// Clean up the interval and event listeners
+		// Clean up timers and event listeners.
 		return () => {
 			window.clearInterval(intervalId);
 
@@ -46,6 +54,6 @@ export function useDashboardClock() {
 		};
 	}, []);
 
-	// Return the synchronized dashboard date
-	return now;
+	// Return the synchronized dashboard date.
+	return snapshot.now;
 }
