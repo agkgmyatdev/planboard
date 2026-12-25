@@ -11,7 +11,7 @@ import { authRouter } from "./routes/auth.js";
 import { projectRouter } from "./routes/project.js";
 import { taskRouter } from "./routes/task.js";
 
-import { isHttpError } from "./lib/errors/httpError.js";
+import { resolveHttpError } from "./lib/errors/httpError.js";
 
 // Create the Express application.
 export const app = express();
@@ -24,7 +24,7 @@ if (env.NODE_ENV === "production") {
 // Apply secure HTTP headers.
 app.use(helmet());
 
-// Prevent HTTP caches from storing API responses, including errors.
+// Prevent HTTP caches from storing private API responses.
 app.use("/api", (_req, res, next) => {
 	res.setHeader("Cache-Control", "no-store");
 
@@ -49,6 +49,11 @@ const rateLimiter = rateLimit({
 	legacyHeaders: false,
 
 	ipv6Subnet: 56,
+
+	// Return a consistent JSON rate-limit response.
+	message: {
+		message: "Too many requests. Try again later.",
+	},
 });
 
 // Apply global rate limiting.
@@ -91,28 +96,23 @@ app.use((_req, res) => {
 });
 
 // Handle application errors.
-app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
 	// Delegate errors when the response has already started.
 	if (res.headersSent) {
 		next(error);
-
 		return;
 	}
 
-	// Return known HTTP errors.
-	if (isHttpError(error)) {
-		res.status(error.status).json({
-			message: error.message,
-		});
+	// Convert errors into safe HTTP responses.
+	const { status, message } = resolveHttpError(error);
 
-		return;
+	// Never log raw request data or exception details.
+	if (status >= 500) {
+		console.error("API request failed", { status });
 	}
 
-	// Log unexpected server errors.
-	console.error(error);
-
-	// Avoid exposing internal error details to clients.
-	res.status(500).json({
-		message: "Internal server error",
+	// Return a consistent JSON error response.
+	res.status(status).json({
+		message,
 	});
 });

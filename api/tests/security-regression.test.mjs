@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
 
-// Configure a test-only environment before importing application modules.
+// Configure a test-only environment before importing modules.
 Object.assign(process.env, {
 	NODE_ENV: "test",
 	CLIENT_URL: "http://localhost:5173",
@@ -89,8 +89,11 @@ before(async () => {
 		// Return a simulated decoded Firebase ID token.
 		return {
 			uid: token === "user-b" ? "uid-b" : "uid-a",
+
 			email: user.email,
+
 			email_verified: token !== "unverified",
+
 			firebase: {
 				sign_in_provider: "password",
 			},
@@ -142,7 +145,7 @@ before(async () => {
 		return findProject(args);
 	};
 
-	// Return only projects belonging to the requested owner.
+	// Return only projects belonging to the authenticated owner.
 	prisma.project.findMany = async ({ where }) =>
 		projects
 			.filter((item) => item.userId === where.userId)
@@ -154,7 +157,7 @@ before(async () => {
 	// Mock task list queries.
 	prisma.task.findMany = async () => [];
 
-	// Start a temporary HTTP server on an available port.
+	// Start a temporary local HTTP server.
 	server = app.listen(0, "127.0.0.1");
 
 	// Wait until the temporary server is ready.
@@ -233,7 +236,7 @@ test("returns 404 for a missing project", async () => {
 	assertNoStore(response);
 });
 
-// Test 4: Reject malformed project IDs before querying projects.
+// Test 4: Reject malformed project IDs.
 test("rejects malformed project IDs before the project lookup", async () => {
 	const count = lookups.length;
 
@@ -247,7 +250,7 @@ test("rejects malformed project IDs before the project lookup", async () => {
 	assertNoStore(response);
 });
 
-// Test 5: Reject unauthenticated API requests.
+// Test 5: Reject unauthenticated requests.
 test("denies requests without credentials", async () => {
 	const response = await request("/api/projects", null);
 
@@ -276,7 +279,7 @@ test("rejects unverified accounts", async () => {
 	assertNoStore(response);
 });
 
-// Test 8: Keep project lists scoped to the authenticated user.
+// Test 8: Scope project lists to the authenticated user.
 test("scopes project lists to the authenticated user", async () => {
 	const response = await request("/api/projects", "user-b");
 
@@ -293,7 +296,7 @@ test("scopes project lists to the authenticated user", async () => {
 	assertNoStore(response);
 });
 
-// Test 9: Prevent HTTP caching of private API responses.
+// Test 9: Prevent HTTP caching of private responses.
 test("prevents HTTP caching of private API responses", async () => {
 	for (const path of ["/api/auth/me", "/api/projects", "/api/tasks"]) {
 		const response = await request(path);
@@ -302,4 +305,169 @@ test("prevents HTTP caching of private API responses", async () => {
 
 		assertNoStore(response);
 	}
+});
+
+// Test 10: Reject malformed JSON without exposing its contents.
+test("sanitizes malformed JSON errors", async () => {
+	const response = await fetch(`${baseUrl}/api/projects`, {
+		method: "POST",
+
+		headers: {
+			Authorization: "Bearer user-a",
+			"Content-Type": "application/json",
+		},
+
+		body: '{"name":"private-test-marker",',
+	});
+
+	assert.equal(response.status, 400);
+
+	assert.deepEqual(await response.json(), {
+		message: "Invalid request body",
+	});
+
+	assertNoStore(response);
+});
+
+// Test 11: Preserve the request body-size limit.
+test("sanitizes oversized request errors", async () => {
+	const response = await fetch(`${baseUrl}/api/projects`, {
+		method: "POST",
+
+		headers: {
+			Authorization: "Bearer user-a",
+			"Content-Type": "application/json",
+		},
+
+		body: JSON.stringify({
+			name: "a".repeat(11_000),
+		}),
+	});
+
+	assert.equal(response.status, 413);
+
+	assert.deepEqual(await response.json(), {
+		message: "Request body is too large",
+	});
+
+	assertNoStore(response);
+});
+
+// Test 12: Reject arbitrary status properties on dependency errors.
+test("masks unexpected dependency errors", async () => {
+	// Preserve the original mocked database method.
+	const original = prisma.project.findMany;
+
+	try {
+		// Simulate an unexpected dependency failure.
+		prisma.project.findMany = async () => {
+			throw Object.assign(new Error("private-test-marker"), {
+				status: 400,
+			});
+		};
+
+		const response = await request("/api/projects");
+
+		assert.equal(response.status, 500);
+
+		// Ensure internal error details are not exposed.
+		assert.deepEqual(await response.json(), {
+			message: "Internal server error",
+		});
+
+		assertNoStore(response);
+	} finally {
+		// Restore the original mocked database method.
+		prisma.project.findMany = original;
+	}
+});
+
+// Test 13: Mask internal application errors.
+test("masks internal HTTP error messages", async () => {
+	const { createHttpError } = await import("../src/lib/errors/httpError.ts");
+
+	const original = prisma.project.findMany;
+
+	try {
+		// Simulate an internal application error.
+		prisma.project.findMany = async () => {
+			throw createHttpError(500, "private-test-marker");
+		};
+
+		const response = await request("/api/projects");
+
+		assert.equal(response.status, 500);
+
+		// Ensure internal error messages remain private.
+		assert.deepEqual(await response.json(), {
+			message: "Internal server error",
+		});
+
+		assertNoStore(response);
+	} finally {
+		prisma.project.findMany = original;
+	}
+});
+
+// Test 14: Preserve only approved service-unavailable messages.
+test("sanitizes service-unavailable errors", async () => {
+	const { createHttpError } = await import("../src/lib/errors/httpError.ts");
+
+	const original = prisma.project.findMany;
+
+	try {
+		for (const [input, expected] of [
+			["private-test-marker", "Service temporarily unavailable"],
+			[
+				"Account deletion is temporarily unavailable",
+				"Account deletion is temporarily unavailable",
+			],
+		]) {
+			// Simulate service-unavailable responses.
+			prisma.project.findMany = async () => {
+				throw createHttpError(503, input);
+			};
+
+			const response = await request("/api/projects");
+
+			assert.equal(response.status, 503);
+
+			// Verify that only approved messages are exposed.
+			assert.deepEqual(await response.json(), {
+				message: expected,
+			});
+
+			assertNoStore(response);
+		}
+	} finally {
+		prisma.project.findMany = original;
+	}
+});
+
+// Test 15: Verify the JSON rate-limit response.
+// Run last because this exhausts the local test server's limit.
+test("returns a JSON rate-limit response", async () => {
+	for (let attempt = 0; attempt < 101; attempt += 1) {
+		const response = await request("/api/health");
+
+		// Verify the response after reaching the rate limit.
+		if (response.status === 429) {
+			assert.deepEqual(await response.json(), {
+				message: "Too many requests. Try again later.",
+			});
+
+			assertNoStore(response);
+
+			return;
+		}
+
+		// Verify successful requests before the rate limit.
+		assert.equal(response.status, 200);
+
+		// Consume the response body.
+		await response.json();
+	}
+
+	// Fail if the expected rate limit is not enforced.
+	assert.fail("Rate limit was not enforced");
 });
