@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createAuthOperationGate } from "./auth-operation.js";
+import { createAuthOperationGate } from "../auth-operation.js";
 
 // Test 1: Start immediately and expose only the operation name.
 test("starts immediately and exposes only the operation name", async () => {
