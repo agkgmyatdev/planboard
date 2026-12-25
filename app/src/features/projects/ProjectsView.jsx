@@ -13,7 +13,7 @@ import { useProjects } from "./projects-queries";
 import { useTasks } from "../tasks/tasks-queries";
 import { getProjectTaskStats } from "../tasks/task-utils";
 
-import { PROJECT_FILTER_DEFAULTS } from "./project-constants";
+import { PROJECT_FILTER_DEFAULTS } from "./project-config";
 
 import { filterProjects, sortProjects } from "./project-utils";
 

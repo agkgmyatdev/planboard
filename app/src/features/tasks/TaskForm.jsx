@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { CaretDownIcon, FadersHorizontalIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
-import { taskFormSchema } from "./task-schema";
 import { getOptionLabel, getTaskFormValues, toTaskPayload } from "./task-utils";
 import { useProjects } from "../projects/projects-queries";
 

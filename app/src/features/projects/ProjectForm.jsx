@@ -3,8 +3,7 @@ import { cn } from "@/lib/utils";
 import { useForm, useWatch } from "react-hook-form";
 import { CheckIcon } from "@phosphor-icons/react";
 
-import { PROJECT_COLORS, projectFormSchema } from "./project-schema";
-
+import { PROJECT_COLORS, projectFormSchema } from "./project-config";
 import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";

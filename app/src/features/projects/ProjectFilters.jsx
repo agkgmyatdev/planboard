@@ -5,7 +5,7 @@ import {
 	PROJECT_FILTER_DEFAULTS,
 	PROJECT_STATUS_OPTIONS,
 	PROJECT_SORT_OPTIONS,
-} from "./project-constants";
+} from "./project-config";
 
 // Controlled filters for the project list
 export default function ProjectFilters({
