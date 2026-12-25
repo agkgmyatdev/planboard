@@ -1,29 +1,53 @@
 import { apiRequest } from "@/lib/api/client";
 
-export async function fetchProjects() {
-	const data = await apiRequest("/api/projects");
+import { scopedRequestOptions } from "@/lib/api/scoped-request";
+
+const PROJECTS_ENDPOINT = "/api/projects";
+
+// Fetch projects for the expected Firebase identity.
+export async function fetchProjects(uid, signal) {
+	const data = await apiRequest(
+		PROJECTS_ENDPOINT,
+		scopedRequestOptions(uid, signal),
+	);
 
 	return data.projects;
 }
 
-export async function createProject(values) {
-	const data = await apiRequest("/api/projects", {
+// Create a project for the identity captured at submission.
+export async function createProject(values, uid) {
+	const data = await apiRequest(PROJECTS_ENDPOINT, {
+		...scopedRequestOptions(uid),
+
 		method: "POST",
+
 		body: values,
 	});
 
 	return data.project;
 }
 
-export async function updateProject({ id, values }) {
-	const data = await apiRequest(`/api/projects/${id}`, {
-		method: "PATCH",
-		body: values,
-	});
+// Update a project for the expected identity.
+export async function updateProject({ id, values }, uid) {
+	const data = await apiRequest(
+		`${PROJECTS_ENDPOINT}/${encodeURIComponent(id)}`,
+		{
+			...scopedRequestOptions(uid),
+
+			method: "PATCH",
+
+			body: values,
+		},
+	);
 
 	return data.project;
 }
 
-export async function deleteProject(id) {
-	return await apiRequest(`/api/projects/${id}`, {method: "DELETE"})
+// Delete a project for the expected identity.
+export async function deleteProject(id, uid) {
+	await apiRequest(`${PROJECTS_ENDPOINT}/${encodeURIComponent(id)}`, {
+		...scopedRequestOptions(uid),
+
+		method: "DELETE",
+	});
 }

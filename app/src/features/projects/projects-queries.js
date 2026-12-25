@@ -1,6 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { toast } from "sonner";
+
+import { useSession } from "@/features/auth/use-session";
+
+import { useScopedMutation } from "@/features/auth/use-scoped-mutation";
+
+import { projectKeys, taskKeys } from "@/lib/user-query-keys";
 
 import {
 	createProject,
@@ -9,98 +15,85 @@ import {
 	updateProject,
 } from "./projects-api";
 
-import { TASKS_KEY } from "../tasks/tasks-queries";
-
-// Root cache key for all project-related queries
-export const PROJECTS_KEY = ["projects"];
-
-// Fetch and cache the authenticated user's projects
+// Fetch only the authenticated identity's project list.
 export function useProjects() {
+	const { user, firebaseUid } = useSession();
+
 	return useQuery({
-		queryKey: PROJECTS_KEY,
-		queryFn: fetchProjects,
+		queryKey: projectKeys.list(firebaseUid),
+
+		queryFn: ({ queryKey: [, uid], signal }) => fetchProjects(uid, signal),
+
+		enabled: Boolean(user && firebaseUid),
 	});
 }
 
-// Invalidate project queries after successful mutations
+// Invalidate queries only for the supplied identity.
 function useRefreshProjects() {
 	const queryClient = useQueryClient();
 
-	return () =>
+	return (uid) =>
 		queryClient.invalidateQueries({
-			queryKey: PROJECTS_KEY,
+			queryKey: projectKeys.all(uid),
 		});
 }
 
-// Create a project and refresh cached project data
+// Create a project and refresh its owner's cache.
 export function useCreateProject() {
 	const refresh = useRefreshProjects();
 
-	return useMutation({
+	return useScopedMutation({
 		mutationFn: createProject,
 
-		// Notify the user after successful project creation
-		onSuccess: () => {
+		onSuccess: (_project, _values, uid) => {
 			toast.success("Project created successfully");
 
-			// Refresh the project collection
-			return refresh();
+			return refresh(uid);
 		},
 
-		// Notify the user when project creation fails
-		onError: () => {
-			toast.error("Could not create project");
-		},
+		onError: () => toast.error("Could not create project"),
 	});
 }
 
-// Update a project and refresh cached project data
+// Update a project and refresh its owner's cache.
 export function useUpdateProject() {
 	const refresh = useRefreshProjects();
 
-	return useMutation({
+	return useScopedMutation({
 		mutationFn: updateProject,
 
-		// Notify the user after successful project update
-		onSuccess: () => {
+		onSuccess: (_project, _values, uid) => {
 			toast.success("Project updated successfully");
 
-			// Refresh the project collection
-			return refresh();
+			return refresh(uid);
 		},
 
-		// Notify the user when project update fails
-		onError: () => {
-			toast.error("Could not update project");
-		},
+		onError: () => toast.error("Could not update project"),
 	});
 }
 
-// Delete a project and refresh related project and task data
+// Deleting a project also affects its related tasks.
 export function useDeleteProject() {
 	const refresh = useRefreshProjects();
+
 	const queryClient = useQueryClient();
 
-	return useMutation({
+	return useScopedMutation({
 		mutationFn: deleteProject,
 
-		// Notify the user after successful project deletion
-		onSuccess: async () => {
+		onSuccess: async (_data, _id, uid) => {
 			toast.success("Project deleted successfully");
 
-			// Refresh projects and their related task queries
+			// Refresh only the affected user's projects and tasks.
 			await Promise.all([
-				refresh(),
+				refresh(uid),
 
 				queryClient.invalidateQueries({
-					queryKey: TASKS_KEY,
+					queryKey: taskKeys.all(uid),
 				}),
 			]);
 		},
 
-		// Notify the user when project deletion fails
-		onError: () => {
-			toast.error("Could not delete project");
-		},
+		onError: () => toast.error("Could not delete project"),
 	});
 }

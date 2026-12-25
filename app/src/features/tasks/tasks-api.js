@@ -1,47 +1,63 @@
 import { apiRequest } from "@/lib/api/client";
 
-// Base endpoint for task-related requests
+import { scopedRequestOptions } from "@/lib/api/scoped-request";
+
 const TASKS_ENDPOINT = "/api/tasks";
 
-// Retrieve all tasks owned by the authenticated user
-export async function fetchTasks() {
-	const data = await apiRequest(TASKS_ENDPOINT);
+// Fetch tasks for the expected Firebase identity.
+export async function fetchTasks(uid, signal) {
+	const data = await apiRequest(
+		TASKS_ENDPOINT,
+		scopedRequestOptions(uid, signal),
+	);
 
 	return data.tasks;
 }
 
-// Retrieve a single task by its ID
-export async function fetchTask(id) {
+// Fetch one task for the expected Firebase identity.
+export async function fetchTask(id, uid, signal) {
 	const data = await apiRequest(
 		`${TASKS_ENDPOINT}/${encodeURIComponent(id)}`,
+		scopedRequestOptions(uid, signal),
 	);
 
 	return data.task;
 }
 
-// Create a new task using a validated API payload
-export async function createTask(values) {
+// Create a task for the identity captured at submission.
+export async function createTask(values, uid) {
 	const data = await apiRequest(TASKS_ENDPOINT, {
+		...scopedRequestOptions(uid),
+
 		method: "POST",
+
 		body: values,
 	});
 
 	return data.task;
 }
 
-// Update an existing task
-export async function updateTask({ id, values }) {
+// Update a task for the expected identity.
+export async function updateTask({ id, values }, uid) {
 	const data = await apiRequest(
 		`${TASKS_ENDPOINT}/${encodeURIComponent(id)}`,
-		{ method: "PATCH", body: values },
+		{
+			...scopedRequestOptions(uid),
+
+			method: "PATCH",
+
+			body: values,
+		},
 	);
 
 	return data.task;
 }
 
-// Delete a task by its ID
-export async function deleteTask(id) {
+// Delete a task for the expected identity.
+export async function deleteTask(id, uid) {
 	await apiRequest(`${TASKS_ENDPOINT}/${encodeURIComponent(id)}`, {
+		...scopedRequestOptions(uid),
+
 		method: "DELETE",
 	});
 }
