@@ -1,9 +1,12 @@
+import { useState } from "react";
+
 import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
 import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/apply-auth-error";
+import { useAuthOperation } from "@/features/auth/use-auth-operation";
 
 import {
 	login,
@@ -14,91 +17,114 @@ import {
 import { loginSchema } from "@/features/auth/auth-schemas";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 
 export default function LoginPage() {
-	// Initialize the login form
+	// Track authentication without storing credentials in a mutation cache.
+	const { pending, isPending, run } = useAuthOperation();
+
+	// Remember only the email eligible for verification recovery.
+	const [verificationEmail, setVerificationEmail] = useState(null);
+
+	// Initialize the login form.
 	const form = useForm({
 		resolver: zodResolver(loginSchema),
+
 		defaultValues: {
 			email: "",
 			password: "",
 		},
 	});
 
-	// Watch the current email address
+	// Observe the current email address.
 	const email = useWatch({
 		control: form.control,
 		name: "email",
 	});
 
-	// Handle email and password authentication
-	const mutation = useMutation({
-		mutationFn: login,
-		onError: (error) => {
-			applyAuthError(error, form.setError);
-		},
-	});
-
-	// Handle verification email requests
-	const resendMutation = useMutation({
-		mutationFn: resendVerification,
-		onError: (error) => {
-			applyAuthError(error, form.setError);
-		},
-	});
-
-	// Handle Google authentication
-	const googleMutation = useMutation({
-		mutationFn: loginWithGoogle,
-		retry: false,
-		onError: (error) => {
-			applyAuthError(error, form.setError);
-		},
-	});
-
-	// Prevent overlapping authentication requests
-	const isPending =
-		mutation.isPending ||
-		resendMutation.isPending ||
-		googleMutation.isPending;
-
-	// Show verification recovery only for the failed login account
+	// Show verification recovery only for the matching email.
 	const showResendVerification =
-		mutation.error?.code === "EMAIL_NOT_VERIFIED" &&
-		mutation.variables?.email === email?.trim();
+		verificationEmail !== null && verificationEmail === email?.trim();
 
-	// Access form validation errors
 	const { errors } = form.formState;
 
-	// Submit the email and password form
-	const onSubmit = form.handleSubmit((values) => {
-		if (isPending) return;
+	// Authenticate directly using validated credentials.
+	const onSubmit = form.handleSubmit((values) =>
+		run(
+			"login",
+			() => {
+				form.clearErrors();
 
-		form.clearErrors();
-		mutation.mutate(values);
-	});
+				setVerificationEmail(null);
 
-	// Resend verification using validated credentials
+				return login(values);
+			},
+			{
+				onError: (error) => {
+					// Preserve the email needed for verification recovery.
+					if (error?.code === "EMAIL_NOT_VERIFIED") {
+						setVerificationEmail(values.email);
+					}
+
+					applyAuthError(error, form.setError);
+				},
+
+				onFinally: () => {
+					// Remove the password after every attempted login.
+					form.setValue("password", "");
+				},
+			},
+		),
+	);
+
+	// Resend verification using newly entered credentials.
 	const handleResend = form.handleSubmit((values) => {
-		if (isPending || !showResendVerification) return;
+		if (!showResendVerification || values.email !== verificationEmail) {
+			return;
+		}
 
-		form.clearErrors();
-		resendMutation.mutate(values);
+		return run(
+			"resend",
+			() => {
+				form.clearErrors();
+
+				return resendVerification(values);
+			},
+			{
+				onError: (error) => {
+					applyAuthError(error, form.setError);
+				},
+
+				onFinally: () => {
+					// Remove the password after resending verification.
+					form.setValue("password", "");
+				},
+			},
+		);
 	});
 
-	// Start Google authentication without form validation
-	const handleGoogleSignIn = () => {
-		if (isPending) return;
+	// Start Google authentication directly from the click event.
+	function handleGoogleSignIn() {
+		return run(
+			"google",
+			() => {
+				// Remove previous email authentication state.
+				setVerificationEmail(null);
 
-		// Clear the previous email authentication state
-		mutation.reset();
+				form.clearErrors();
 
-		form.clearErrors();
-		googleMutation.mutate();
-	};
+				form.setValue("password", "");
+
+				return loginWithGoogle();
+			},
+			{
+				onError: (error) => {
+					applyAuthError(error, form.setError);
+				},
+			},
+		);
+	}
 
 	return (
 		<AuthCard
@@ -160,14 +186,14 @@ export default function LoginPage() {
 					</div>
 				</div>
 
-				{/* Display general authentication errors */}
-				{errors.root ? (
+				{/* Display sanitized authentication errors */}
+				{errors.root && (
 					<p
 						role="alert"
 						className="text-sm text-destructive">
 						{errors.root.message}
 					</p>
-				) : null}
+				)}
 
 				{/* Email authentication actions */}
 				<div className="flex flex-col gap-3">
@@ -176,10 +202,10 @@ export default function LoginPage() {
 						size="lg"
 						className="h-11 w-full rounded-lg"
 						disabled={isPending}>
-						{mutation.isPending ? "Logging in..." : "Log in"}
+						{pending === "login" ? "Logging in..." : "Log in"}
 					</Button>
 
-					{/* Display verification recovery only when required */}
+					{/* Verification email recovery */}
 					{showResendVerification && (
 						<Button
 							type="button"
@@ -188,7 +214,7 @@ export default function LoginPage() {
 							className="h-11 w-full rounded-lg"
 							disabled={isPending}
 							onClick={handleResend}>
-							{resendMutation.isPending
+							{pending === "resend"
 								? "Sending..."
 								: "Resend verification email"}
 						</Button>
@@ -206,10 +232,10 @@ export default function LoginPage() {
 					<div className="h-px flex-1 bg-border" />
 				</div>
 
-				{/* Google authentication option */}
+				{/* Google authentication */}
 				<GoogleSignInButton
 					onClick={handleGoogleSignIn}
-					isPending={googleMutation.isPending}
+					isPending={pending === "google"}
 					disabled={isPending}
 				/>
 			</form>

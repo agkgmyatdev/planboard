@@ -4,23 +4,27 @@ import { Button } from "@/components/ui/button";
 
 import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/apply-auth-error";
+import { useAuthOperation } from "@/features/auth/use-auth-operation";
 
 import { register, loginWithGoogle } from "@/features/auth/auth-actions";
 
 import { registerSchema } from "@/features/auth/auth-schemas";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 
 export default function RegisterPage() {
-	// Initialize programmatic navigation
+	// Initialize programmatic navigation.
 	const navigate = useNavigate();
 
-	// Initialize the registration form
+	// Track registration without a mutation cache.
+	const { pending, isPending, run } = useAuthOperation();
+
+	// Initialize the registration form.
 	const form = useForm({
 		resolver: zodResolver(registerSchema),
+
 		defaultValues: {
 			name: "",
 			email: "",
@@ -28,51 +32,55 @@ export default function RegisterPage() {
 		},
 	});
 
-	// Handle email and password registration
-	const mutation = useMutation({
-		mutationFn: register,
-
-		// Redirect after successful account setup
-		onSuccess: () => {
-			navigate("/login", { replace: true });
-		},
-
-		// Display authentication errors
-		onError: (error) => {
-			applyAuthError(error, form.setError);
-		},
-	});
-
-	// Handle Google account registration and sign-in
-	const googleMutation = useMutation({
-		mutationFn: loginWithGoogle,
-		retry: false,
-		onError: (error) => {
-			applyAuthError(error, form.setError);
-		},
-	});
-
-	// Prevent overlapping authentication requests
-	const isPending = mutation.isPending || googleMutation.isPending;
-
-	// Access form validation errors
 	const { errors } = form.formState;
 
-	// Submit validated registration data
-	const onSubmit = form.handleSubmit((values) => {
-		if (isPending) return;
+	// Submit validated registration data directly.
+	const onSubmit = form.handleSubmit((values) =>
+		run(
+			"register",
+			() => {
+				form.clearErrors();
 
-		form.clearErrors();
-		mutation.mutate(values);
-	});
+				return register(values);
+			},
+			{
+				// Redirect after successful account creation.
+				onSuccess: () => {
+					navigate("/login", { replace: true });
+				},
 
-	// Start Google authentication without form validation
-	const handleGoogleSignIn = () => {
-		if (isPending) return;
+				// Display user-friendly authentication errors.
+				onError: (error) => {
+					applyAuthError(error, form.setError);
+				},
 
-		form.clearErrors();
-		googleMutation.mutate();
-	};
+				// Clear sensitive form values after each attempt.
+				onFinally: () => {
+					form.setValue("password", "");
+				},
+			},
+		),
+	);
+
+	// Start Google authentication directly.
+	function handleGoogleSignIn() {
+		return run(
+			"google",
+			() => {
+				form.clearErrors();
+
+				// Remove unused password values before opening Google sign-in.
+				form.setValue("password", "");
+
+				return loginWithGoogle();
+			},
+			{
+				onError: (error) => {
+					applyAuthError(error, form.setError);
+				},
+			},
+		);
+	}
 
 	return (
 		<AuthCard
@@ -137,13 +145,13 @@ export default function RegisterPage() {
 				</div>
 
 				{/* Display general authentication errors */}
-				{errors.root ? (
+				{errors.root && (
 					<p
 						role="alert"
 						className="text-sm text-destructive">
 						{errors.root.message}
 					</p>
-				) : null}
+				)}
 
 				{/* Create an email and password account */}
 				<Button
@@ -151,7 +159,7 @@ export default function RegisterPage() {
 					size="lg"
 					className="mt-1 h-11 w-full rounded-lg"
 					disabled={isPending}>
-					{mutation.isPending
+					{pending === "register"
 						? "Creating account..."
 						: "Create account"}
 				</Button>
@@ -170,7 +178,7 @@ export default function RegisterPage() {
 				{/* Google account authentication */}
 				<GoogleSignInButton
 					onClick={handleGoogleSignIn}
-					isPending={googleMutation.isPending}
+					isPending={pending === "google"}
 					disabled={isPending}
 				/>
 			</form>

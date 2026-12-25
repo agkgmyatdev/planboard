@@ -1,48 +1,62 @@
+import { useState } from "react";
+
 import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
 import { applyAuthError } from "@/features/auth/apply-auth-error";
+import { useAuthOperation } from "@/features/auth/use-auth-operation";
+
 import { resetPassword } from "@/features/auth/auth-actions";
+
 import { forgotPasswordSchema } from "@/features/auth/auth-schemas";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 export default function ForgotPasswordPage() {
-	// Initialize the password reset form
+	// Track the shared authentication operation.
+	const { pending, isPending, run } = useAuthOperation();
+
+	// Track only the reset request confirmation state.
+	const [isSent, setIsSent] = useState(false);
+
+	// Initialize the password reset form.
 	const form = useForm({
 		resolver: zodResolver(forgotPasswordSchema),
+
 		defaultValues: {
 			email: "",
 		},
 	});
 
-	// Handle password reset email requests
-	const mutation = useMutation({
-		mutationFn: resetPassword,
-		retry: false,
-		onError: (error) => {
-			applyAuthError(error, form.setError);
-		},
-	});
-
-	// Track the password reset request state
-	const isPending = mutation.isPending;
-
-	// Access form validation errors
 	const { errors } = form.formState;
 
-	// Submit the validated email address
-	const onSubmit = form.handleSubmit((values) => {
-		if (isPending) return;
+	// Request a reset email without creating a cached mutation.
+	const onSubmit = form.handleSubmit((values) =>
+		run(
+			"reset",
+			() => {
+				form.clearErrors();
 
-		form.clearErrors();
-		mutation.mutate(values);
-	});
+				return resetPassword(values);
+			},
+			{
+				onSuccess: () => {
+					// Remove the email once the confirmation is displayed.
+					form.setValue("email", "");
+
+					setIsSent(true);
+				},
+
+				onError: (error) => {
+					applyAuthError(error, form.setError);
+				},
+			},
+		),
+	);
 
 	return (
 		<AuthCard
@@ -55,8 +69,8 @@ export default function ForgotPasswordPage() {
 					Back to log in
 				</Link>
 			}>
-			{/* Show a generic password reset confirmation */}
-			{mutation.isSuccess ? (
+			{/* Show a generic reset confirmation */}
+			{isSent ? (
 				<div
 					role="status"
 					className="space-y-4 rounded-xl border bg-muted/30 p-5">
@@ -68,7 +82,7 @@ export default function ForgotPasswordPage() {
 						/>
 					</div>
 
-					{/* Email confirmation message */}
+					{/* Avoid revealing whether the account exists */}
 					<div className="space-y-2">
 						<h2 className="font-semibold">Check your email</h2>
 
@@ -97,14 +111,14 @@ export default function ForgotPasswordPage() {
 						{...form.register("email")}
 					/>
 
-					{/* Display general authentication errors */}
-					{errors.root ? (
+					{/* Display user-friendly authentication errors */}
+					{errors.root && (
 						<p
 							role="alert"
 							className="text-sm text-destructive">
 							{errors.root.message}
 						</p>
-					) : null}
+					)}
 
 					{/* Request a password reset link */}
 					<Button
@@ -112,7 +126,7 @@ export default function ForgotPasswordPage() {
 						size="lg"
 						disabled={isPending}
 						className="h-11 w-full rounded-lg">
-						{isPending ? "Sending..." : "Send reset link"}
+						{pending === "reset" ? "Sending..." : "Send reset link"}
 					</Button>
 				</form>
 			)}
