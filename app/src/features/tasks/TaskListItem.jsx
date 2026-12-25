@@ -1,17 +1,4 @@
-import { cn } from "@/lib/utils";
-import { useUpdateTask } from "./tasks-queries";
-import { useId, useRef } from "react";
-import {
-	formatDueDate,
-	getOptionLabel,
-	getTaskDueDateInfo,
-} from "./task-utils";
-import {
-	PRIORITY_STYLES,
-	PRIORITY_OPTIONS,
-	STATUS_STYLES,
-	STATUS_OPTIONS,
-} from "./task-config";
+import { memo, useId, useRef } from "react";
 
 import {
 	CalendarBlankIcon,
@@ -19,8 +6,11 @@ import {
 	PencilSimpleIcon,
 	TrashIcon,
 } from "@phosphor-icons/react";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -28,9 +18,25 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
 
-// Semantic styles for deadline indicators
+import { cn } from "@/lib/utils";
+
+import { useUpdateTask } from "./tasks-queries";
+
+import {
+	formatDueDate,
+	getOptionLabel,
+	getTaskDueDateInfo,
+} from "./task-utils";
+
+import {
+	PRIORITY_STYLES,
+	PRIORITY_OPTIONS,
+	STATUS_STYLES,
+	STATUS_OPTIONS,
+} from "./task-config";
+
+// Semantic styles for deadline indicators.
 const DUE_DATE_STYLES = {
 	overdue: "border-transparent bg-task-overdue/10 text-task-overdue",
 	today: "border-transparent bg-task-in-progress/10 text-task-in-progress",
@@ -38,31 +44,34 @@ const DUE_DATE_STYLES = {
 	upcoming: "border-transparent bg-task-todo/10 text-task-todo",
 };
 
-// Render an interactive task item inside a project group
-export default function TaskListItem({ task, onEdit, onDelete }) {
-	// Create a mutation for updating the current task
+// Render an interactive task item inside a project group.
+function TaskListItem({ task, now, onEdit, onDelete }) {
+	// Create a mutation for updating the current task.
 	const mutation = useUpdateTask();
 
-	// Generate an accessible checkbox ID
+	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
 
-	// Store an action until the dropdown closes
+	// Store an action until the dropdown closes.
 	const pendingAction = useRef(null);
 
-	// Determine completion and overdue conditions
+	// Determine whether the task is completed.
 	const isDone = task.status === "DONE";
-	// Derive the current deadline information
-	const dueDateInfo = getTaskDueDateInfo(task);
-	// Identify overdue tasks for destructive styling
+
+	// Derive deadline information from the synchronized date.
+	const dueDateInfo = getTaskDueDateInfo(task, now);
+
+	// Identify overdue tasks for destructive styling.
 	const overdue = dueDateInfo.type === "overdue";
 
-	// Resolve human-readable task labels
+	// Resolve human-readable task labels.
 	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
+
 	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
 
-	// Update task status when the checkbox changes
+	// Update task status when the checkbox changes.
 	function handleCheckedChange(checked) {
-		// Ignore invalid values and duplicate requests
+		// Ignore invalid values and duplicate requests.
 		if (
 			typeof checked !== "boolean" ||
 			mutation.isPending ||
@@ -71,10 +80,10 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 			return;
 		}
 
-		// Complete the task or reopen it as Todo
+		// Complete the task or reopen it as Todo.
 		const nextStatus = checked ? "DONE" : "TODO";
 
-		// Send only the changed status to the API
+		// Send only the changed status to the API.
 		mutation.mutate({
 			id: task.id,
 			values: {
@@ -92,7 +101,6 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 				<label
 					htmlFor={checkboxId}
 					className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
-					{/* Controlled checkbox for task completion */}
 					<Checkbox
 						id={checkboxId}
 						checked={isDone}
@@ -246,3 +254,6 @@ export default function TaskListItem({ task, onEdit, onDelete }) {
 		</li>
 	);
 }
+
+// Skip unnecessary renders when task props remain unchanged.
+export default memo(TaskListItem);

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+
 import {
 	ListChecksIcon,
 	MagnifyingGlassIcon,
@@ -12,53 +13,68 @@ import { useProjects } from "../projects/projects-queries";
 import { useTasks } from "./tasks-queries";
 
 import { TASK_FILTER_DEFAULTS } from "./task-config";
+
 import { filterTasks, groupTasksByProject } from "./task-utils";
+
+import { useTaskDay } from "./use-task-day";
 
 import TaskGroupList from "./TaskGroupList";
 import TaskFilters from "./TaskFilters";
 import TaskFormDialog from "./TaskFormDialog";
 import DeleteTaskDialog from "./DeleteTaskDialog";
 
+// Keep the fallback array reference stable between renders.
+const EMPTY_ITEMS = Object.freeze([]);
+
 export default function TasksView() {
-	// Load tasks and projects through TanStack Query
+	// Load tasks and projects through TanStack Query.
 	const tasksQuery = useTasks();
 	const projectsQuery = useProjects();
 
-	// Provide safe defaults before queries finish
-	const tasks = tasksQuery.data ?? [];
-	const projects = projectsQuery.data ?? [];
+	// Preserve stable query data references.
+	const tasks = tasksQuery.data ?? EMPTY_ITEMS;
+	const projects = projectsQuery.data ?? EMPTY_ITEMS;
 
-	// Manage the active task filters
+	// Manage the active task filters.
 	const [filters, setFilters] = useState({
 		...TASK_FILTER_DEFAULTS,
 	});
 
-	// Manage create and edit dialog state
+	// Manage create and edit dialog state.
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState(null);
 
-	// Track the task selected for deletion
+	// Track the task selected for deletion.
 	const [deleting, setDeleting] = useState(null);
 
-	// Derive visible tasks from the current filters
-	const filteredTasks = filterTasks(tasks, filters);
+	// Synchronize the current local calendar day.
+	const now = useTaskDay();
 
-	// Group the complete task collection by project
-	const groups = groupTasksByProject(tasks, projects);
+	// Recalculate filtered tasks only when their inputs change.
+	const filteredTasks = useMemo(
+		() => filterTasks(tasks, filters, now),
+		[tasks, filters, now],
+	);
 
-	// Open the task form in create mode
+	// Rebuild project groups only when resource data changes.
+	const groups = useMemo(
+		() => groupTasksByProject(tasks, projects),
+		[tasks, projects],
+	);
+
+	// Open the task form in create mode.
 	function openCreate() {
 		setEditing(null);
 		setFormOpen(true);
 	}
 
-	// Open the task form in edit mode
-	function openEdit(task) {
+	// Preserve the edit callback between renders.
+	const openEdit = useCallback((task) => {
 		setEditing(task);
 		setFormOpen(true);
-	}
+	}, []);
 
-	// Synchronize the controlled form dialog state
+	// Synchronize the controlled form dialog state.
 	function handleFormOpenChange(nextOpen) {
 		setFormOpen(nextOpen);
 
@@ -67,14 +83,16 @@ export default function TasksView() {
 		}
 	}
 
-	// Restore the default filter values
+	// Restore the default filter values.
 	function resetFilters() {
-		setFilters({ ...TASK_FILTER_DEFAULTS });
+		setFilters({
+			...TASK_FILTER_DEFAULTS,
+		});
 	}
 
-	// Render content according to the current query state
+	// Render content according to the current query state.
 	function renderContent() {
-		// Display project group loading skeletons
+		// Display project group loading skeletons.
 		if (tasksQuery.isPending) {
 			return (
 				<div
@@ -121,7 +139,7 @@ export default function TasksView() {
 			);
 		}
 
-		// Display an error when no task data is available
+		// Display an error when no task data is available.
 		if (tasksQuery.isError && !tasksQuery.data) {
 			return (
 				<div
@@ -143,7 +161,7 @@ export default function TasksView() {
 			);
 		}
 
-		// Display an empty workspace
+		// Display an empty workspace.
 		if (tasks.length === 0) {
 			return (
 				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
@@ -170,7 +188,7 @@ export default function TasksView() {
 			);
 		}
 
-		// Display an empty filtered result
+		// Display an empty filtered result.
 		if (filteredTasks.length === 0) {
 			return (
 				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
@@ -195,12 +213,13 @@ export default function TasksView() {
 			);
 		}
 
-		// Render the project-based task list
+		// Render the project-based task list.
 		return (
 			<TaskGroupList
 				groups={groups}
 				filteredTasks={filteredTasks}
 				sortBy={filters.sortBy}
+				now={now}
 				onEdit={openEdit}
 				onDelete={setDeleting}
 			/>

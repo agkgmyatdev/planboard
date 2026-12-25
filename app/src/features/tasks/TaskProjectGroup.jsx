@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import { CaretDownIcon, FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Card } from "@/components/ui/card";
@@ -10,22 +12,26 @@ import {
 } from "@/components/ui/collapsible";
 
 import { cn } from "@/lib/utils";
+
 import { getProjectTaskStats } from "./task-utils";
+
 import TaskListItem from "./TaskListItem";
 
-// Display an expandable project task group
+// Display an expandable project task group.
 export default function TaskProjectGroup({
 	group,
 	visibleTasks = group.tasks,
+	now,
 	onEdit,
 	onDelete,
 }) {
-	// Derive statistics from the full task group
-	const { totalTasks, completedTasks, percentage } = getProjectTaskStats(
-		group.tasks,
+	// Derive statistics from the full task group.
+	const { totalTasks, completedTasks, percentage } = useMemo(
+		() => getProjectTaskStats(group.tasks),
+		[group.tasks],
 	);
 
-	// Determine whether every task is completed
+	// Determine whether every task is completed.
 	const isComplete = totalTasks > 0 && completedTasks === totalTasks;
 
 	return (
@@ -123,6 +129,7 @@ export default function TaskProjectGroup({
 							<TaskListItem
 								key={task.id}
 								task={task}
+								now={now}
 								onEdit={onEdit}
 								onDelete={onDelete}
 							/>

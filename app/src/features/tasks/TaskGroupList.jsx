@@ -1,29 +1,23 @@
+import { memo, useMemo } from "react";
+
 import TaskProjectGroup from "./TaskProjectGroup";
 
-import { sortTasks } from "./task-utils";
+import { getVisibleTaskGroups } from "./task-utils";
 
 // Render the project-based task group collection.
-export default function TaskGroupList({
+function TaskGroupList({
 	groups,
 	filteredTasks,
 	sortBy,
+	now,
 	onEdit,
 	onDelete,
 }) {
-	// Index visible task IDs for efficient filtering.
-	const visibleTaskIds = new Set(filteredTasks.map((task) => task.id));
-
-	// Associate each group with its filtered and sorted tasks.
-	const visibleGroups = groups
-		.map((group) => ({
-			group,
-
-			visibleTasks: sortTasks(
-				group.tasks.filter((task) => visibleTaskIds.has(task.id)),
-				sortBy,
-			),
-		}))
-		.filter(({ visibleTasks }) => visibleTasks.length > 0);
+	// Recalculate visibility and sorting only when inputs change.
+	const visibleGroups = useMemo(
+		() => getVisibleTaskGroups(groups, filteredTasks, sortBy),
+		[groups, filteredTasks, sortBy],
+	);
 
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
@@ -33,6 +27,7 @@ export default function TaskGroupList({
 					key={group.id}
 					group={group}
 					visibleTasks={visibleTasks}
+					now={now}
 					onEdit={onEdit}
 					onDelete={onDelete}
 				/>
@@ -40,3 +35,6 @@ export default function TaskGroupList({
 		</div>
 	);
 }
+
+// Skip unnecessary renders when props remain unchanged.
+export default memo(TaskGroupList);

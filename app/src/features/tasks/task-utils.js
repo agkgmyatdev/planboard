@@ -314,3 +314,41 @@ export function getProjectTaskStats(tasks) {
 	// Return the calculated project statistics
 	return { totalTasks, completedTasks, remainingTasks, percentage };
 }
+
+// Preserve the same snapshot until the local calendar day or offset changes.
+export function syncTaskDay(previous, now) {
+    const key = [
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        now.getTimezoneOffset(),
+    ].join(":");
+
+    return previous?.key === key
+        ? previous
+        : { key, now };
+}
+
+// Keep full project groups separate from their visible, sorted tasks.
+export function getVisibleTaskGroups(groups, filteredTasks, sortBy) {
+    const visibleIds = new Set(
+        filteredTasks.map((task) => task.id),
+    );
+
+    const visibleGroups = [];
+
+    for (const group of groups) {
+        const tasks = group.tasks.filter(
+            (task) => visibleIds.has(task.id),
+        );
+
+        if (tasks.length === 0) continue;
+
+        visibleGroups.push({
+            group,
+            visibleTasks: sortTasks(tasks, sortBy),
+        });
+    }
+
+    return visibleGroups;
+}
