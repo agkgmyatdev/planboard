@@ -200,6 +200,7 @@ export default function TasksView() {
 			<TaskGroupList
 				groups={groups}
 				filteredTasks={filteredTasks}
+				sortBy={filters.sortBy}
 				onEdit={openEdit}
 				onDelete={setDeleting}
 			/>
