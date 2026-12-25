@@ -35,7 +35,7 @@ app.use(express.json({ limit: "10kb" })); // Parse JSON bodies, reject payloads 
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 
 app.get("/api/health", (req, res) => {
-	res.status(200).json({ message: "Planora API is running..." });
+	res.status(200).json({ message: "PlanBoard API is running..." });
 });
 
 app.use("/api/auth", authRouter);
