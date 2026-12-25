@@ -1,0 +1,40 @@
+# Configure automated dependency updates.
+version: 2
+
+updates:
+    # Monitor frontend npm dependencies.
+    - package-ecosystem: "npm"
+      directory: "/app"
+
+      # Check for updates once a week.
+      schedule:
+          interval: "weekly"
+
+      # Limit simultaneous version update pull requests.
+      open-pull-requests-limit: 5
+
+      # Use conventional commit prefixes.
+      commit-message:
+          prefix: "chore(deps)"
+
+    # Monitor backend npm dependencies.
+    - package-ecosystem: "npm"
+      directory: "/api"
+
+      # Check for updates once a week.
+      schedule:
+          interval: "weekly"
+
+      # Limit simultaneous version update pull requests.
+      open-pull-requests-limit: 5
+
+      # Keep Prisma package updates together.
+      groups:
+          prisma:
+              patterns:
+                  - "prisma"
+                  - "@prisma/*"
+
+      # Use conventional commit prefixes.
+      commit-message:
+          prefix: "chore(deps)"
