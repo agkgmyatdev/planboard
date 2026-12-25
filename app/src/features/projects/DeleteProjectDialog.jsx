@@ -8,21 +8,27 @@ import {
 	AlertDialogDescription,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+import { getApiErrorMessage } from "@/lib/api/api-error";
 import { useDeleteProject } from "./projects-queries";
 
-// project is the one being deleted, or null when the dialog is closed
+// Confirm project deletion.
 export default function DeleteProjectDialog({ project, onClose }) {
 	const mutation = useDeleteProject();
 
+	// Clear mutation state before closing.
 	function close() {
 		mutation.reset();
 		onClose();
 	}
 
+	// Keep the dialog open until the server responds.
 	function confirm(event) {
-		// Keep the dialog open until the server answers
 		event.preventDefault();
-		mutation.mutate(project.id, { onSuccess: close });
+
+		mutation.mutate(project.id, {
+			onSuccess: close,
+		});
 	}
 
 	return (
@@ -32,17 +38,22 @@ export default function DeleteProjectDialog({ project, onClose }) {
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>Delete {project?.name}?</AlertDialogTitle>
+
 					<AlertDialogDescription>
 						This project and its associated tasks will be
 						permanently deleted. This action cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
+				{/* Never expose arbitrary dependency errors */}
 				{mutation.isError ? (
 					<p
 						role="alert"
 						className="text-sm text-destructive">
-						{mutation.error.message}
+						{getApiErrorMessage(
+							mutation.error,
+							"Could not delete the project. Try again.",
+						)}
 					</p>
 				) : null}
 
@@ -50,6 +61,7 @@ export default function DeleteProjectDialog({ project, onClose }) {
 					<AlertDialogCancel disabled={mutation.isPending}>
 						Cancel
 					</AlertDialogCancel>
+
 					<AlertDialogAction
 						variant="destructive"
 						disabled={mutation.isPending}

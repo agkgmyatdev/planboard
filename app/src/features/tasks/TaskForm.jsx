@@ -3,8 +3,11 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { CaretDownIcon, FadersHorizontalIcon } from "@phosphor-icons/react";
+
 import { cn } from "@/lib/utils";
+
 import { getOptionLabel, getTaskFormValues, toTaskPayload } from "./task-utils";
+
 import { useProjects } from "../projects/projects-queries";
 
 import {
@@ -32,23 +35,24 @@ import {
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
-// Shared form for creating and editing tasks
+// Shared form for creating and editing tasks.
 export default function TaskForm({ task, onSave, onDone, isPending }) {
 	const isEdit = Boolean(task);
 
-	// Manage advanced option visibility
+	// Manage advanced option visibility.
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 
-	// Initialize the form with validated default values
+	// Initialize validated default values.
 	const form = useForm({
 		resolver: zodResolver(taskFormSchema),
+
 		defaultValues: getTaskFormValues(task),
 
-		// Preserve advanced values when their fields unmount
+		// Preserve advanced values when their fields unmount.
 		shouldUnregister: false,
 	});
 
-	// Load projects for the project selection field
+	// Load projects for the project selection field.
 	const projectsQuery = useProjects();
 
 	const projectOptions = [
@@ -63,7 +67,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 		})),
 	];
 
-	// Watch status and priority for the collapsed summary
+	// Watch status and priority for the collapsed summary.
 	const [status, priority] = useWatch({
 		control: form.control,
 		name: ["status", "priority"],
@@ -71,20 +75,20 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 
 	const { errors, isSubmitting } = form.formState;
 
-	// Keep edit fields and hidden validation errors visible
+	// Keep advanced validation errors visible.
 	const hasAdvancedErrors = Boolean(
 		errors.description || errors.status || errors.priority,
 	);
 
 	const showAdvanced = isEdit || advancedOpen || hasAdvancedErrors;
 
-	// Track submission state
+	// Track the submission state.
 	const isSaving = isPending || isSubmitting;
 
 	const projectsUnavailable =
 		projectsQuery.isPending || projectsQuery.isError;
 
-	// Validate and submit the task form
+	// Validate and submit the task.
 	const onSubmit = form.handleSubmit(async (values) => {
 		if (isPending || projectsUnavailable) return;
 
@@ -94,7 +98,15 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 			await onSave(payload);
 			onDone();
 		} catch (error) {
-			applyApiError(error, form.setError);
+			// Restrict API errors to supported task fields.
+			applyApiError(error, form.setError, [
+				"title",
+				"description",
+				"status",
+				"priority",
+				"dueDate",
+				"projectId",
+			]);
 		}
 	});
 
@@ -136,7 +148,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				)}
 			/>
 
-			{/* Display project loading state */}
+			{/* Project loading state */}
 			{projectsQuery.isPending && (
 				<p
 					role="status"
@@ -145,7 +157,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				</p>
 			)}
 
-			{/* Allow failed project queries to be retried */}
+			{/* Retry failed project queries */}
 			{projectsQuery.isError && (
 				<Button
 					type="button"
@@ -165,11 +177,11 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				{...form.register("dueDate")}
 			/>
 
-			{/* Advanced details are optional when creating a task */}
+			{/* Advanced task details */}
 			<Collapsible
 				open={showAdvanced}
 				onOpenChange={setAdvancedOpen}>
-				{/* Display the toggle only in create mode */}
+				{/* Display toggle only in create mode */}
 				{!isEdit && (
 					<CollapsibleTrigger asChild>
 						<Button
@@ -193,7 +205,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 					</CollapsibleTrigger>
 				)}
 
-				{/* Show selected status and priority when collapsed */}
+				{/* Show selected values when collapsed */}
 				{!showAdvanced && (
 					<div className="flex flex-wrap gap-2 pt-2">
 						<Badge
@@ -219,7 +231,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				{/* Advanced task fields */}
 				<CollapsibleContent
 					className={cn("space-y-4", !isEdit && "pt-3")}>
-					{/* Optional task description */}
+					{/* Optional description */}
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="task-description">
 							Description (optional)
@@ -291,7 +303,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				</CollapsibleContent>
 			</Collapsible>
 
-			{/* Display server or network errors */}
+			{/* Display sanitized server errors */}
 			{errors.root && (
 				<div
 					role="alert"

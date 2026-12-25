@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useWatch } from "react-hook-form";
+import { Link } from "react-router";
 
 import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
@@ -7,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
+import { loginSchema } from "@/features/auth/auth-schemas";
 
 import {
 	login,
@@ -14,23 +18,16 @@ import {
 	loginWithGoogle,
 } from "@/features/auth/auth-actions";
 
-import { loginSchema } from "@/features/auth/auth-schemas";
-
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
-import { Link } from "react-router";
-
 export default function LoginPage() {
-	// Track authentication without storing credentials in a mutation cache.
+	// Track authentication without caching credentials.
 	const { pending, isPending, run } = useAuthOperation();
 
-	// Remember only the email eligible for verification recovery.
+	// Remember the email eligible for verification recovery.
 	const [verificationEmail, setVerificationEmail] = useState(null);
 
 	// Initialize the login form.
 	const form = useForm({
 		resolver: zodResolver(loginSchema),
-
 		defaultValues: {
 			email: "",
 			password: "",
@@ -49,13 +46,12 @@ export default function LoginPage() {
 
 	const { errors } = form.formState;
 
-	// Authenticate directly using validated credentials.
+	// Authenticate using validated credentials.
 	const onSubmit = form.handleSubmit((values) =>
 		run(
 			"login",
 			() => {
 				form.clearErrors();
-
 				setVerificationEmail(null);
 
 				return login(values);
@@ -67,11 +63,12 @@ export default function LoginPage() {
 						setVerificationEmail(values.email);
 					}
 
-					applyAuthError(error, form.setError);
+					// Map errors only to supported login fields.
+					applyAuthError(error, form.setError, ["email", "password"]);
 				},
 
 				onFinally: () => {
-					// Remove the password after every attempted login.
+					// Clear the password after every attempted login.
 					form.setValue("password", "");
 				},
 			},
@@ -93,34 +90,30 @@ export default function LoginPage() {
 			},
 			{
 				onError: (error) => {
-					applyAuthError(error, form.setError);
+					applyAuthError(error, form.setError, ["email", "password"]);
 				},
 
 				onFinally: () => {
-					// Remove the password after resending verification.
 					form.setValue("password", "");
 				},
 			},
 		);
 	});
 
-	// Start Google authentication directly from the click event.
+	// Start Google authentication directly.
 	function handleGoogleSignIn() {
 		return run(
 			"google",
 			() => {
-				// Remove previous email authentication state.
 				setVerificationEmail(null);
-
 				form.clearErrors();
-
 				form.setValue("password", "");
 
 				return loginWithGoogle();
 			},
 			{
 				onError: (error) => {
-					applyAuthError(error, form.setError);
+					applyAuthError(error, form.setError, ["email", "password"]);
 				},
 			},
 		);

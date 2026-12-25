@@ -1,3 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router";
+
 import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
 import { Button } from "@/components/ui/button";
@@ -5,14 +9,9 @@ import { Button } from "@/components/ui/button";
 import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
-
-import { register, loginWithGoogle } from "@/features/auth/auth-actions";
-
 import { registerSchema } from "@/features/auth/auth-schemas";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router";
+import { register, loginWithGoogle } from "@/features/auth/auth-actions";
 
 export default function RegisterPage() {
 	// Initialize programmatic navigation.
@@ -49,12 +48,16 @@ export default function RegisterPage() {
 					navigate("/login", { replace: true });
 				},
 
-				// Display user-friendly authentication errors.
+				// Map only supported registration fields.
 				onError: (error) => {
-					applyAuthError(error, form.setError);
+					applyAuthError(error, form.setError, [
+						"name",
+						"email",
+						"password",
+					]);
 				},
 
-				// Clear sensitive form values after each attempt.
+				// Clear sensitive values after each request.
 				onFinally: () => {
 					form.setValue("password", "");
 				},
@@ -69,14 +72,18 @@ export default function RegisterPage() {
 			() => {
 				form.clearErrors();
 
-				// Remove unused password values before opening Google sign-in.
+				// Clear unused password values.
 				form.setValue("password", "");
 
 				return loginWithGoogle();
 			},
 			{
 				onError: (error) => {
-					applyAuthError(error, form.setError);
+					applyAuthError(error, form.setError, [
+						"name",
+						"email",
+						"password",
+					]);
 				},
 			},
 		);
@@ -175,7 +182,7 @@ export default function RegisterPage() {
 					<div className="h-px flex-1 bg-border" />
 				</div>
 
-				{/* Google account authentication */}
+				{/* Google authentication */}
 				<GoogleSignInButton
 					onClick={handleGoogleSignIn}
 					isPending={pending === "google"}

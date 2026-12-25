@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Link } from "react-router";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 import AuthCard from "@/components/AuthCard";
 import TextField from "@/components/TextField";
@@ -6,21 +10,14 @@ import { Button } from "@/components/ui/button";
 
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
-
 import { resetPassword } from "@/features/auth/auth-actions";
-
 import { forgotPasswordSchema } from "@/features/auth/auth-schemas";
-
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { Link } from "react-router";
-import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 export default function ForgotPasswordPage() {
 	// Track the shared authentication operation.
 	const { pending, isPending, run } = useAuthOperation();
 
-	// Track only the reset request confirmation state.
+	// Track only the reset confirmation state.
 	const [isSent, setIsSent] = useState(false);
 
 	// Initialize the password reset form.
@@ -34,7 +31,7 @@ export default function ForgotPasswordPage() {
 
 	const { errors } = form.formState;
 
-	// Request a reset email without creating a cached mutation.
+	// Request a password reset without caching credentials.
 	const onSubmit = form.handleSubmit((values) =>
 		run(
 			"reset",
@@ -45,14 +42,14 @@ export default function ForgotPasswordPage() {
 			},
 			{
 				onSuccess: () => {
-					// Remove the email once the confirmation is displayed.
+					// Clear the email after successful submission.
 					form.setValue("email", "");
-
 					setIsSent(true);
 				},
 
 				onError: (error) => {
-					applyAuthError(error, form.setError);
+					// Only allow the email field.
+					applyAuthError(error, form.setError, ["email"]);
 				},
 			},
 		),
@@ -111,7 +108,7 @@ export default function ForgotPasswordPage() {
 						{...form.register("email")}
 					/>
 
-					{/* Display user-friendly authentication errors */}
+					{/* Display sanitized authentication errors */}
 					{errors.root && (
 						<p
 							role="alert"

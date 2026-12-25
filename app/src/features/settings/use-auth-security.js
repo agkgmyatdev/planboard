@@ -16,7 +16,7 @@ export function useAuthSecurity() {
 
 	useEffect(() => {
 		const unsubscribe = onIdTokenChanged(auth, (user) => {
-			// Ignore notifications from an outdated identity.
+			// Ignore notifications from outdated identities.
 			if (user !== auth.currentUser) return;
 
 			// Clear security information after sign-out.
@@ -33,8 +33,11 @@ export function useAuthSecurity() {
 			// Store only the necessary security information.
 			setSecurity({
 				uid: user.uid,
+
 				emailVerified: user.emailVerified,
+
 				hasPassword: providers.includes("password"),
+
 				hasGoogle: providers.includes("google.com"),
 			});
 		});
@@ -63,7 +66,6 @@ export function usePasswordForm({
 	// Initialize the password form.
 	const form = useForm({ defaultValues });
 
-	// Subscribe to form validation errors.
 	const { errors } = form.formState;
 
 	// Restrict error mapping to known form fields.
@@ -88,7 +90,7 @@ export function usePasswordForm({
 		// Validate synchronously before opening a Google popup.
 		const result = schema.safeParse(form.getValues());
 
-		// Map validation errors to known form fields.
+		// Map validation errors to known fields.
 		if (!result.success) {
 			for (const issue of result.error.issues) {
 				setError(issue.path[0], issue.message);
@@ -97,7 +99,7 @@ export function usePasswordForm({
 			return;
 		}
 
-		// Capture the authentication session associated with the form.
+		// Capture the original authentication session.
 		const scope = {
 			uid: firebaseUid,
 			sessionId,
@@ -117,13 +119,17 @@ export function usePasswordForm({
 			},
 
 			onError: (error) => {
-				// Ignore errors belonging to an outdated session.
+				// Ignore errors belonging to outdated sessions.
 				if (!isActive()) return;
 
-				// Map authentication errors to the password form.
-				applyAuthError(error, (field, options) => {
-					setError(field, options.message);
-				});
+				// Restrict errors to the current password form.
+				applyAuthError(
+					error,
+					(field, options) => {
+						setError(field, options.message);
+					},
+					Object.keys(defaultValues),
+				);
 			},
 
 			onFinally: () => {

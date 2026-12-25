@@ -1,14 +1,35 @@
-// An Error that also carries what the API sent back
-export function createApiError(status, message, fieldErrors = {}) {
-	const error = new Error(message);
-	error.status = status;
+// Identify application errors without trusting arbitrary properties.
+export class ApiError extends Error {
+	constructor(status, message, fieldErrors = {}) {
+		super(message);
 
-	// Per-field messages from a 400, like { email: ["Invalid email"] }
-	error.fieldErrors = fieldErrors;
-	return error;
+		this.name = "ApiError";
+
+		this.status = status;
+
+		this.fieldErrors =
+			fieldErrors &&
+			typeof fieldErrors === "object" &&
+			!Array.isArray(fieldErrors)
+				? fieldErrors
+				: {};
+	}
 }
 
+// Create an error from trusted local or sanitized API messages.
+export function createApiError(status, message, fieldErrors = {}) {
+	return new ApiError(status, message, fieldErrors);
+}
+
+// Only recognize errors created by our application.
 export function isApiError(error) {
-	if (!(error instanceof Error)) return false;
-	return "status" in error && "fieldErrors" in error;
+	return error instanceof ApiError;
+}
+
+// Never render arbitrary dependency error messages.
+export function getApiErrorMessage(
+	error,
+	fallback = "Something went wrong. Please try again.",
+) {
+	return isApiError(error) ? error.message : fallback;
 }

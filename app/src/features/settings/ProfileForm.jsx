@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button";
 import { profileFormSchema } from "./settings-schemas";
 import { useUpdateProfile } from "./settings-queries";
 
-// Form for editing the authenticated user's profile
+// Form for editing the authenticated user's profile.
 export default function ProfileForm({ user }) {
-	// Initialize the form with the current profile information
+	// Initialize the current profile values.
 	const form = useForm({
 		resolver: zodResolver(profileFormSchema),
 
@@ -23,18 +23,18 @@ export default function ProfileForm({ user }) {
 		mode: "onChange",
 	});
 
-	// Initialize the profile update mutation
+	// Initialize the profile update mutation.
 	const mutation = useUpdateProfile();
 
-	// Subscribe to form validation and submission states
+	// Subscribe to validation and submission state.
 	const { errors, isDirty, isValid, isSubmitting } = form.formState;
 
-	// Prevent duplicate submissions while saving
+	// Prevent duplicate submissions while saving.
 	const isPending = mutation.isPending || isSubmitting;
 
-	// Submit the validated profile information
+	// Submit the validated profile information.
 	const onSubmit = form.handleSubmit(async (values) => {
-		// Skip requests when the normalized name has not changed
+		// Skip requests when the normalized name has not changed.
 		if (values.name === user.name) {
 			form.reset({
 				name: user.name,
@@ -43,20 +43,20 @@ export default function ProfileForm({ user }) {
 			return;
 		}
 
-		// Clear previous form-level errors
+		// Clear previous form-level errors.
 		form.clearErrors("root");
 
 		try {
-			// Save the updated profile to the server
+			// Save the updated profile.
 			const updatedUser = await mutation.mutateAsync(values);
 
-			// Reset the form using the saved server response
+			// Reset using the saved profile values.
 			form.reset({
 				name: updatedUser.name,
 			});
 		} catch (error) {
-			// Map server validation errors to form fields
-			applyApiError(error, form.setError);
+			// Only allow errors for the profile name.
+			applyApiError(error, form.setError, ["name"]);
 		}
 	});
 
@@ -83,7 +83,7 @@ export default function ProfileForm({ user }) {
 				</p>
 			</div>
 
-			{/* Display form-level server errors */}
+			{/* Display sanitized form-level errors */}
 			{errors.root && (
 				<p
 					role="alert"
@@ -94,7 +94,7 @@ export default function ProfileForm({ user }) {
 
 			{/* Profile form actions */}
 			<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-				{/* Restore the last saved profile values */}
+				{/* Restore the last saved values */}
 				<Button
 					type="button"
 					variant="outline"
@@ -103,7 +103,7 @@ export default function ProfileForm({ user }) {
 					Reset
 				</Button>
 
-				{/* Save the validated profile changes */}
+				{/* Save validated profile changes */}
 				<Button
 					type="submit"
 					disabled={!isDirty || !isValid || isPending}>

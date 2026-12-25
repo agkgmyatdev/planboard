@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { cn } from "@/lib/utils";
 import { useForm, useWatch } from "react-hook-form";
 import { CheckIcon } from "@phosphor-icons/react";
 
+import { cn } from "@/lib/utils";
 import { PROJECT_COLORS, projectFormSchema } from "./project-config";
 import { applyApiError } from "@/features/auth/auth-errors";
 
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
-// Human-readable labels for project colors
+// Human-readable labels for project colors.
 const COLOR_LABELS = {
 	"#6366f1": "Indigo",
 	"#10b981": "Green",
@@ -21,13 +21,14 @@ const COLOR_LABELS = {
 	"#ec4899": "Pink",
 };
 
-// Shared form for creating and editing projects
+// Shared form for creating and editing projects.
 export default function ProjectForm({ project, onSave, onDone, isPending }) {
 	const isEdit = Boolean(project);
 
-	// Initialize validated form values
+	// Initialize validated form values.
 	const form = useForm({
 		resolver: zodResolver(projectFormSchema),
+
 		defaultValues: {
 			name: project?.name ?? "",
 			description: project?.description ?? "",
@@ -35,16 +36,16 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 		},
 	});
 
-	// Track validation and submission state
+	// Track validation and submission state.
 	const { errors, isSubmitting } = form.formState;
 
 	const isSaving = isPending || isSubmitting;
 
-	// Validate and submit the project
+	// Validate and submit the project.
 	const onSubmit = form.handleSubmit(async (values) => {
 		if (isPending) return;
 
-		// Store an empty description as null
+		// Store an empty description as null.
 		const body = {
 			...values,
 			description: values.description || null,
@@ -54,11 +55,16 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 			await onSave(body);
 			onDone();
 		} catch (error) {
-			applyApiError(error, form.setError);
+			// Restrict API errors to project form fields.
+			applyApiError(error, form.setError, [
+				"name",
+				"description",
+				"color",
+			]);
 		}
 	});
 
-	// Subscribe to selected color changes
+	// Subscribe to selected color changes.
 	const color = useWatch({
 		control: form.control,
 		name: "color",
@@ -139,9 +145,7 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 								"disabled:opacity-50",
 								color === option && "ring-2 ring-foreground",
 							)}
-							style={{
-								backgroundColor: option,
-							}}>
+							style={{ backgroundColor: option }}>
 							{/* Indicate the selected color */}
 							{color === option && (
 								<span className="flex size-6 items-center justify-center rounded-full bg-background text-foreground">
@@ -163,7 +167,7 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 				)}
 			</fieldset>
 
-			{/* Display server or network errors */}
+			{/* Display sanitized server errors */}
 			{errors.root && (
 				<p
 					role="alert"

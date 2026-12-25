@@ -33,16 +33,15 @@ import {
 	reauthenticateDeletionWithGoogle,
 } from "./account-deletion-actions";
 
-// Confirm account ownership before requesting irreversible deletion.
+// Confirm account ownership before permanent deletion.
 export default function DeleteAccountDialog({ user }) {
 	// Resolve the current authentication session.
 	const { firebaseUid, sessionId } = useSession();
 
 	const security = useAuthSecurity();
-
 	const mutation = useDeleteAccount();
 
-	// Capture the account and session when opening the dialog.
+	// Capture the account being deleted.
 	const [target, setTarget] = useState(null);
 
 	// Track verification and deletion progress.
@@ -51,7 +50,7 @@ export default function DeleteAccountDialog({ user }) {
 	// Prevent duplicate submissions.
 	const submitting = useRef(false);
 
-	// Prevent updates after the component unmounts.
+	// Prevent updates after unmounting.
 	const mounted = useRef(false);
 
 	useEffect(() => {
@@ -96,12 +95,10 @@ export default function DeleteAccountDialog({ user }) {
 	function handleOpenChange(open) {
 		if (submitting.current) return;
 
-		// Clear sensitive form values when closing the dialog.
+		// Clear sensitive values when closing the dialog.
 		if (!open) {
 			form.reset();
-
 			mutation.reset();
-
 			setTarget(null);
 
 			return;
@@ -131,19 +128,17 @@ export default function DeleteAccountDialog({ user }) {
 			return;
 		}
 
-		// Resolve the available reauthentication providers.
+		// Resolve available reauthentication providers.
 		const providers = currentUser.providerData.map(
 			(provider) => provider.providerId,
 		);
 
 		const hasPassword = providers.includes("password");
-
 		const hasGoogle = providers.includes("google.com");
 
 		// Reject unsupported or unverified accounts.
 		if (!currentUser.emailVerified || (!hasPassword && !hasGoogle)) {
 			toast.error("Account verification is unavailable.");
-
 			return;
 		}
 
@@ -161,15 +156,10 @@ export default function DeleteAccountDialog({ user }) {
 		// Preserve the exact account and session being confirmed.
 		setTarget({
 			user: currentUser,
-
 			uid: currentUser.uid,
-
 			scope,
-
 			email: currentUser.email,
-
 			hasPassword,
-
 			hasGoogle,
 		});
 	}
@@ -186,7 +176,7 @@ export default function DeleteAccountDialog({ user }) {
 		// Validate synchronously to preserve the Google popup gesture.
 		const result = deleteAccountSchema.safeParse(form.getValues());
 
-		// Map validation errors to the corresponding form fields.
+		// Map validation errors to supported form fields.
 		if (!result.success) {
 			for (const issue of result.error.issues) {
 				const field = issue.path[0];
@@ -197,7 +187,6 @@ export default function DeleteAccountDialog({ user }) {
 						: "root",
 					{
 						type: "validation",
-
 						message: issue.message,
 					},
 				);
@@ -237,16 +226,16 @@ export default function DeleteAccountDialog({ user }) {
 						)
 					: await reauthenticateDeletionWithGoogle(target.user);
 
-			// Do not continue if the component has unmounted.
+			// Stop if the component has unmounted.
 			if (!mounted.current) return;
 
-			// Revalidate the original session after reauthentication.
+			// Revalidate the original authentication session.
 			const originalUser = mutationSession.require(
 				target.scope,
 				auth.currentUser,
 			);
 
-			// Ensure reauthentication belongs to the original account.
+			// Confirm that reauthentication belongs to the original account.
 			if (
 				verifiedUser !== originalUser ||
 				auth.currentUser !== target.user ||
@@ -255,24 +244,23 @@ export default function DeleteAccountDialog({ user }) {
 				throw createApiError(401, "Authentication session changed.");
 			}
 
-			// Clear the password from form state before requesting deletion.
+			// Clear password values before requesting deletion.
 			form.setValue("currentPassword", "");
 
 			setPhase("deleting");
 
 			deletionStarted = true;
 
-			// Submit only non-secret session scope values.
+			// Submit only non-secret session scope information.
 			await mutation.mutateAsync(target.scope);
 
 			// Close the dialog after deletion acknowledgement.
 			if (mounted.current) {
 				form.reset();
-
 				setTarget(null);
 			}
 		} catch (error) {
-			// Ignore errors belonging to an outdated session.
+			// Ignore errors belonging to outdated sessions.
 			if (
 				!mounted.current ||
 				!mutationSession.isActive(target.scope, auth.currentUser)
@@ -281,7 +269,7 @@ export default function DeleteAccountDialog({ user }) {
 			}
 
 			if (deletionStarted) {
-				// A lost response does not confirm that deletion failed.
+				// A lost response does not confirm deletion failure.
 				const message =
 					isApiError(error) &&
 					(error.status < 500 || error.status === 503)
@@ -290,24 +278,27 @@ export default function DeleteAccountDialog({ user }) {
 
 				form.setError("root", {
 					type: "server",
-
 					message,
 				});
 			} else {
-				// Map reauthentication errors to the appropriate fields.
-				applyAuthError(error, (field, options) => {
-					form.setError(
-						field === "currentPassword" ? field : "root",
-						options,
-					);
-				});
+				// Restrict reauthentication errors to the current password.
+				applyAuthError(
+					error,
+					(field, options) => {
+						form.setError(
+							field === "currentPassword" ? field : "root",
+							options,
+						);
+					},
+					["currentPassword"],
+				);
 			}
 		} finally {
 			// Release the submission lock.
 			submitting.current = false;
 
 			if (mounted.current) {
-				// Remove sensitive form values after every attempted request.
+				// Clear sensitive values after every attempt.
 				form.setValue("currentPassword", "");
 
 				setPhase("idle");
@@ -383,12 +374,10 @@ export default function DeleteAccountDialog({ user }) {
 								{[
 									{
 										value: "password",
-
 										label: "Email & Password",
 									},
 									{
 										value: "google.com",
-
 										label: "Google",
 									},
 								].map((option) => (
@@ -401,7 +390,7 @@ export default function DeleteAccountDialog({ user }) {
 											className="accent-primary"
 											{...form.register("method", {
 												onChange: () => {
-													// Clear credentials when switching providers.
+													// Clear passwords when switching providers.
 													form.setValue(
 														"currentPassword",
 														"",
@@ -453,7 +442,7 @@ export default function DeleteAccountDialog({ user }) {
 							</p>
 						)}
 
-						{/* Display form-level errors */}
+						{/* Display sanitized form-level errors */}
 						{errors.root && (
 							<p
 								role="alert"
@@ -463,7 +452,7 @@ export default function DeleteAccountDialog({ user }) {
 						)}
 
 						<AlertDialogFooter>
-							{/* Prevent closing during verification or deletion */}
+							{/* Prevent cancellation during an active request */}
 							<AlertDialogCancel
 								type="button"
 								disabled={busy}>
