@@ -1,6 +1,9 @@
 import { apiRequest } from "@/lib/api/client";
 
-import { scopedRequestOptions } from "@/lib/api/scoped-request";
+import {
+	scopedRequestOptions,
+	scopedMutationOptions,
+} from "@/lib/api/scoped-request";
 
 const TASKS_ENDPOINT = "/api/tasks";
 
@@ -24,10 +27,10 @@ export async function fetchTask(id, uid, signal) {
 	return data.task;
 }
 
-// Create a task for the identity captured at submission.
-export async function createTask(values, uid) {
+// Create a task within the original session.
+export async function createTask(values, scope) {
 	const data = await apiRequest(TASKS_ENDPOINT, {
-		...scopedRequestOptions(uid),
+		...scopedMutationOptions(scope),
 
 		method: "POST",
 
@@ -37,12 +40,12 @@ export async function createTask(values, uid) {
 	return data.task;
 }
 
-// Update a task for the expected identity.
-export async function updateTask({ id, values }, uid) {
+// Update a task within the original session.
+export async function updateTask({ id, values }, scope) {
 	const data = await apiRequest(
 		`${TASKS_ENDPOINT}/${encodeURIComponent(id)}`,
 		{
-			...scopedRequestOptions(uid),
+			...scopedMutationOptions(scope),
 
 			method: "PATCH",
 
@@ -53,10 +56,10 @@ export async function updateTask({ id, values }, uid) {
 	return data.task;
 }
 
-// Delete a task for the expected identity.
-export async function deleteTask(id, uid) {
+// Delete a task within the original session.
+export async function deleteTask(id, scope) {
 	await apiRequest(`${TASKS_ENDPOINT}/${encodeURIComponent(id)}`, {
-		...scopedRequestOptions(uid),
+		...scopedMutationOptions(scope),
 
 		method: "DELETE",
 	});

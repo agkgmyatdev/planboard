@@ -6,6 +6,10 @@ import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { isApiError } from "@/lib/api/api-error";
 
+import { useScopedMutation } from "@/features/auth/use-scoped-mutation";
+import { mutationSession } from "@/features/auth/mutation-session";
+import { clearPrivateMutations } from "@/features/auth/mutation-cache";
+
 import {
 	sessionKey,
 	clearPreviousSessionQueries,
@@ -17,48 +21,31 @@ import { updateProfile, requestAccountDeletion } from "./settings-api";
 export function useUpdateProfile() {
 	const queryClient = useQueryClient();
 
-	return useMutation({
+	return useScopedMutation({
 		mutationFn: updateProfile,
 
-		retry: false,
+		onSuccess: async (updatedUser, _values, uid, scope) => {
+			// Resolve the original user's profile cache key.
+			const key = sessionKey(uid);
 
-		// Capture the authentication session before updating.
-		onMutate: () => ({
-			firebaseUser: auth.currentUser,
-		}),
-
-		// Synchronize the updated profile with the active session.
-		onSuccess: async (updatedUser, _values, context) => {
-			// Ignore results from an outdated authentication session.
-			if (
-				!context?.firebaseUser ||
-				auth.currentUser !== context.firebaseUser
-			) {
-				return;
-			}
-
-			// Resolve the identity-specific profile cache key.
-			const key = sessionKey(context.firebaseUser.uid);
-
-			// Prevent an in-flight query from restoring stale data.
+			// Prevent pending queries from restoring outdated data.
 			await queryClient.cancelQueries({
 				queryKey: key,
 				exact: true,
 			});
 
-			// Recheck the session after query cancellation.
-			if (auth.currentUser !== context.firebaseUser) {
+			// Recheck the authentication session after awaiting.
+			if (!mutationSession.isActive(scope, auth.currentUser)) {
 				return;
 			}
 
-			// Confirm that the cached profile belongs to the updated user.
 			const currentUser = queryClient.getQueryData(key);
 
+			// Verify the application user before updating the cache.
 			if (currentUser?.id !== updatedUser.id) {
 				return;
 			}
 
-			// Update only the current user's profile cache.
 			queryClient.setQueryData(key, updatedUser);
 
 			toast.success("Profile updated successfully.");
@@ -66,58 +53,72 @@ export function useUpdateProfile() {
 	});
 }
 
-// Request account deletion and end the confirmed user's session.
+// Request account deletion for the confirmed session.
 export function useDeleteAccount() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
+		mutationKey: ["private", "account-deletion"],
+
 		mutationFn: requestAccountDeletion,
 
 		retry: false,
 
-		// Never queue a destructive request for later reconnection.
 		networkMode: "always",
 
 		gcTime: 0,
 
-		onSuccess: async (deletion, firebaseUser) => {
-			// Never sign out or clear data belonging to another user.
-			const isOriginalSession = () =>
-				auth.currentUser === firebaseUser || auth.currentUser === null;
+		onSuccess: async (deletion, scope) => {
+			// Never terminate another authentication session.
+			if (!mutationSession.isActive(scope, auth.currentUser)) {
+				return;
+			}
 
-			if (!isOriginalSession()) return;
+			const firebaseUser = auth.currentUser;
 
 			let signOutFailed = false;
 
 			try {
-				// Sign out only the original authenticated user.
-				if (auth.currentUser === firebaseUser) {
-					await signOut(auth);
-				}
+				// Sign out only the confirmed Firebase session.
+				await signOut(auth);
 			} catch {
-				// Do not turn an accepted deletion into a failed mutation.
 				signOutFailed = true;
 			}
 
-			if (!isOriginalSession()) return;
+			// Ignore results if another session has become active.
+			if (
+				auth.currentUser !== null &&
+				!mutationSession.isActive(scope, auth.currentUser)
+			) {
+				return;
+			}
 
-			// Successful sign-out is handled by the auth observer.
-			// Block the deleted local session if sign-out fails.
-			if (signOutFailed && auth.currentUser === firebaseUser) {
-				const key = sessionKey(firebaseUser.uid);
+			// Block the accepted deletion session if sign-out fails.
+			if (
+				signOutFailed &&
+				auth.currentUser === firebaseUser &&
+				mutationSession.isActive(scope, auth.currentUser)
+			) {
+				const key = sessionKey(scope.uid);
 
 				await queryClient.cancelQueries({
 					queryKey: key,
 					exact: true,
 				});
 
-				if (!isOriginalSession()) return;
-
-				if (auth.currentUser === firebaseUser) {
-					clearPreviousSessionQueries(queryClient, firebaseUser.uid);
-
-					queryClient.setQueryData(key, null);
+				// Recheck after query cancellation.
+				if (!mutationSession.isActive(scope, auth.currentUser)) {
+					return;
 				}
+
+				// Invalidate the deleted session locally.
+				mutationSession.advance(null);
+
+				clearPrivateMutations(queryClient);
+
+				clearPreviousSessionQueries(queryClient, scope.uid);
+
+				queryClient.setQueryData(key, null);
 			}
 
 			// Distinguish accepted deletion from completed deletion.
@@ -134,26 +135,22 @@ export function useDeleteAccount() {
 			}
 		},
 
-		onError: (error, firebaseUser) => {
-			// Suppress outdated errors after switching accounts.
-			if (auth.currentUser && auth.currentUser !== firebaseUser) {
+		onError: (error, scope) => {
+			// Suppress errors belonging to outdated sessions.
+			if (!mutationSession.isActive(scope, auth.currentUser)) {
 				return;
 			}
 
-			// Show explicit server errors.
-			if (isApiError(error) && error.status < 500) {
+			if (
+				isApiError(error) &&
+				(error.status < 500 || error.status === 503)
+			) {
 				toast.error(error.message);
 
 				return;
 			}
 
-			if (isApiError(error) && error.status === 503) {
-				toast.error(error.message);
-
-				return;
-			}
-
-			// A lost response does not prove deletion was unsuccessful.
+			// A lost response does not confirm deletion failure.
 			toast.error(
 				"Could not confirm account deletion. Check your connection and account status.",
 			);

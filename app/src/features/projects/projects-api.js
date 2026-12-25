@@ -1,6 +1,9 @@
 import { apiRequest } from "@/lib/api/client";
 
-import { scopedRequestOptions } from "@/lib/api/scoped-request";
+import {
+	scopedRequestOptions,
+	scopedMutationOptions,
+} from "@/lib/api/scoped-request";
 
 const PROJECTS_ENDPOINT = "/api/projects";
 
@@ -14,10 +17,10 @@ export async function fetchProjects(uid, signal) {
 	return data.projects;
 }
 
-// Create a project for the identity captured at submission.
-export async function createProject(values, uid) {
+// Create a project within the original session.
+export async function createProject(values, scope) {
 	const data = await apiRequest(PROJECTS_ENDPOINT, {
-		...scopedRequestOptions(uid),
+		...scopedMutationOptions(scope),
 
 		method: "POST",
 
@@ -27,12 +30,12 @@ export async function createProject(values, uid) {
 	return data.project;
 }
 
-// Update a project for the expected identity.
-export async function updateProject({ id, values }, uid) {
+// Update a project within the original session.
+export async function updateProject({ id, values }, scope) {
 	const data = await apiRequest(
 		`${PROJECTS_ENDPOINT}/${encodeURIComponent(id)}`,
 		{
-			...scopedRequestOptions(uid),
+			...scopedMutationOptions(scope),
 
 			method: "PATCH",
 
@@ -43,10 +46,10 @@ export async function updateProject({ id, values }, uid) {
 	return data.project;
 }
 
-// Delete a project for the expected identity.
-export async function deleteProject(id, uid) {
+// Delete a project within the original session.
+export async function deleteProject(id, scope) {
 	await apiRequest(`${PROJECTS_ENDPOINT}/${encodeURIComponent(id)}`, {
-		...scopedRequestOptions(uid),
+		...scopedMutationOptions(scope),
 
 		method: "DELETE",
 	});

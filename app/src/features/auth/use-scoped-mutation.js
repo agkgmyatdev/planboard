@@ -3,27 +3,32 @@ import { useMutation } from "@tanstack/react-query";
 import { auth } from "@/lib/firebase";
 
 import { useSession } from "./use-session";
-import { isActiveScope } from "./session-scope";
+import { mutationSession } from "./mutation-session";
 
-// Guard callbacks supplied by the calling component.
+// Check whether a mutation belongs to the active session.
+function isActive(scope) {
+	return mutationSession.isActive(scope, auth.currentUser);
+}
+
+// Protect callbacks supplied by forms and dialogs.
 function scopedCallbacks(options) {
 	if (!options) return undefined;
 
 	return {
 		onSuccess: (data, variables, ...rest) => {
-			if (isActiveScope(auth.currentUser, variables.uid)) {
+			if (isActive(variables.scope)) {
 				return options.onSuccess?.(data, variables.input, ...rest);
 			}
 		},
 
 		onError: (error, variables, ...rest) => {
-			if (isActiveScope(auth.currentUser, variables.uid)) {
+			if (isActive(variables.scope)) {
 				return options.onError?.(error, variables.input, ...rest);
 			}
 		},
 
 		onSettled: (data, error, variables, ...rest) => {
-			if (isActiveScope(auth.currentUser, variables.uid)) {
+			if (isActive(variables.scope)) {
 				return options.onSettled?.(
 					data,
 					error,
@@ -35,49 +40,80 @@ function scopedCallbacks(options) {
 	};
 }
 
-// Capture a UID at submission time without caching Firebase user objects.
+// Execute private mutations within their original session.
 export function useScopedMutation({ mutationFn, onSuccess, onError }) {
-	const { user, firebaseUid } = useSession();
+	const { user, firebaseUid, sessionId } = useSession();
 
-	const uid = user ? firebaseUid : null;
+	// Capture non-secret authentication scope values.
+	const scope = {
+		uid: user ? firebaseUid : null,
+
+		sessionId: user ? sessionId : null,
+	};
 
 	const mutation = useMutation({
+		mutationKey: ["private", scope.uid, scope.sessionId],
+
+		// Never automatically retry failed write requests.
 		retry: false,
 
+		// Do not pause mutations until the network reconnects.
 		networkMode: "always",
 
-		// Execute with the UID captured when the action was submitted.
-		mutationFn: ({ uid, input }) => mutationFn(input, uid),
+		// Remove unused mutation records.
+		gcTime: 0,
 
-		// Apply successful results only to the active identity.
-		onSuccess: (data, variables) => {
-			if (!isActiveScope(auth.currentUser, variables.uid)) {
-				return;
-			}
+		// Validate the captured session before executing.
+		mutationFn: ({ scope, input }) => {
+			mutationSession.require(scope, auth.currentUser);
 
-			return onSuccess?.(data, variables.input, variables.uid);
+			return mutationFn(input, scope);
 		},
 
-		// Ignore errors belonging to an outdated identity.
-		onError: (error, variables) => {
-			if (!isActiveScope(auth.currentUser, variables.uid)) {
-				return;
-			}
+		// Ignore successful results from outdated sessions.
+		onSuccess: (data, variables) => {
+			if (!isActive(variables.scope)) return;
 
-			return onError?.(error, variables.input, variables.uid);
+			return onSuccess?.(
+				data,
+				variables.input,
+				variables.scope.uid,
+				variables.scope,
+			);
+		},
+
+		// Ignore errors from outdated sessions.
+		onError: (error, variables) => {
+			if (!isActive(variables.scope)) return;
+
+			return onError?.(
+				error,
+				variables.input,
+				variables.scope.uid,
+				variables.scope,
+			);
 		},
 	});
 
-	// Preserve existing forms and dialog mutation interfaces.
+	// Preserve the existing forms and dialogs interface.
 	return {
 		...mutation,
 
 		variables: mutation.variables?.input,
 
 		mutate: (input, options) =>
-			mutation.mutate({ uid, input }, scopedCallbacks(options)),
+			mutation.mutate({ scope, input }, scopedCallbacks(options)),
 
-		mutateAsync: (input, options) =>
-			mutation.mutateAsync({ uid, input }, scopedCallbacks(options)),
+		mutateAsync: async (input, options) => {
+			const result = await mutation.mutateAsync(
+				{ scope, input },
+				scopedCallbacks(options),
+			);
+
+			// Prevent stale successful results from reaching callers.
+			mutationSession.require(scope, auth.currentUser);
+
+			return result;
+		},
 	};
 }

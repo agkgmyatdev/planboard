@@ -11,7 +11,7 @@ import PageLoader from "./PageLoader";
 
 // Allow only authenticated and verified application users.
 export default function ProtectedRoute() {
-	const { user, firebaseUid, isLoading, error, retrySession } = useSession();
+	const { user, sessionId, isLoading, error, retrySession } = useSession();
 
 	const location = useLocation();
 
@@ -65,6 +65,6 @@ export default function ProtectedRoute() {
 		);
 	}
 
-	// Reset private page state when switching identities.
-	return <Outlet key={firebaseUid} />;
+	// Reset private page state whenever the session changes.
+	return <Outlet key={sessionId} />;
 }

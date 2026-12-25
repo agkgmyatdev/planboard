@@ -1,67 +1,70 @@
 import { auth } from "@/lib/firebase";
+
 import { createApiError } from "./api-error";
 import { readBody, toApiError } from "./response";
 import { sendRequest } from "./send-request";
 
-// Ensure a request still belongs to the original Firebase session.
-function assertCurrentUser(user) {
+// Verify the expected identity and optional session scope.
+function assertCurrentUser(user, options) {
 	if (auth.currentUser !== user) {
 		throw createApiError(401, "Authentication session changed");
 	}
+
+	options.assertSession?.();
 }
 
 // Execute an authenticated API request.
 export async function apiRequest(path, options = {}) {
-	// Wait for Firebase to restore the initial authentication state.
+	// Wait for Firebase authentication initialization.
 	await auth.authStateReady();
 
-	// Capture the explicitly expected user, if provided.
+	// Resolve the expected Firebase identity.
 	const user = options.expectedUser ?? auth.currentUser;
 
-	// Reject requests without an active Firebase session.
 	if (!user) {
 		throw createApiError(401, "Authentication required");
 	}
 
-	// Reject a session that changed before token retrieval.
-	assertCurrentUser(user);
+	// Validate before retrieving a token.
+	assertCurrentUser(user, options);
 
-	// Retrieve a valid ID token from Firebase.
 	const token = await user.getIdToken();
 
-	// Prevent requests after the authentication session changes.
-	assertCurrentUser(user);
+	// Validate again before sending the request.
+	assertCurrentUser(user, options);
 
-	// Send the request with the current Firebase ID token.
 	let response = await sendRequest(path, options, token);
 
-	// Retry authentication failures only once.
-	if (response.status === 401) {
-		assertCurrentUser(user);
+	// Reject responses from outdated sessions.
+	assertCurrentUser(user, options);
 
-		// Force Firebase to refresh the ID token.
+	// Retry unauthorized requests only when explicitly allowed.
+	if (response.status === 401 && options.retryUnauthorized !== false) {
 		const refreshedToken = await user.getIdToken(true);
 
-		// Ensure the original Firebase session is still active.
-		assertCurrentUser(user);
+		// Ensure the session remains valid before retrying.
+		assertCurrentUser(user, options);
 
-		// Retry the request with the refreshed ID token.
 		response = await sendRequest(path, options, refreshedToken);
 	}
 
-	// Reject responses from an outdated authentication session.
-	assertCurrentUser(user);
+	// Validate the response before processing it.
+	assertCurrentUser(user, options);
 
-	// Convert unsuccessful responses into API errors.
 	if (!response.ok) {
-		throw await toApiError(response);
+		const error = await toApiError(response);
+
+		// Prevent obsolete API errors from reaching the active session.
+		assertCurrentUser(user, options);
+
+		throw error;
 	}
 
-	// Parse the successful API response.
+	// Parse the successful response.
 	const data = await readBody(response);
 
-	// Ensure the response belongs to the active session.
-	assertCurrentUser(user);
+	// Validate again after asynchronous response parsing.
+	assertCurrentUser(user, options);
 
 	return data;
 }
