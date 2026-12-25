@@ -33,3 +33,22 @@ export function getApiErrorMessage(
 ) {
 	return isApiError(error) ? error.message : fallback;
 }
+
+// Normalize only errors raised by the browser's fetch call.
+export function normalizeFetchError(error, signal) {
+	// Preserve request cancellation, including custom abort reasons.
+	if (signal?.aborted || error?.name === "AbortError") {
+		return error;
+	}
+
+	// Fetch rejects with TypeError for transport failures.
+	if (error instanceof TypeError) {
+		return createApiError(
+			0,
+			"Connection failed. The request result could not be confirmed. Check your connection and current status before trying again.",
+		);
+	}
+
+	// Do not disguise unrelated programming errors as network failures.
+	return error;
+}

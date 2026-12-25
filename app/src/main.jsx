@@ -4,12 +4,13 @@ import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
+import AuthProvider from "./features/auth/AuthProvider";
 
 import { queryClient } from "./lib/query-client";
-import { router } from "./router";
 
-import AuthProvider from "./features/auth/AuthProvider";
+import { router } from "./router";
 import AppErrorBoundary from "./components/AppErrorBoundary";
+import NetworkStatus from "./components/NetworkStatus";
 import { Toaster } from "@/components/ui/sonner";
 import "./index.css";
 
@@ -62,6 +63,9 @@ createRoot(document.getElementById("root"), rootOptions).render(
 						closeButton
 						duration={3500}
 					/>
+
+					{/* Monitor browser connectivity across all pages. */}
+					<NetworkStatus />
 				</QueryClientProvider>
 			</ThemeProvider>
 		</AppErrorBoundary>

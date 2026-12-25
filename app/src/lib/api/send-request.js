@@ -1,11 +1,12 @@
 import { env } from "@/lib/env";
 
-// Send an HTTP request using the supplied Firebase ID token
-export function sendRequest(path, options = {}, token) {
-	// Prepare headers for the outgoing API request
+import { normalizeFetchError } from "./api-error";
+
+// Send an HTTP request using the supplied Firebase ID token.
+export async function sendRequest(path, options = {}, token) {
 	const headers = {};
 
-	// Add JSON content type when a request body exists
+	// Add JSON content type when a request body exists.
 	if (options.body !== undefined) {
 		headers["Content-Type"] = "application/json";
 	}
@@ -14,16 +15,26 @@ export function sendRequest(path, options = {}, token) {
 		headers.Authorization = `Bearer ${token}`;
 	}
 
-	return fetch(`${env.apiUrl}${path}`, {
-		method: options.method ?? "GET",
-		headers,
-		body:
-			options.body === undefined
-				? undefined
-				: JSON.stringify(options.body),
-		// Firebase authentication does not require custom refresh cookies
-		credentials: "omit",
-		// Allow callers to cancel requests
-		signal: options.signal,
-	});
+	// Serialize before catching transport errors.
+	const body =
+		options.body === undefined ? undefined : JSON.stringify(options.body);
+
+	try {
+		return await fetch(`${env.apiUrl}${path}`, {
+			method: options.method ?? "GET",
+
+			headers,
+
+			body,
+
+			// Firebase authentication does not require refresh cookies.
+			credentials: "omit",
+
+			// Preserve TanStack Query cancellation.
+			signal: options.signal,
+		});
+	} catch (error) {
+		// Convert transport failures without exposing browser details.
+		throw normalizeFetchError(error, options.signal);
+	}
 }
