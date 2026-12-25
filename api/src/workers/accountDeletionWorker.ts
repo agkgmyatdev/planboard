@@ -17,6 +17,7 @@ type DeletionJob = {
 // Claim a request before calling an external service.
 async function processJob(job: DeletionJob): Promise<void> {
 	const now = new Date();
+
 	const attempt = job.attemptCount + 1;
 
 	const claim = await prisma.accountDeletion.updateMany({
@@ -45,8 +46,12 @@ async function processJob(job: DeletionJob): Promise<void> {
 	try {
 		// Never remove authentication while local account data still exists.
 		const user = await prisma.user.findUnique({
-			where: { firebaseUid: job.firebaseUid },
-			select: { id: true },
+			where: {
+				firebaseUid: job.firebaseUid,
+			},
+			select: {
+				id: true,
+			},
 		});
 
 		if (user) {
@@ -57,7 +62,10 @@ async function processJob(job: DeletionJob): Promise<void> {
 		try {
 			await firebaseAdminAuth.deleteUser(job.firebaseUid);
 		} catch (error) {
-			if (!isFirebaseUserNotFound(error)) throw error;
+			// An already deleted Firebase user is treated as success.
+			if (!isFirebaseUserNotFound(error)) {
+				throw error;
+			}
 		}
 
 		// Mark the request complete only after Firebase deletion succeeds.
@@ -84,15 +92,20 @@ async function processJob(job: DeletionJob): Promise<void> {
 	}
 }
 
-// Process a bounded batch of due requests.
-async function processBatch(): Promise<void> {
+// Process a bounded batch of due deletion requests.
+export async function processAccountDeletionBatch(): Promise<void> {
 	const jobs = await prisma.accountDeletion.findMany({
 		where: {
 			completedAt: null,
-			nextAttemptAt: { lte: new Date() },
+			nextAttemptAt: {
+				lte: new Date(),
+			},
 		},
+
 		orderBy: [{ nextAttemptAt: "asc" }, { firebaseUid: "asc" }],
+
 		take: DELETION_BATCH_SIZE,
+
 		select: {
 			firebaseUid: true,
 			attemptCount: true,
@@ -122,7 +135,7 @@ export function startAccountDeletionWorker(): () => void {
 		running = true;
 
 		try {
-			await processBatch();
+			await processAccountDeletionBatch();
 		} catch {
 			console.error("Account deletion worker polling failed.");
 		} finally {
@@ -130,11 +143,15 @@ export function startAccountDeletionWorker(): () => void {
 		}
 	};
 
+	// Process pending requests immediately.
 	void tick();
 
+	// Continue processing requests at the configured interval.
 	const timer = setInterval(() => void tick(), DELETION_POLL_MS);
 
+	// Allow the Node.js process to exit naturally.
 	timer.unref();
 
+	// Stop future polling when shutting down the server.
 	return () => clearInterval(timer);
 }

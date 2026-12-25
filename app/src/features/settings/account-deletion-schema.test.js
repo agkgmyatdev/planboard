@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { deleteAccountSchema } from "./account-deletion-schema.js";
+
+// Use valid password-provider values as a baseline.
+const values = {
+	confirmation: "DELETE",
+	method: "password",
+	currentPassword: "test-password",
+};
+
+// Accept valid password confirmation.
+test("accepts valid password confirmation", () => {
+	const result = deleteAccountSchema.safeParse(values);
+
+	assert.equal(result.success, true);
+});
+
+// Reject incorrect confirmation text.
+test("rejects incorrect confirmation", () => {
+	const result = deleteAccountSchema.safeParse({
+		...values,
+		confirmation: "delete",
+	});
+
+	assert.equal(result.success, false);
+});
+
+// Require a password for password-based accounts.
+test("requires a current password for password users", () => {
+	const result = deleteAccountSchema.safeParse({
+		...values,
+		currentPassword: "",
+	});
+
+	assert.equal(result.success, false);
+});
+
+// Google accounts do not require a current password.
+test("allows Google verification without a password", () => {
+	const result = deleteAccountSchema.safeParse({
+		...values,
+		method: "google.com",
+		currentPassword: "",
+	});
+
+	assert.equal(result.success, true);
+});
+
+// Reject unsupported authentication providers.
+test("rejects unsupported sign-in methods", () => {
+	const result = deleteAccountSchema.safeParse({
+		...values,
+		method: "unknown",
+	});
+
+	assert.equal(result.success, false);
+});
