@@ -2,60 +2,117 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-import { env } from "./config/env.js";
+
 import type { Request, Response, NextFunction } from "express";
+
+import { env } from "./config/env.js";
+
 import { authRouter } from "./routes/auth.js";
 import { projectRouter } from "./routes/project.js";
 import { taskRouter } from "./routes/task.js";
+
 import { isHttpError } from "./lib/errors/httpError.js";
 
+// Create the Express application.
 export const app = express();
 
-// Trust the first proxy so we see the real client IP in production
+// Trust the configured proxy in production.
 if (env.NODE_ENV === "production") {
 	app.set("trust proxy", 1);
 }
 
-app.use(helmet()); // Set secure HTTP headers
-app.use(cors({ origin: env.CLIENT_URL })); // Allow requests from the configured frontend origin
+// Apply secure HTTP headers.
+app.use(helmet());
 
-// Limit each IP to 300 requests per 15 minutes
-const rateLimiter = rateLimit({
-	windowMs: 15 * 60 * 1000, // 15 minutes
-	limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
-	standardHeaders: "draft-8", // draft-6: `RateLimit-*` headers; draft-7 & draft-8: combined `RateLimit` header
-	legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
-	ipv6Subnet: 56, // Set to 60 or 64 to be less aggressive, or 52 or 48 to be more aggressive
+// Prevent HTTP caches from storing API responses, including errors.
+app.use("/api", (_req, res, next) => {
+	res.setHeader("Cache-Control", "no-store");
+
+	next();
 });
 
+// Allow requests from the configured frontend origin.
+app.use(
+	cors({
+		origin: env.CLIENT_URL,
+	}),
+);
+
+// Limit each IP to 100 requests per 15 minutes.
+const rateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+
+	limit: 100,
+
+	standardHeaders: "draft-8",
+
+	legacyHeaders: false,
+
+	ipv6Subnet: 56,
+});
+
+// Apply global rate limiting.
 app.use(rateLimiter);
 
-app.use(express.json({ limit: "10kb" })); // Parse JSON bodies, reject payloads over 10kb
+// Parse JSON requests with a limited body size.
+app.use(
+	express.json({
+		limit: "10kb",
+	}),
+);
 
-app.use(express.urlencoded({ extended: false, limit: "10kb" }));
+// Parse URL-encoded requests with a limited body size.
+app.use(
+	express.urlencoded({
+		extended: false,
+		limit: "10kb",
+	}),
+);
 
-app.get("/api/health", (req, res) => {
-	res.status(200).json({ message: "PlanBoard API is running..." });
+// Provide a basic API health endpoint.
+app.get("/api/health", (_req, res) => {
+	res.status(200).json({
+		message: "PlanBoard API is running...",
+	});
 });
 
+// Register application routes.
 app.use("/api/auth", authRouter);
 
 app.use("/api/projects", projectRouter);
+
 app.use("/api/tasks", taskRouter);
 
-app.use((req, res) => {
-	res.status(404).json({ message: "Route not found" });
+// Handle unknown routes.
+app.use((_req, res) => {
+	res.status(404).json({
+		message: "Route not found",
+	});
 });
 
+// Handle application errors.
 app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+	// Delegate errors when the response has already started.
 	if (res.headersSent) {
 		next(error);
+
 		return;
 	}
+
+	// Return known HTTP errors.
 	if (isHttpError(error)) {
-		res.status(error.status).json({ message: error.message });
+		res.status(error.status).json({
+			message: error.message,
+		});
+
 		return;
 	}
+
+	// Log unexpected server errors.
 	console.error(error);
-	res.status(500).json({ message: "Internal server error" });
+
+	// Avoid exposing internal error details to clients.
+	res.status(500).json({
+		message: "Internal server error",
+	});
 });

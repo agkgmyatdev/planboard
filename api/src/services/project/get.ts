@@ -1,15 +1,22 @@
 import { prisma } from "../../lib/db/prisma.js";
+
 import { projectNotFoundError, projectSelect } from "./shared.js";
 
+// Retrieve a single project belonging to the authenticated user.
 export async function getProject(userId: string, id: string) {
-    const project = await prisma.project.findFirst({
-        where: { id, userId },
-        select: projectSelect,
-    });
+	// Require a unique project ID and enforce ownership.
+	const project = await prisma.project.findUnique({
+		where: {
+			id,
+			userId,
+		},
+		select: projectSelect,
+	});
 
-    if (!project) {
-        throw projectNotFoundError();
-    }
+	// Do not reveal whether another user's project exists.
+	if (!project) {
+		throw projectNotFoundError();
+	}
 
-    return project;
+	return project;
 }
