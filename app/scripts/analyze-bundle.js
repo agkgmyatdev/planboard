@@ -121,18 +121,27 @@ function summarize(scope, selectedRows) {
 	};
 }
 
-// Measure entry JS plus the static dependencies of a lazy route.
-function summarizeRoute(routeName) {
-	const route = chunks.find((chunk) => chunk.name === routeName);
-
-	// Ignore routes that are not available as named chunks.
-	if (!route) return [];
-
-	// Include the initial JavaScript dependencies.
+// Measure a route and all its lazy parent layouts.
+function summarizeRoute(routeName, parentLayouts = []) {
+	// Include the initial entry dependencies.
 	const files = new Set(initialFiles);
 
-	collectStatic(route.fileName, files);
+	// Include every lazy parent layout and the selected route.
+	for (const name of [...parentLayouts, routeName]) {
+		const chunk = chunks.find((chunk) => chunk.name === name);
 
+		// Warn when an expected route chunk is unavailable.
+		if (!chunk) {
+			console.warn(`Chunk not found: ${name}`);
+
+			return [];
+		}
+
+		// Collect the chunk and its static dependencies.
+		collectStatic(chunk.fileName, files);
+	}
+
+	// Calculate the combined route loading size.
 	return [
 		summarize(
 			routeName,
@@ -154,7 +163,7 @@ console.table([
 
 	...summarizeRoute("LoginPage"),
 
-	...summarizeRoute("DashboardView"),
+	...summarizeRoute("DashboardView", ["AppLayout"]),
 
 	summarize("All JS", rows),
 ]);

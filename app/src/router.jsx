@@ -2,9 +2,6 @@ import { createBrowserRouter } from "react-router";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
-
-import AppLayout from "./components/layouts/AppLayout";
-
 import PageLoader from "./components/PageLoader";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 
@@ -26,23 +23,17 @@ export const router = createBrowserRouter([
 	// Protected application routes.
 	{
 		element: <ProtectedRoute />,
-
 		errorElement: <RouteErrorBoundary />,
-
 		hydrateFallbackElement: <PageLoader />,
-
 		children: [
-			// Shared authenticated application layout.
+			// Load the shared workspace layout on demand.
 			{
-				element: <AppLayout />,
-
+				lazy: lazyPage(() => import("./components/layouts/AppLayout")),
 				children: [
 					// Dashboard.
 					{
 						path: "/",
-
 						errorElement: <RouteErrorBoundary fullScreen={false} />,
-
 						lazy: lazyPage(
 							() => import("./features/dashboard/DashboardView"),
 						),
@@ -51,9 +42,7 @@ export const router = createBrowserRouter([
 					// Projects.
 					{
 						path: "/projects",
-
 						errorElement: <RouteErrorBoundary fullScreen={false} />,
-
 						lazy: lazyPage(
 							() => import("./features/projects/ProjectsView"),
 						),
@@ -62,9 +51,7 @@ export const router = createBrowserRouter([
 					// Tasks.
 					{
 						path: "/tasks",
-
 						errorElement: <RouteErrorBoundary fullScreen={false} />,
-
 						lazy: lazyPage(
 							() => import("./features/tasks/TasksView"),
 						),
@@ -73,9 +60,7 @@ export const router = createBrowserRouter([
 					// Account settings.
 					{
 						path: "/settings",
-
 						errorElement: <RouteErrorBoundary fullScreen={false} />,
-
 						lazy: lazyPage(
 							() => import("./features/settings/SettingsView"),
 						),
@@ -88,30 +73,24 @@ export const router = createBrowserRouter([
 	// Public authentication routes.
 	{
 		element: <GuestRoute />,
-
 		errorElement: <RouteErrorBoundary />,
-
 		hydrateFallbackElement: <PageLoader />,
-
 		children: [
 			// Login.
 			{
 				path: "/login",
-
 				lazy: lazyPage(() => import("./pages/LoginPage")),
 			},
 
 			// Registration.
 			{
 				path: "/register",
-
 				lazy: lazyPage(() => import("./pages/RegisterPage")),
 			},
 
 			// Password recovery.
 			{
 				path: "/forgot-password",
-
 				lazy: lazyPage(() => import("./pages/ForgotPasswordPage")),
 			},
 		],
@@ -120,9 +99,7 @@ export const router = createBrowserRouter([
 	// Handle unknown routes.
 	{
 		path: "*",
-
 		element: <NotFoundPage />,
-
 		errorElement: <RouteErrorBoundary />,
 	},
 ]);
