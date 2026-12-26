@@ -103,21 +103,30 @@ before(async () => {
 		};
 	};
 
-	// Replace account synchronization with an in-memory transaction.
+	// Share the account lookup mock between read and locked paths.
+	const lookupAccount = async (strings, ...values) => {
+		assert.match(strings.join(""), /FROM "account_deletions"/);
+
+		assert.equal(values.length, 2);
+
+		assert.equal(values[0], values[1]);
+
+		const user = values[0] === "uid-b" ? userB : userA;
+
+		return [{ ...user, deletionRequested: false }];
+	};
+
+	prisma.$queryRaw = lookupAccount;
+
+	// Preserve the locked account synchronization path.
 	prisma.$transaction = async (operation) =>
 		operation({
 			$queryRaw: async (strings, ...values) => {
-				// Preserve the lock and verify both lookup parameters.
 				if (strings.join("").includes("pg_advisory_xact_lock")) {
 					return [];
 				}
 
-				assert.equal(values.length, 2);
-				assert.equal(values[0], values[1]);
-
-				const user = values[0] === "uid-b" ? userB : userA;
-
-				return [{ ...user, deletionRequested: false }];
+				return lookupAccount(strings, ...values);
 			},
 		});
 
@@ -197,6 +206,59 @@ function request(path, token = "user-a") {
 function assertNoStore(response) {
 	assert.equal(response.headers.get("cache-control"), "no-store");
 }
+
+// Verify that a real GET request uses the direct account lookup.
+test("uses the read fast path for protected GET requests", async (t) => {
+	const originalRead = prisma.$queryRaw;
+
+	const read = mockPrismaMethod(t, prisma, "$queryRaw", originalRead);
+
+	const transaction = mockPrismaMethod(
+		t,
+		prisma,
+		"$transaction",
+		async () => {
+			assert.fail("Existing account reads must not open a transaction");
+		},
+	);
+
+	const response = await request("/api/projects");
+
+	assert.equal(response.status, 200);
+
+	await response.json();
+
+	assert.equal(read.mock.callCount(), 1);
+
+	assert.equal(transaction.mock.callCount(), 0);
+});
+
+// Verify that write routes still use the original locked path.
+test("retains the locked account path for protected writes", async (t) => {
+	const originalTransaction = prisma.$transaction;
+
+	const transaction = mockPrismaMethod(
+		t,
+		prisma,
+		"$transaction",
+		originalTransaction,
+	);
+
+	const read = mockPrismaMethod(t, prisma, "$queryRaw", async () => {
+		assert.fail("Write routes must not use the direct account lookup");
+	});
+
+	// Invalid input prevents an actual project write.
+	const response = await writeRequest("/api/projects", "POST", {});
+
+	assert.equal(response.status, 400);
+
+	await response.json();
+
+	assert.equal(read.mock.callCount(), 0);
+
+	assert.equal(transaction.mock.callCount(), 1);
+});
 
 // Test 1: Return the exact requested project.
 test("returns the exact requested project owned by the user", async () => {
@@ -980,6 +1042,180 @@ test("rejects unverified identities before opening a transaction", async (t) => 
 	assert.deepEqual(calls, []);
 
 	assert.equal(transaction.mock.callCount(), 0);
+});
+
+// Override the direct lookup separately from the locked lookup.
+function mockReadAccount(t, rows) {
+	return mockPrismaMethod(
+		t,
+		prisma,
+		"$queryRaw",
+		async (strings, ...values) => {
+			assert.match(strings.join(""), /FROM "account_deletions"/);
+
+			assert.deepEqual(values, ["uid-sync", "uid-sync"]);
+
+			return rows;
+		},
+	);
+}
+
+test("reads an existing account without opening an interactive transaction", async (t) => {
+	const read = mockReadAccount(t, [
+		{
+			...userA,
+			deletionRequested: false,
+		},
+	]);
+
+	const { transaction, create } = mockAccountSync(t, []);
+
+	assert.deepEqual(
+		await syncFirebaseUser(syncToken, {
+			allowReadFastPath: true,
+		}),
+		userA,
+	);
+
+	assert.equal(read.mock.callCount(), 1);
+
+	assert.equal(transaction.mock.callCount(), 0);
+
+	assert.equal(create.mock.callCount(), 0);
+});
+
+test("rejects a committed deletion marker without opening a transaction", async (t) => {
+	const read = mockReadAccount(t, [
+		{
+			...userA,
+			deletionRequested: false,
+		},
+		deletionRow,
+	]);
+
+	const { transaction, create } = mockAccountSync(t, []);
+
+	await assert.rejects(
+		syncFirebaseUser(syncToken, {
+			allowReadFastPath: true,
+		}),
+		{
+			status: 403,
+			message: "Account deletion requested",
+		},
+	);
+
+	assert.equal(read.mock.callCount(), 1);
+
+	assert.equal(transaction.mock.callCount(), 0);
+
+	assert.equal(create.mock.callCount(), 0);
+});
+
+test("rechecks missing accounts under the lock before provisioning", async (t) => {
+	const read = mockReadAccount(t, []);
+
+	const { calls, create } = mockAccountSync(t, []);
+
+	assert.deepEqual(
+		await syncFirebaseUser(syncToken, {
+			allowReadFastPath: true,
+		}),
+		userA,
+	);
+
+	assert.equal(read.mock.callCount(), 1);
+
+	assert.deepEqual(calls, ["lock", "lookup", "create"]);
+
+	assert.equal(create.mock.callCount(), 1);
+});
+
+test("blocks deletion committed between the fast lookup and the locked lookup", async (t) => {
+	const read = mockReadAccount(t, []);
+
+	const { calls, create } = mockAccountSync(t, [deletionRow]);
+
+	await assert.rejects(
+		syncFirebaseUser(syncToken, {
+			allowReadFastPath: true,
+		}),
+		{
+			status: 403,
+			message: "Account deletion requested",
+		},
+	);
+
+	assert.equal(read.mock.callCount(), 1);
+
+	assert.deepEqual(calls, ["lock", "lookup"]);
+
+	assert.equal(create.mock.callCount(), 0);
+});
+
+test("does not use the read fast path for default synchronization", async (t) => {
+	const read = mockReadAccount(t, []);
+
+	const { calls } = mockAccountSync(t, [
+		{
+			...userA,
+			deletionRequested: false,
+		},
+	]);
+
+	assert.deepEqual(await syncFirebaseUser(syncToken), userA);
+
+	assert.equal(read.mock.callCount(), 0);
+
+	assert.deepEqual(calls, ["lock", "lookup"]);
+});
+
+test("rejects unverified fast-path identities before database access", async (t) => {
+	const read = mockReadAccount(t, []);
+
+	const { transaction } = mockAccountSync(t, []);
+
+	await assert.rejects(
+		syncFirebaseUser(
+			{
+				...syncToken,
+				email_verified: false,
+			},
+			{
+				allowReadFastPath: true,
+			},
+		),
+		{
+			status: 403,
+		},
+	);
+
+	assert.equal(read.mock.callCount(), 0);
+
+	assert.equal(transaction.mock.callCount(), 0);
+});
+
+test("propagates a failed fast-path lookup without provisioning", async (t) => {
+	const error = new Error("Synthetic database failure");
+
+	const read = mockPrismaMethod(t, prisma, "$queryRaw", async () => {
+		throw error;
+	});
+
+	const { transaction, create } = mockAccountSync(t, []);
+
+	await assert.rejects(
+		syncFirebaseUser(syncToken, {
+			allowReadFastPath: true,
+		}),
+		(errorReceived) => errorReceived === error,
+	);
+
+	assert.equal(read.mock.callCount(), 1);
+
+	assert.equal(transaction.mock.callCount(), 0);
+
+	assert.equal(create.mock.callCount(), 0);
 });
 
 // Test 23: Exhaust the IP quota without authenticated requests.

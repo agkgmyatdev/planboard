@@ -184,28 +184,19 @@ test(
                 },
             });
 
-            // Mock account synchronization.
-            prisma.$transaction = async (operation) =>
-                operation({
-                    $queryRaw: async (strings, ...values) => {
-                        // Distinguish the advisory lock from the account lookup.
-                        if (
-                            strings.join("").includes(
-                                "pg_advisory_xact_lock",
-                            )
-                        ) {
-                            return [];
-                        }
+            // Mock the direct account lookup used by protected GET requests.
+            prisma.$queryRaw = async () => [{
+                id: "00000000-0000-4000-8000-000000000001",
+                name: "Test User",
+                email: "test@example.invalid",
+                avatarUrl: null,
+                deletionRequested: false,
+            }];
 
-                        return [{
-                            id: "00000000-0000-4000-8000-000000000001",
-                            name: "Test User",
-                            email: "test@example.invalid",
-                            avatarUrl: null,
-                            deletionRequested: false,
-                        }];
-                    },
-                });
+            // Fail if a read starts an unnecessary interactive transaction.
+            prisma.$transaction = async () => {
+                throw new Error("Unexpected account transaction");
+            };
 
             // Hold a database-backed HTTP request open.
             prisma.project.findMany = async () => {
