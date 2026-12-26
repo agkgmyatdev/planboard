@@ -2,24 +2,26 @@ import { Navigate, Outlet, useLocation } from "react-router";
 
 import { toast } from "sonner";
 
-import { useSession } from "@/features/auth/use-session";
+import { useRouteAccess } from "@/features/auth/use-route-access";
 import { logout } from "@/features/auth/auth-actions";
+import PageLoader from "./PageLoader";
 
 import { Button } from "@/components/ui/button";
 
-import PageLoader from "./PageLoader";
 
 // Allow only authenticated and verified application users.
 export default function ProtectedRoute() {
-	const { user, sessionId, isLoading, error, retrySession } = useSession();
+	const { session, access } = useRouteAccess();
+
+	const { sessionId, retrySession } = session;
 
 	const location = useLocation();
 
 	// Wait for authentication and profile initialization.
-	if (isLoading) return <PageLoader />;
+	if (access === "loading") return <PageLoader />;
 
 	// Fail closed when the profile cannot be verified.
-	if (error) {
+	if (access === "error") {
 		return (
 			<div className="grid min-h-svh place-items-center p-6">
 				<div className="max-w-sm space-y-4 text-center">
@@ -55,12 +57,17 @@ export default function ProtectedRoute() {
 	}
 
 	// Redirect unauthenticated visitors to the login page.
-	if (!user) {
+	if (access !== "authenticated") {
 		return (
 			<Navigate
 				to="/login"
 				replace
-				state={{ from: location }}
+				state={{
+					from: {
+						pathname: location.pathname,
+						search: location.search,
+					},
+				}}
 			/>
 		);
 	}

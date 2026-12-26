@@ -1,24 +1,22 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 
-import { useSession } from "@/features/auth/use-session";
+import { useRouteAccess } from "@/features/auth/use-route-access";
+import { resolveReturnTo } from "@/features/auth/route-policy";
 
 import PageLoader from "./PageLoader";
 
 // Restrict authentication pages to unauthenticated application users.
 export default function GuestRoute() {
-	const { user, isAuthReady } = useSession();
+	const { session, access } = useRouteAccess();
 
 	const location = useLocation();
 
-	// Wait for Firebase initialization.
 	// Keep authentication forms mounted during profile synchronization.
-	if (!isAuthReady) return <PageLoader />;
+	if (!session.isAuthReady) return <PageLoader />;
 
-	// Redirect authenticated users away from authentication pages.
-	if (user) {
-		const from = location.state?.from;
-
-		const target = from ? `${from.pathname}${from.search}` : "/";
+	// Redirect only after the active profile has been verified.
+	if (access === "authenticated") {
+		const target = resolveReturnTo(location.state?.from);
 
 		return (
 			<Navigate
