@@ -3,9 +3,12 @@ import { auth } from "@/lib/firebase";
 import { createApiError } from "./api-error";
 import { readBody, toApiError } from "./response";
 import { sendRequest } from "./send-request";
+import { canRetryUnauthorized } from "./request-policy";
 
 // Verify the expected identity and optional session scope.
 function assertCurrentUser(user, options) {
+	options.signal?.throwIfAborted();
+
 	if (auth.currentUser !== user) {
 		throw createApiError(401, "Authentication session changed");
 	}
@@ -15,6 +18,9 @@ function assertCurrentUser(user, options) {
 
 // Execute an authenticated API request.
 export async function apiRequest(path, options = {}) {
+	// Reject cancelled requests before waiting for Firebase.
+	options.signal?.throwIfAborted();
+
 	// Wait for Firebase authentication initialization.
 	await auth.authStateReady();
 
@@ -38,8 +44,8 @@ export async function apiRequest(path, options = {}) {
 	// Reject responses from outdated sessions.
 	assertCurrentUser(user, options);
 
-	// Retry unauthorized requests only when explicitly allowed.
-	if (response.status === 401 && options.retryUnauthorized !== false) {
+	// Retry unauthorized reads at most once.
+	if (response.status === 401 && canRetryUnauthorized(options)) {
 		const refreshedToken = await user.getIdToken(true);
 
 		// Ensure the session remains valid before retrying.
