@@ -251,6 +251,57 @@ test("returns a safe error when Firebase verification fails", async (t) => {
 	assert.deepEqual(res.locals, {});
 });
 
+// Never log untrusted Firebase error fields during development.
+test("does not log private Firebase error details", async (t) => {
+	const { env } = await import("../src/config/env.ts");
+
+	const original = env.NODE_ENV;
+
+	env.NODE_ENV = "development";
+
+	t.after(() => {
+		env.NODE_ENV = original;
+	});
+
+	const errors = t.mock.method(console, "error", () => {});
+
+	const timings = t.mock.method(console, "info", () => {});
+
+	const { req, res, next } = createContext(t);
+
+	t.mock.method(firebaseAdminAuth, "verifyIdToken", async () => {
+		throw Object.assign(
+			new Error("private-error-marker"),
+
+			{
+				code: "private-code-marker",
+			},
+		);
+	});
+
+	await assert.rejects(
+		() => requireAuth(req, res, next),
+
+		{
+			status: 503,
+			message: "Authentication service is temporarily unavailable",
+		},
+	);
+
+	assert.equal(errors.mock.callCount(), 0);
+
+	assert.equal(next.mock.callCount(), 0);
+
+	assert.equal(timings.mock.callCount(), 1);
+
+	const serialized = JSON.stringify(timings.mock.calls[0].arguments);
+
+	assert.doesNotMatch(
+		serialized,
+		/private-(error|code)-marker|synthetic-token/,
+	);
+});
+
 // Require recent authentication for sensitive operations.
 test("rejects outdated authentication sessions", async (t) => {
 	const { req, res, next } = createContext(t);

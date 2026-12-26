@@ -88,9 +88,9 @@ app.use((_req, res) => {
 
 // Handle application errors.
 app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
-	// Delegate errors when the response has already started.
+	// Delegate a sanitized error when the response has already started.
 	if (res.headersSent) {
-		next(error);
+		next(new Error("Response interrupted"));
 		return;
 	}
 

@@ -425,29 +425,38 @@ test("sanitizes oversized request errors", async () => {
     assertNoStore(response);
 });
 
-// Test 12: Reject arbitrary status properties on dependency errors.
-test("masks unexpected dependency errors", async () => {
-    // Preserve the original mocked database method.
+// Reject arbitrary status properties and protect server logs.
+test("masks unexpected dependency errors", async (t) => {
+    const logs = t.mock.method(console, "error", () => {});
+
     const original = prisma.project.findMany;
 
     try {
         // Simulate an unexpected dependency failure.
         prisma.project.findMany = async () => {
-            throw Object.assign(new Error("private-test-marker"), {
-                status: 400,
-            });
+            throw Object.assign(
+                new Error("private-test-marker"),
+                {
+                    status: 400,
+                },
+            );
         };
 
         const response = await request("/api/projects");
 
         assert.equal(response.status, 500);
 
-        // Ensure internal error details are not exposed.
         assert.deepEqual(await response.json(), {
             message: "Internal server error",
         });
 
         assertNoStore(response);
+
+        // Only safe metadata may appear in server logs.
+        assert.deepEqual(
+            logs.mock.calls.map((call) => call.arguments),
+            [["API request failed", { status: 500 }]],
+        );
     } finally {
         // Restore the original mocked database method.
         prisma.project.findMany = original;
