@@ -35,6 +35,20 @@ const databaseUrl = z.url().refine((value) => {
 	);
 }, "Expected a PostgreSQL connection URL");
 
+// Accept bounded positive integers from environment variables.
+function positiveIntegerEnv(
+	defaultValue: number,
+	minimum: number,
+	maximum: number,
+) {
+	return z
+		.string()
+		.regex(/^[1-9][0-9]*$/)
+		.default(String(defaultValue))
+		.transform(Number)
+		.pipe(z.number().int().min(minimum).max(maximum));
+}
+
 // Validate supported runtime configuration.
 const envSchema = z
 	.object({
@@ -47,6 +61,15 @@ const envSchema = z
 		CLIENT_URL: clientOrigin,
 
 		DATABASE_URL: databaseUrl,
+
+		// Bound database connections per API instance.
+		DB_POOL_MAX: positiveIntegerEnv(5, 1, 20),
+
+		// Bound connection acquisition and connection establishment.
+		DB_CONNECTION_TIMEOUT_MS: positiveIntegerEnv(10_000, 1_000, 30_000),
+
+		// Release unused database connections.
+		DB_IDLE_TIMEOUT_MS: positiveIntegerEnv(30_000, 1_000, 120_000),
 
 		FIREBASE_PROJECT_ID: z.string().trim().min(1),
 

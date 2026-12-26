@@ -162,6 +162,79 @@ test("requires an explicit account deletion setting", () => {
 	);
 });
 
+// Verify safe connection pool defaults.
+test("defaults to bounded database pool settings", () => {
+	const env = parseEnv(fixture);
+
+	assert.equal(env.DB_POOL_MAX, 5);
+
+	assert.equal(env.DB_CONNECTION_TIMEOUT_MS, 10_000);
+
+	assert.equal(env.DB_IDLE_TIMEOUT_MS, 30_000);
+});
+
+// Accept explicit pool configuration and supported boundary values.
+test("accepts supported database pool settings", () => {
+	for (const [max, connection, idle] of [
+		["1", "1000", "1000"],
+		["20", "30000", "120000"],
+		["8", "8000", "20000"],
+	]) {
+		const env = parseEnv({
+			...fixture,
+
+			DB_POOL_MAX: max,
+
+			DB_CONNECTION_TIMEOUT_MS: connection,
+
+			DB_IDLE_TIMEOUT_MS: idle,
+		});
+
+		assert.equal(env.DB_POOL_MAX, Number(max));
+
+		assert.equal(env.DB_CONNECTION_TIMEOUT_MS, Number(connection));
+
+		assert.equal(env.DB_IDLE_TIMEOUT_MS, Number(idle));
+	}
+});
+
+// Reject unbounded, malformed, and excessive pool settings.
+test("rejects invalid database pool settings without exposing values", () => {
+	const cases: Array<[string, string[]]> = [
+		["DB_POOL_MAX", ["0", "21"]],
+
+		["DB_CONNECTION_TIMEOUT_MS", ["0", "999", "30001"]],
+
+		["DB_IDLE_TIMEOUT_MS", ["0", "999", "120001"]],
+	];
+
+	for (const [field, invalidValues] of cases) {
+		for (const value of [
+			...invalidValues,
+			"",
+			"-1",
+			"1.5",
+			" 5 ",
+			"1e3",
+			"Infinity",
+			"secret-marker",
+		]) {
+			assert.throws(
+				() =>
+					parseEnv({
+						...fixture,
+						[field]: value,
+					}),
+
+				(error: unknown) =>
+					error instanceof Error &&
+					error.message.includes(field) &&
+					!error.message.includes("secret-marker"),
+			);
+		}
+	}
+});
+
 // Test 8: Verify actual HTTP CORS response headers.
 test("allows only the configured frontend origin", async (t) => {
 	const server = app.listen(0, "127.0.0.1");
