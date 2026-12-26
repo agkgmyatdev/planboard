@@ -7,6 +7,7 @@ import type { Request, Response, NextFunction } from "express";
 import { env } from "./config/env.js";
 
 import { getDatabaseErrorCode } from "./lib/db/errors.js";
+import { checkDatabaseReadiness } from "./lib/db/readiness.js";
 
 import { authRouter } from "./routes/auth.js";
 import { projectRouter } from "./routes/project.js";
@@ -43,6 +44,15 @@ app.use(
 app.get("/api/health", (_req, res) => {
 	res.status(200).json({
 		message: "PlanBoard API is running...",
+	});
+});
+
+// Check database readiness without exposing internal failure details.
+app.get("/api/ready", async (_req, res) => {
+	const ready = await checkDatabaseReadiness();
+
+	res.status(ready ? 200 : 503).json({
+		status: ready ? "ready" : "not_ready",
 	});
 });
 

@@ -5,6 +5,8 @@ import { env } from "./config/env.js";
 
 import { prisma } from "./lib/db/prisma.js";
 
+import { stopDatabaseReadiness } from "./lib/db/readiness.js";
+
 import { startAccountDeletionWorker } from "./workers/accountDeletionWorker.js";
 
 // Bound the time available for graceful shutdown.
@@ -28,6 +30,7 @@ function closeHttpServer(): Promise<void> {
 				!("code" in error && error.code === "ERR_SERVER_NOT_RUNNING")
 			) {
 				reject(error);
+
 				return;
 			}
 
@@ -53,8 +56,12 @@ async function shutdown(reason: string): Promise<void> {
 	}, SHUTDOWN_TIMEOUT_MS);
 
 	try {
-		// Drain HTTP requests and stop the worker concurrently.
-		await Promise.all([closeHttpServer(), stopAccountDeletionWorker?.()]);
+		// Drain HTTP requests, readiness queries, and worker activity concurrently.
+		await Promise.all([
+			closeHttpServer(),
+			stopDatabaseReadiness(),
+			stopAccountDeletionWorker?.(),
+		]);
 
 		// Release database resources after ongoing work finishes.
 		await prisma.$disconnect();
