@@ -1,10 +1,8 @@
 import { useMemo } from "react";
-
 import { CaretDownIcon, FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-
 import {
 	Collapsible,
 	CollapsibleContent,
@@ -13,8 +11,8 @@ import {
 
 import { cn } from "@/lib/utils";
 
+import { getProjectColor } from "@/features/projects/project-colors";
 import { getProjectTaskStats } from "./task-utils";
-
 import TaskListItem from "./TaskListItem";
 
 // Display an expandable project task group.
@@ -50,8 +48,9 @@ export default function TaskProjectGroup({
 									weight="duotone"
 									className="size-6 text-muted-foreground"
 									style={{
-										color:
-											group.project?.color ?? undefined,
+										color: getProjectColor(
+											group.project?.color,
+										),
 									}}
 									aria-hidden="true"
 								/>
@@ -89,6 +88,7 @@ export default function TaskProjectGroup({
 						<span
 							className={cn(
 								"text-sm font-semibold tabular-nums",
+
 								isComplete &&
 									"text-emerald-600 dark:text-emerald-400",
 							)}>
@@ -102,6 +102,7 @@ export default function TaskProjectGroup({
 						aria-label={`${group.name} completion progress`}
 						className={cn(
 							"h-2 w-full",
+
 							isComplete &&
 								"**:data-[slot=progress-indicator]:bg-emerald-600",
 						)}

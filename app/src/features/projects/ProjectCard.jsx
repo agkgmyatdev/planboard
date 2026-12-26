@@ -8,6 +8,8 @@ import {
 	TrashIcon,
 } from "@phosphor-icons/react";
 
+import { DEFAULT_PROJECT_COLOR, getProjectColor } from "./project-colors";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -36,10 +38,9 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 	// Format the project creation date
 	const createdOn = new Date(project.createdAt).toLocaleDateString();
 
-	// Resolve the configured project color
-	const projectColor = /^#[0-9a-fA-F]{6}$/.test(project.color ?? "")
-		? project.color
-		: "#6366f1";
+	// Resolve the configured project color.
+	const projectColor =
+		getProjectColor(project.color) ?? DEFAULT_PROJECT_COLOR;
 
 	// Determine whether all project tasks are completed
 	const isComplete =

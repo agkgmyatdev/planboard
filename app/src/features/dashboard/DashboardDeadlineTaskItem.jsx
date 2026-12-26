@@ -2,46 +2,44 @@ import { FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+
 import { cn } from "@/lib/utils";
 
+import { getProjectColor } from "@/features/projects/project-colors";
 import { useUpdateTask } from "@/features/tasks/tasks-queries";
 import { getOptionLabel } from "@/features/tasks/task-utils";
-
 import {
 	PRIORITY_STYLES,
 	PRIORITY_OPTIONS,
 } from "@/features/tasks/task-config";
 
-
-// Display an interactive dashboard deadline task
+// Display an interactive dashboard deadline task.
 export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
-	// Create a mutation for completing the task
+	// Create a mutation for completing the task.
 	const mutation = useUpdateTask();
 
-	// Determine whether the task is completed
+	// Determine whether the task is completed.
 	const isDone = task.status === "DONE";
 
-	// Resolve the associated project name
+	// Resolve the associated project name.
 	const projectName =
 		project?.name ??
 		(task.projectId ? "Project unavailable" : "No project");
 
-	// Resolve the readable priority label
+	// Resolve the readable priority label.
 	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
 
-	// Resolve the configured project color
-	const projectColor = /^#[0-9a-fA-F]{6}$/.test(project?.color ?? "")
-		? project.color
-		: undefined;
+	// Resolve the configured project color.
+	const projectColor = getProjectColor(project?.color);
 
-	// Complete the task when the checkbox is selected
+	// Complete the task when the checkbox is selected.
 	function handleCheckedChange(checked) {
-		// Prevent invalid and duplicate requests
+		// Prevent invalid and duplicate requests.
 		if (checked !== true || mutation.isPending || isDone) {
 			return;
 		}
 
-		// Update only the task status
+		// Update only the task status.
 		mutation.mutate({
 			id: task.id,
 			values: {
