@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 // Use synthetic settings without accessing a real database.
 Object.assign(process.env, {
 	NODE_ENV: "test",
+	APP_ENV: "test",
 	CLIENT_URL: "http://localhost:5173",
 	DATABASE_URL: "postgresql://test:test@127.0.0.1:1/test",
 	FIREBASE_PROJECT_ID: "demo-planboard-health-tests",

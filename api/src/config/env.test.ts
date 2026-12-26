@@ -5,6 +5,7 @@ import { test } from "node:test";
 // Never use real environment credentials in these tests.
 const fixture = {
 	NODE_ENV: "test",
+	APP_ENV: "test",
 	CLIENT_URL: "http://localhost:5173",
 	DATABASE_URL: "postgresql://test:test@127.0.0.1:1/test",
 	FIREBASE_PROJECT_ID: "demo-planboard-env-tests",
@@ -12,6 +13,7 @@ const fixture = {
 	ACCOUNT_DELETION_ENABLED: "false",
 };
 
+// Configure the test environment before importing application modules.
 Object.assign(process.env, fixture);
 
 const { parseEnv } = await import("./env.js");
@@ -63,25 +65,29 @@ test("normalizes valid origins and rejects unsafe origins", () => {
 	}
 });
 
-// Test 3: Require HTTPS in production.
-test("requires a production HTTPS origin", () => {
-	assert.throws(
-		() =>
+// Test 3: Require HTTPS for staging and production deployments.
+test("requires HTTPS origins in deployed environments", () => {
+	for (const appEnv of ["staging", "production"]) {
+		assert.throws(
+			() =>
+				parseEnv({
+					...fixture,
+					NODE_ENV: "production",
+					APP_ENV: appEnv,
+				}),
+			/CLIENT_URL/,
+		);
+
+		assert.equal(
 			parseEnv({
 				...fixture,
 				NODE_ENV: "production",
-			}),
-		/CLIENT_URL/,
-	);
-
-	assert.equal(
-		parseEnv({
-			...fixture,
-			NODE_ENV: "production",
-			CLIENT_URL: "https://app.example.com",
-		}).CLIENT_URL,
-		"https://app.example.com",
-	);
+				APP_ENV: appEnv,
+				CLIENT_URL: "https://app.example.com",
+			}).CLIENT_URL,
+			"https://app.example.com",
+		);
+	}
 });
 
 // Test 4: Reject invalid database URLs without exposing secrets.
@@ -142,14 +148,22 @@ test("rejects invalid port numbers", () => {
 	}
 });
 
-// Test 7: Require explicit account deletion configuration.
-test("requires an explicit account deletion setting", () => {
+// Test 7: Validate explicit account deletion settings.
+test("accepts only supported account deletion settings", () => {
 	assert.equal(
 		parseEnv({
 			...fixture,
 			ACCOUNT_DELETION_ENABLED: "true",
 		}).ACCOUNT_DELETION_ENABLED,
 		true,
+	);
+
+	assert.equal(
+		parseEnv({
+			...fixture,
+			ACCOUNT_DELETION_ENABLED: "false",
+		}).ACCOUNT_DELETION_ENABLED,
+		false,
 	);
 
 	assert.throws(
@@ -162,7 +176,7 @@ test("requires an explicit account deletion setting", () => {
 	);
 });
 
-// Verify safe connection pool defaults.
+// Test 8: Verify safe connection pool defaults.
 test("defaults to bounded database pool settings", () => {
 	const env = parseEnv(fixture);
 
@@ -173,7 +187,7 @@ test("defaults to bounded database pool settings", () => {
 	assert.equal(env.DB_IDLE_TIMEOUT_MS, 30_000);
 });
 
-// Accept explicit pool configuration and supported boundary values.
+// Test 9: Accept explicit pool configuration and boundary values.
 test("accepts supported database pool settings", () => {
 	for (const [max, connection, idle] of [
 		["1", "1000", "1000"],
@@ -198,7 +212,7 @@ test("accepts supported database pool settings", () => {
 	}
 });
 
-// Reject unbounded, malformed, and excessive pool settings.
+// Test 10: Reject malformed and excessive pool settings.
 test("rejects invalid database pool settings without exposing values", () => {
 	const cases: Array<[string, string[]]> = [
 		["DB_POOL_MAX", ["0", "21"]],
@@ -235,7 +249,7 @@ test("rejects invalid database pool settings without exposing values", () => {
 	}
 });
 
-// Test 8: Verify actual HTTP CORS response headers.
+// Test 11: Verify actual HTTP CORS response headers.
 test("allows only the configured frontend origin", async (t) => {
 	const server = app.listen(0, "127.0.0.1");
 
@@ -269,5 +283,102 @@ test("allows only the configured frontend origin", async (t) => {
 		);
 
 		await response.text();
+	}
+});
+
+// Test 12: Accept valid runtime and deployment combinations.
+test("accepts supported application environments", () => {
+	const cases = [
+		["development", "development"],
+		["test", "test"],
+		["staging", "production"],
+		["production", "production"],
+	] as const;
+
+	for (const [appEnv, nodeEnv] of cases) {
+		const env = parseEnv({
+			...fixture,
+
+			APP_ENV: appEnv,
+
+			NODE_ENV: nodeEnv,
+
+			CLIENT_URL:
+				nodeEnv === "production"
+					? "https://app.example.com"
+					: fixture.CLIENT_URL,
+		});
+
+		assert.equal(env.APP_ENV, appEnv);
+
+		assert.equal(env.NODE_ENV, nodeEnv);
+	}
+});
+
+// Test 13: Reject mismatched runtime and deployment environments.
+test("rejects inconsistent application environments", () => {
+	const appEnvironments = [
+		"development",
+		"test",
+		"staging",
+		"production",
+	] as const;
+
+	const nodeEnvironments = ["development", "test", "production"] as const;
+
+	for (const appEnv of appEnvironments) {
+		const expectedRuntime = appEnv === "staging" ? "production" : appEnv;
+
+		for (const nodeEnv of nodeEnvironments) {
+			// Skip valid environment combinations.
+			if (nodeEnv === expectedRuntime) {
+				continue;
+			}
+
+			assert.throws(
+				() =>
+					parseEnv({
+						...fixture,
+
+						APP_ENV: appEnv,
+
+						NODE_ENV: nodeEnv,
+
+						CLIENT_URL: "https://app.example.com",
+					}),
+
+				/NODE_ENV/,
+			);
+		}
+	}
+});
+
+// Test 14: Require an explicit deployment environment.
+test("rejects a missing application environment", () => {
+	const { APP_ENV: _appEnv, ...input } = fixture;
+
+	assert.throws(() => parseEnv(input), /APP_ENV/);
+});
+
+// Test 15: Reject unsupported deployment environment values.
+test("rejects invalid application environments", () => {
+	for (const appEnv of [
+		"",
+		"dev",
+		"prod",
+		"preview",
+		"unknown",
+		"Production",
+		" production ",
+	]) {
+		assert.throws(
+			() =>
+				parseEnv({
+					...fixture,
+					APP_ENV: appEnv,
+				}),
+
+			/APP_ENV/,
+		);
 	}
 });
