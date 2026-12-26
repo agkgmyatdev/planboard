@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react";
 
 import { logout } from "@/features/auth/auth-actions";
+import { getSafeAvatarUrl } from "@/lib/safe-avatar-url";
 import { Button } from "./ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import { Link } from "react-router";
@@ -63,7 +64,7 @@ export default function UserMenu({ user }) {
 					{/* Display the profile photo or initials */}
 					<Avatar className="size-8">
 						<AvatarImage
-							src={user.avatarUrl || undefined}
+							src={getSafeAvatarUrl(user.avatarUrl)}
 							alt=""
 							referrerPolicy="no-referrer"
 						/>

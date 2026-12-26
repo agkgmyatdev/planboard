@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-
+import { getSafeAvatarUrl } from "@/lib/safe-avatar-url";
 import ProfileForm from "./ProfileForm";
 
 // Display and manage the authenticated user's profile
@@ -39,7 +39,7 @@ export default function ProfileCard({ user }) {
 				<div className="flex min-w-0 items-center gap-4">
 					<Avatar className="size-16 shrink-0">
 						<AvatarImage
-							src={user.avatarUrl || undefined}
+							src={getSafeAvatarUrl(user.avatarUrl)}
 							alt=""
 							referrerPolicy="no-referrer"
 						/>
