@@ -1,3 +1,5 @@
+import { isDatabaseUnavailableError } from "../db/errors.js";
+
 // Identify errors intentionally created by our application.
 export class HttpError extends Error {
 	constructor(
@@ -81,6 +83,14 @@ export function resolveHttpError(error: unknown) {
 					message: "Unsupported request encoding",
 				};
 		}
+	}
+
+	// Return a safe response for recognized database failures.
+	if (isDatabaseUnavailableError(error)) {
+		return {
+			status: 503,
+			message: "Service temporarily unavailable",
+		};
 	}
 
 	// Never expose unexpected server errors.

@@ -543,6 +543,330 @@ function writeRequest(path, method, body) {
 	});
 }
 
+// Create genuine Prisma errors without contacting a real database.
+function knownDatabaseError(
+    Prisma,
+    code,
+    message = "private-test-marker",
+) {
+    return new Prisma.PrismaClientKnownRequestError(message, {
+        code,
+        clientVersion: "7.10.1",
+    });
+}
+
+// Confirm connection failures return a sanitized 503 response.
+test("returns 503 for recognized database availability failures", async (t) => {
+    const { Prisma } = await import(
+        "../src/generated/prisma/client.ts"
+    );
+
+    const failures = [
+        ...["P1001", "P1002", "P1017", "P2024", "P2037"].map(
+            (code) => knownDatabaseError(Prisma, code),
+        ),
+
+        new Prisma.PrismaClientInitializationError(
+            "private-test-marker",
+            "7.10.1",
+            "P1001",
+        ),
+    ];
+
+    let failure;
+
+    const findMany = mockPrismaMethod(
+        t,
+        prisma.project,
+        "findMany",
+        async () => {
+            throw failure;
+        },
+    );
+
+    for (failure of failures) {
+        const response = await request("/api/projects");
+
+        assert.equal(response.status, 503);
+
+        assert.deepEqual(await response.json(), {
+            message: "Service temporarily unavailable",
+        });
+
+        assertNoStore(response);
+    }
+
+    // The API must not retry requests internally.
+    assert.equal(
+        findMany.mock.callCount(),
+        failures.length,
+    );
+});
+
+// Distinguish transaction timeouts from invalid transaction use.
+test("returns 503 only for timeout-specific P2028 errors", async (t) => {
+    const { Prisma } = await import(
+        "../src/generated/prisma/client.ts"
+    );
+
+    const cases = [
+        [
+            "Transaction API error: Unable to start a transaction in the given time.",
+            503,
+        ],
+        [
+            "Transaction API error: A query cannot be executed on an expired transaction.",
+            503,
+        ],
+        [
+            "Transaction API error: Transaction not found.",
+            500,
+        ],
+        [
+            "Transaction API error: Transaction already closed: A query cannot be executed on a committed transaction.",
+            500,
+        ],
+    ];
+
+    let failure;
+
+    mockPrismaMethod(
+        t,
+        prisma.project,
+        "findMany",
+        async () => {
+            throw failure;
+        },
+    );
+
+    for (const [message, status] of cases) {
+        failure = knownDatabaseError(
+            Prisma,
+            "P2028",
+            message + " private-test-marker",
+        );
+
+        const response = await request("/api/projects");
+
+        assert.equal(response.status, status);
+
+        assert.deepEqual(await response.json(), {
+            message:
+                status === 503
+                    ? "Service temporarily unavailable"
+                    : "Internal server error",
+        });
+
+        assertNoStore(response);
+    }
+});
+
+// Keep forged error codes and permanent database failures generic.
+test("rejects forged database codes and masks permanent failures", async (t) => {
+    const { Prisma } = await import(
+        "../src/generated/prisma/client.ts"
+    );
+
+    const failures = [
+        Object.assign(
+            new Error("private-test-marker"),
+            { code: "P2024" },
+        ),
+
+        knownDatabaseError(Prisma, "P2002"),
+
+        knownDatabaseError(Prisma, "P2025"),
+
+        new Prisma.PrismaClientInitializationError(
+            "private-test-marker",
+            "7.10.1",
+            "P1000",
+        ),
+    ];
+
+    let failure;
+
+    mockPrismaMethod(
+        t,
+        prisma.project,
+        "findMany",
+        async () => {
+            throw failure;
+        },
+    );
+
+    for (failure of failures) {
+        const response = await request("/api/projects");
+
+        assert.equal(response.status, 500);
+
+        assert.deepEqual(await response.json(), {
+            message: "Internal server error",
+        });
+
+        assertNoStore(response);
+    }
+});
+
+// Simulate a Prisma 7 raw-query wrapper with a driver adapter failure.
+function rawDatabaseError(Prisma, kind) {
+    return new Prisma.PrismaClientKnownRequestError(
+        "private-test-marker",
+        {
+            code: "P2010",
+
+            clientVersion: "7.10.1",
+
+            meta: {
+                driverAdapterError: new Error(
+                    "private-test-marker",
+                    {
+                        cause: { kind },
+                    },
+                ),
+            },
+        },
+    );
+}
+
+// Distinguish connectivity failures from ordinary raw SQL errors.
+test("classifies raw query connectivity errors without masking SQL mistakes", async (t) => {
+    const { Prisma } = await import(
+        "../src/generated/prisma/client.ts"
+    );
+
+    let failure;
+
+    mockPrismaMethod(
+        t,
+        prisma.project,
+        "findMany",
+        async () => {
+            throw failure;
+        },
+    );
+
+    const cases = [
+        [
+            rawDatabaseError(Prisma, "DatabaseNotReachable"),
+            503,
+        ],
+        [
+            rawDatabaseError(Prisma, "ConnectionClosed"),
+            503,
+        ],
+        [
+            rawDatabaseError(Prisma, "SocketTimeout"),
+            503,
+        ],
+        [
+            rawDatabaseError(Prisma, "TooManyConnections"),
+            503,
+        ],
+        [
+            rawDatabaseError(Prisma, "TableDoesNotExist"),
+            500,
+        ],
+        [
+            knownDatabaseError(Prisma, "P2010"),
+            500,
+        ],
+    ];
+
+    for (const [error, status] of cases) {
+        failure = error;
+
+        const response = await request("/api/projects");
+
+        assert.equal(response.status, status);
+
+        assert.deepEqual(await response.json(), {
+            message:
+                status === 503
+                    ? "Service temporarily unavailable"
+                    : "Internal server error",
+        });
+
+        assertNoStore(response);
+    }
+});
+
+// Do not provision accounts after an unavailable read-path lookup.
+test("fails closed when account synchronization loses database access", async (t) => {
+    const { Prisma } = await import(
+        "../src/generated/prisma/client.ts"
+    );
+
+    const read = mockPrismaMethod(
+        t,
+        prisma,
+        "$queryRaw",
+        async () => {
+            throw rawDatabaseError(
+                Prisma,
+                "DatabaseNotReachable",
+            );
+        },
+    );
+
+    const transaction = mockPrismaMethod(
+        t,
+        prisma,
+        "$transaction",
+        async () => {
+            assert.fail("Provisioning must not run");
+        },
+    );
+
+    const response = await request("/api/auth/me");
+
+    assert.equal(response.status, 503);
+
+    assert.deepEqual(await response.json(), {
+        message: "Service temporarily unavailable",
+    });
+
+    assertNoStore(response);
+
+    assert.equal(read.mock.callCount(), 1);
+
+    assert.equal(transaction.mock.callCount(), 0);
+});
+
+// Never replay writes after a database connection failure.
+test("does not replay a failed database mutation", async (t) => {
+    const { Prisma } = await import(
+        "../src/generated/prisma/client.ts"
+    );
+
+    const create = mockPrismaMethod(
+        t,
+        prisma.project,
+        "create",
+        async () => {
+            throw knownDatabaseError(Prisma, "P1017");
+        },
+    );
+
+    const response = await writeRequest(
+        "/api/projects",
+        "POST",
+        {
+            name: "Test project",
+        },
+    );
+
+    assert.equal(response.status, 503);
+
+    assert.deepEqual(await response.json(), {
+        message: "Service temporarily unavailable",
+    });
+
+    assertNoStore(response);
+
+    assert.equal(create.mock.callCount(), 1);
+});
+
 // Test 15: Ensure task filters cannot override the authenticated owner.
 test("scopes task lists to the authenticated owner", async (t) => {
 	const findMany = mockPrismaMethod(
