@@ -1,8 +1,9 @@
+import { getTaskDueDateInfo } from "../tasks/task-utils.js";
+
 import {
 	getProjectTaskStats,
-	getTaskDueDateInfo,
-	groupTasksByProject,
-} from "../tasks/task-utils.js";
+	getProjectStatsById,
+} from "../../lib/project-statistics.js";
 
 import { sortProjects } from "../projects/project-utils.js";
 
@@ -105,29 +106,41 @@ export function syncDashboardClock(previous, now) {
 
 // Calculate completion statistics for dashboard projects.
 export function getDashboardProjectProgress(projects, tasks) {
-	// Group tasks by their associated project.
-	const groups = groupTasksByProject(tasks, projects);
+    // Keep unavailable task data distinct from empty projects.
+    if (!Array.isArray(tasks)) {
+        return [];
+    }
 
-	// Index grouped tasks by project ID.
-	const tasksByProject = new Map(
-		groups.map((group) => [group.projectId, group.tasks]),
-	);
+    const statsByProject = getProjectStatsById(
+        projects,
+        tasks,
+    );
 
-	// Sort projects from newest to oldest.
-	const sortedProjects = sortProjects(projects, "newest");
+    const sortedProjects = sortProjects(
+        projects,
+        "newest",
+    );
 
-	// Calculate statistics for every project.
-	return sortedProjects.map((project) => {
-		// Retrieve tasks assigned to the current project.
-		const projectTasks = tasksByProject.get(project.id) ?? [];
+    return sortedProjects.map((project) => {
+        // Preserve the existing dashboard statistics shape.
+        const {
+            totalTasks,
+            completedTasks,
+            remainingTasks,
+            percentage,
+        } = statsByProject.get(project.id);
 
-		// Return the project with its completion statistics.
-		return {
-			project,
+        return {
+            project,
 
-			stats: getProjectTaskStats(projectTasks),
-		};
-	});
+            stats: {
+                totalTasks,
+                completedTasks,
+                remainingTasks,
+                percentage,
+            },
+        };
+    });
 }
 
 // Group incomplete tasks by their deadline.

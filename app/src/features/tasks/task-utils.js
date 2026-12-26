@@ -5,6 +5,7 @@ import {
 	DEFAULT_TASK_SORT,
 	PRIORITY_ORDER,
 } from "./task-config.js";
+export { getProjectTaskStats } from "../../lib/project-statistics.js";
 
 // Number of milliseconds in a calendar day
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -292,27 +293,6 @@ export function groupTasksByProject(tasks, projects) {
 
 	// Keep unassigned tasks at the end
 	return [...groups.values(), ...(unassignedGroup ? [unassignedGroup] : [])];
-}
-
-// Calculate completion statistics for a task group
-export function getProjectTaskStats(tasks) {
-	// Count all tasks assigned to the project
-	const totalTasks = tasks.length;
-
-	// Count tasks with the completed status
-	const completedTasks = tasks.filter(
-		(task) => task.status === "DONE",
-	).length;
-
-	// Count tasks that are not yet completed
-	const remainingTasks = totalTasks - completedTasks;
-
-	// Calculate completion percentage without dividing by zero
-	const percentage =
-		totalTasks === 0 ? 0 : Math.floor((completedTasks / totalTasks) * 100);
-
-	// Return the calculated project statistics
-	return { totalTasks, completedTasks, remainingTasks, percentage };
 }
 
 // Preserve the same snapshot until the local calendar day or offset changes.
