@@ -1102,6 +1102,153 @@ test("derives new resource owners from verified authentication", async (t) => {
     assert.equal(createTask.mock.callCount(), 1);
 });
 
+// Prevent clients from changing project ownership.
+test("ignores client-supplied project ownership updates", async (t) => {
+    const projectId = projects[0].id;
+
+    const update = mockPrismaMethod(
+        t,
+        prisma.project,
+        "update",
+        async ({ where, data }) => {
+            assert.deepEqual(where, {
+                id: projectId,
+                userId: userA.id,
+            });
+
+            assert.deepEqual(data, {
+                name: "Updated project",
+            });
+
+            return {
+                id: projectId,
+                name: data.name,
+            };
+        },
+    );
+
+    const response = await writeRequest(
+        `/api/projects/${projectId}`,
+        "PATCH",
+        {
+            name: "Updated project",
+            userId: userB.id,
+            id: projects[2].id,
+        },
+    );
+
+    assert.equal(response.status, 200);
+
+    assert.deepEqual(await response.json(), {
+        project: {
+            id: projectId,
+            name: "Updated project",
+        },
+    });
+
+    assert.equal(update.mock.callCount(), 1);
+
+    assertNoStore(response);
+});
+
+// Prevent clients from changing task ownership.
+test("ignores client-supplied task ownership updates", async (t) => {
+    const taskId = "00000000-0000-4000-8000-000000000021";
+
+    const update = mockPrismaMethod(
+        t,
+        prisma.task,
+        "update",
+        async ({ where, data }) => {
+            assert.deepEqual(where, {
+                id: taskId,
+                userId: userA.id,
+            });
+
+            assert.deepEqual(data, {
+                title: "Updated task",
+            });
+
+            return {
+                id: taskId,
+                title: data.title,
+            };
+        },
+    );
+
+    const response = await writeRequest(
+        `/api/tasks/${taskId}`,
+        "PATCH",
+        {
+            title: "Updated task",
+            userId: userB.id,
+            id: "00000000-0000-4000-8000-000000000022",
+        },
+    );
+
+    assert.equal(response.status, 200);
+
+    assert.deepEqual(await response.json(), {
+        task: {
+            id: taskId,
+            title: "Updated task",
+        },
+    });
+
+    assert.equal(update.mock.callCount(), 1);
+
+    assertNoStore(response);
+});
+
+// Reject unauthorized identity and profile field updates.
+test("rejects restricted profile fields", async (t) => {
+    const update = mockPrismaMethod(
+        t,
+        prisma.user,
+        "update",
+        async () => {
+            assert.fail("Unauthorized profile update");
+        },
+    );
+
+    const cases = [
+        {
+            name: "Updated User",
+            id: userB.id,
+        },
+        {
+            name: "Updated User",
+            firebaseUid: "uid-b",
+        },
+        {
+            name: "Updated User",
+            email: userB.email,
+        },
+        {
+            name: "Updated User",
+            role: "admin",
+        },
+    ];
+
+    for (const body of cases) {
+        const response = await writeRequest(
+            "/api/auth/me",
+            "PATCH",
+            body,
+        );
+
+        assert.equal(response.status, 400);
+
+        const result = await response.json();
+
+        assert.equal(result.message, "Validation failed");
+
+        assertNoStore(response);
+    }
+
+    assert.equal(update.mock.callCount(), 0);
+});
+
 // Verify a consistent rate-limit response.
 async function assertRateLimited(response) {
     assert.equal(response.status, 429);
