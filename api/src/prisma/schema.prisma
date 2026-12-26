@@ -4,84 +4,86 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+    provider = "prisma-client"
+    output   = "../generated/prisma"
 }
 
 datasource db {
-  provider = "postgresql"
+    provider = "postgresql"
 }
 
 enum TaskStatus {
-  TODO
-  IN_PROGRESS
-  DONE
+    TODO
+    IN_PROGRESS
+    DONE
 }
 
 enum TaskPriority {
-  LOW
-  MEDIUM
-  HIGH
+    LOW
+    MEDIUM
+    HIGH
 }
 
 model User {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  firebaseUid String   @unique
-  email       String   @unique
-  name        String
-  avatarUrl   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+    id          String   @id @default(uuid(7)) @db.Uuid
+    firebaseUid String   @unique
+    email       String   @unique
+    name        String
+    avatarUrl   String?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
 
-  projects Project[]
-  tasks    Task[]
+    projects Project[]
+    tasks    Task[]
 
-  @@map("users")
+    @@map("users")
 }
 
 model Project {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  name        String
-  description String?
-  color       String?  @default("#6366f1")
-  userId      String   @db.Uuid
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tasks       Task[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+    id          String   @id @default(uuid(7)) @db.Uuid
+    name        String
+    description String?
+    color       String?  @default("#6366f1")
+    userId      String   @db.Uuid
+    user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    tasks       Task[]
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
 
-  @@unique([id, userId])
-  @@index([userId])
-  @@map("projects")
+    @@unique([id, userId])
+    @@index([userId])
+    @@index([userId, createdAt(sort: Desc)])
+    @@map("projects")
 }
 
 model Task {
-  id          String       @id @default(uuid(7)) @db.Uuid
-  title       String
-  description String?
-  status      TaskStatus   @default(TODO)
-  priority    TaskPriority @default(MEDIUM)
-  dueDate     DateTime?
-  userId      String       @db.Uuid
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  projectId   String?      @db.Uuid
-  project     Project?     @relation(fields: [projectId, userId], references: [id, userId], onDelete: Cascade, onUpdate: Restrict)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+    id          String       @id @default(uuid(7)) @db.Uuid
+    title       String
+    description String?
+    status      TaskStatus   @default(TODO)
+    priority    TaskPriority @default(MEDIUM)
+    dueDate     DateTime?
+    userId      String       @db.Uuid
+    user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    projectId   String?      @db.Uuid
+    project     Project?     @relation(fields: [projectId, userId], references: [id, userId], onDelete: Cascade, onUpdate: Restrict)
+    createdAt   DateTime     @default(now())
+    updatedAt   DateTime     @updatedAt
 
-  @@index([userId, status])
-  @@index([projectId])
-  @@map("tasks")
+    @@index([userId, status])
+    @@index([projectId])
+    @@index([userId, createdAt(sort: Desc)])
+    @@map("tasks")
 }
 
 model AccountDeletion {
-  firebaseUid   String    @id
-  requestedAt   DateTime  @default(now())
-  completedAt   DateTime?
-  attemptCount  Int       @default(0)
-  nextAttemptAt DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+    firebaseUid   String    @id
+    requestedAt   DateTime  @default(now())
+    completedAt   DateTime?
+    attemptCount  Int       @default(0)
+    nextAttemptAt DateTime  @default(now())
+    updatedAt     DateTime  @updatedAt
 
-  @@index([completedAt, nextAttemptAt])
-  @@map("account_deletions")
+    @@index([completedAt, nextAttemptAt])
+    @@map("account_deletions")
 }
