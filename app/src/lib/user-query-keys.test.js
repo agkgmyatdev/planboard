@@ -39,9 +39,11 @@ test("scoped invalidation leaves another user's cache unchanged", async () => {
 	const client = new QueryClient();
 
 	client.setQueryData(projectKeys.list("a"), []);
+
 	client.setQueryData(projectKeys.list("b"), []);
 
 	client.setQueryData(taskKeys.list("a"), []);
+
 	client.setQueryData(taskKeys.list("b"), []);
 
 	client.setQueryData(taskKeys.detail("a", "task-1"), { id: "task-1" });
@@ -51,11 +53,13 @@ test("scoped invalidation leaves another user's cache unchanged", async () => {
 	// Invalidate only User A's resources.
 	await client.invalidateQueries({
 		queryKey: projectKeys.all("a"),
+
 		refetchType: "none",
 	});
 
 	await client.invalidateQueries({
 		queryKey: taskKeys.all("a"),
+
 		refetchType: "none",
 	});
 
@@ -90,6 +94,7 @@ test("synchronizes a task only within the selected identity's cache", () => {
 
 	const originalTask = {
 		id: "task-1",
+
 		status: "TODO",
 	};
 
@@ -98,18 +103,22 @@ test("synchronizes a task only within the selected identity's cache", () => {
 	client.setQueryData(taskKeys.list("b"), [originalTask]);
 
 	client.setQueryData(aKey, originalTask);
+
 	client.setQueryData(bKey, originalTask);
 
 	// Complete only User A's task.
 	syncTaskCache(client, "a", {
 		...originalTask,
+
 		status: "DONE",
 	});
 
+	// Verify isolated task detail updates.
 	assert.equal(client.getQueryData(aKey).status, "DONE");
 
 	assert.equal(client.getQueryData(bKey).status, "TODO");
 
+	// Verify isolated task list updates.
 	assert.equal(client.getQueryData(taskKeys.list("a"))[0].status, "DONE");
 
 	assert.equal(client.getQueryData(taskKeys.list("b"))[0].status, "TODO");
@@ -127,14 +136,24 @@ test("account switching removes scoped resource queries", () => {
 
 	client.setQueryData(taskKeys.detail("a", "task-1"), { id: "task-1" });
 
-	client.setQueryData(sessionKey("b"), { id: "b" });
+	// Create the incoming verified user instance's profile key.
+	const incomingKey = sessionKey({
+		uid: "b",
+
+		emailVerified: true,
+	});
+
+	client.setQueryData(incomingKey, {
+		id: "b",
+	});
 
 	// Simulate switching to User B.
-	clearPreviousSessionQueries(client, "b");
+	clearPreviousSessionQueries(client, incomingKey);
 
+	// Only the incoming profile must remain.
 	assert.equal(client.getQueryCache().getAll().length, 1);
 
-	assert.deepEqual(client.getQueryData(sessionKey("b")), { id: "b" });
+	assert.deepEqual(client.getQueryData(incomingKey), { id: "b" });
 
 	client.clear();
 });
@@ -143,11 +162,13 @@ test("account switching removes scoped resource queries", () => {
 test("rejects stale, missing and unverified identities", () => {
 	const userA = {
 		uid: "a",
+
 		emailVerified: true,
 	};
 
 	const userB = {
 		uid: "b",
+
 		emailVerified: true,
 	};
 
@@ -157,10 +178,14 @@ test("rejects stale, missing and unverified identities", () => {
 	// Reject User B when the request expects User A.
 	assert.equal(isActiveScope(userB, "a"), false);
 
+	// Reject invalid authentication scopes.
 	for (const [user, uid] of [
 		[userB, "a"],
-		[null, "a"],
+
 		[userA, null],
+
+		[null, "a"],
+
 		[{ ...userA, emailVerified: false }, "a"],
 	]) {
 		assert.throws(() => requireScopedUser(user, uid), { status: 401 });

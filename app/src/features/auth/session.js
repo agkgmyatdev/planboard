@@ -29,7 +29,7 @@ export async function fetchSession(firebaseUser, signal) {
 // Share query settings between login actions and the provider.
 export function sessionOptions(firebaseUser) {
 	return {
-		queryKey: sessionKey(firebaseUser?.uid),
+		queryKey: sessionKey(firebaseUser),
 		queryFn: ({ signal }) => fetchSession(firebaseUser, signal),
 		enabled: Boolean(firebaseUser?.emailVerified),
 		staleTime: 30_000,
