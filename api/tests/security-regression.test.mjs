@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 Object.assign(process.env, {
     NODE_ENV: "test",
     APP_ENV: "test",
+    TRUST_PROXY_HOPS: "0",
     CLIENT_URL: "http://localhost:5173",
     DATABASE_URL: "postgresql://test:test@127.0.0.1:1/test",
     FIREBASE_PROJECT_ID: "demo-planboard-security-tests",
@@ -1247,6 +1248,53 @@ test("rejects restricted profile fields", async (t) => {
     }
 
     assert.equal(update.mock.callCount(), 0);
+});
+
+// Verify that rate-limit policies match the authentication state.
+test("exposes only applicable rate-limit policies", async () => {
+    const authenticated = await request("/api/projects");
+
+    assert.equal(authenticated.status, 200);
+
+    const policies =
+        authenticated.headers.get("ratelimit-policy") ?? "";
+
+    assert.match(policies, /"ip-api";\s*q=300;\s*w=60/);
+
+    assert.match(policies, /"user-api";\s*q=120;\s*w=60/);
+
+    assertNoStore(authenticated);
+
+    await authenticated.json();
+
+    const anonymous = await request("/api/projects", null);
+
+    assert.equal(anonymous.status, 401);
+
+    const anonymousPolicies =
+        anonymous.headers.get("ratelimit-policy") ?? "";
+
+    assert.match(
+        anonymousPolicies,
+        /"ip-api";\s*q=300;\s*w=60/,
+    );
+
+    assert.doesNotMatch(anonymousPolicies, /"user-api"/);
+
+    await anonymous.json();
+
+    const health = await request("/api/health", null);
+
+    assert.equal(health.status, 200);
+
+    assert.equal(health.headers.get("ratelimit"), null);
+
+    assert.equal(
+        health.headers.get("ratelimit-policy"),
+        null,
+    );
+
+    await health.json();
 });
 
 // Verify a consistent rate-limit response.

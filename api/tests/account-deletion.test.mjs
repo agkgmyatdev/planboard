@@ -5,6 +5,7 @@ import { test } from "node:test";
 Object.assign(process.env, {
     NODE_ENV: "test",
     APP_ENV: "test",
+    TRUST_PROXY_HOPS: "0",
     CLIENT_URL: "http://localhost:5173",
     DATABASE_URL: "postgresql://test:test@127.0.0.1:1/test",
     FIREBASE_PROJECT_ID: "demo-planboard-tests",
