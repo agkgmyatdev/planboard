@@ -21,6 +21,7 @@ import { auth } from "@/lib/firebase";
 import { createApiError, isApiError } from "@/lib/api/api-error";
 
 import { useSession } from "@/features/auth/use-session";
+import { useAuthOperation } from "@/features/auth/use-auth-operation";
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { mutationSession } from "@/features/auth/session-scope";
 
@@ -39,7 +40,11 @@ export default function DeleteAccountDialog({ user }) {
 	const { firebaseUid, sessionId } = useSession();
 
 	const security = useAuthSecurity();
+
 	const mutation = useDeleteAccount();
+
+	// Coordinate sensitive authentication operations.
+	const operation = useAuthOperation();
 
 	// Capture the account being deleted.
 	const [target, setTarget] = useState(null);
@@ -93,12 +98,17 @@ export default function DeleteAccountDialog({ user }) {
 
 	// Capture the original session when opening the dialog.
 	function handleOpenChange(open) {
-		if (submitting.current) return;
+		// Prevent opening during another authentication operation.
+		if (submitting.current || (open && operation.isPending)) {
+			return;
+		}
 
 		// Clear sensitive values when closing the dialog.
 		if (!open) {
 			form.reset();
+
 			mutation.reset();
+
 			setTarget(null);
 
 			return;
@@ -134,11 +144,13 @@ export default function DeleteAccountDialog({ user }) {
 		);
 
 		const hasPassword = providers.includes("password");
+
 		const hasGoogle = providers.includes("google.com");
 
 		// Reject unsupported or unverified accounts.
 		if (!currentUser.emailVerified || (!hasPassword && !hasGoogle)) {
 			toast.error("Account verification is unavailable.");
+
 			return;
 		}
 
@@ -165,11 +177,13 @@ export default function DeleteAccountDialog({ user }) {
 	}
 
 	// Reauthenticate the original account before deletion.
-	async function handleSubmit(event) {
+	function handleSubmit(event) {
 		event.preventDefault();
 
-		// Prevent duplicate or invalid submissions.
-		if (submitting.current || !target) return;
+		// Prevent duplicate and overlapping authentication operations.
+		if (submitting.current || operation.isPending || !target) {
+			return;
+		}
 
 		form.clearErrors();
 
@@ -195,8 +209,12 @@ export default function DeleteAccountDialog({ user }) {
 			return;
 		}
 
-		const values = result.data;
+		// Hold the shared lock through deletion acknowledgement.
+		void operation.run("delete-account", () => submitDeletion(result.data));
+	}
 
+	// Verify and delete while the shared authentication gate is held.
+	async function submitDeletion(values) {
 		submitting.current = true;
 
 		setPhase("verifying");
@@ -257,6 +275,7 @@ export default function DeleteAccountDialog({ user }) {
 			// Close the dialog after deletion acknowledgement.
 			if (mounted.current) {
 				form.reset();
+
 				setTarget(null);
 			}
 		} catch (error) {
@@ -284,17 +303,19 @@ export default function DeleteAccountDialog({ user }) {
 				// Restrict reauthentication errors to the current password.
 				applyAuthError(
 					error,
+
 					(field, options) => {
 						form.setError(
 							field === "currentPassword" ? field : "root",
 							options,
 						);
 					},
+
 					["currentPassword"],
 				);
 			}
 		} finally {
-			// Release the submission lock.
+			// Release the local submission lock.
 			submitting.current = false;
 
 			if (mounted.current) {
@@ -316,7 +337,7 @@ export default function DeleteAccountDialog({ user }) {
 					type="button"
 					variant="destructive"
 					className="w-full sm:w-auto"
-					disabled={!canOpen || busy}>
+					disabled={!canOpen || busy || operation.isPending}>
 					<TrashIcon aria-hidden="true" />
 					Delete account
 				</Button>
@@ -463,7 +484,11 @@ export default function DeleteAccountDialog({ user }) {
 							<Button
 								type="submit"
 								variant="destructive"
-								disabled={busy || sessionChanged}>
+								disabled={
+									busy ||
+									operation.isPending ||
+									sessionChanged
+								}>
 								{busy && (
 									<SpinnerIcon
 										aria-hidden="true"

@@ -1,6 +1,6 @@
 import { useTheme } from "next-themes";
-import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Link } from "react-router";
 
 import {
 	CaretDownIcon,
@@ -12,10 +12,13 @@ import {
 } from "@phosphor-icons/react";
 
 import { logout } from "@/features/auth/auth-actions";
+import { useAuthOperation } from "@/features/auth/use-auth-operation";
+
 import { getSafeAvatarUrl } from "@/lib/safe-avatar-url";
+
 import { Button } from "./ui/button";
+
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { Link } from "react-router";
 
 import {
 	DropdownMenu,
@@ -28,29 +31,34 @@ import {
 	DropdownMenuItem,
 } from "./ui/dropdown-menu";
 
-// Reusable authenticated user profile menu
+// Reusable authenticated user profile menu.
 export default function UserMenu({ user }) {
-	// Read and update the user's theme preference
+	// Read and update the user's theme preference.
 	const { theme, setTheme } = useTheme();
 
-	// Resolve the user's display name
+	// Coordinate authentication operations.
+	const operation = useAuthOperation();
+
+	// Resolve the user's display name.
 	const displayName = user.name?.trim() || "PlanBoard user";
 
-	// Generate initials for the profile avatar
+	// Generate initials for the profile avatar.
 	const initials = displayName
 		.split(/\s+/)
 		.slice(0, 2)
 		.map((word) => word.charAt(0).toUpperCase())
 		.join("");
 
-	// Handle Firebase sign-out
-	const logoutMutation = useMutation({
-		mutationFn: logout,
+	// Serialize sign-out with other authentication operations.
+	function handleLogout(event) {
+		event.preventDefault();
 
-		onError: () => {
-			toast.error("Unable to log out. Please try again.");
-		},
-	});
+		void operation.run("logout", logout, {
+			onError: () => {
+				toast.error("Unable to log out. Please try again.");
+			},
+		});
+	}
 
 	return (
 		<DropdownMenu>
@@ -147,14 +155,13 @@ export default function UserMenu({ user }) {
 
 				{/* Sign out from the authenticated account */}
 				<DropdownMenuItem
-					disabled={logoutMutation.isPending}
-					onSelect={(event) => {
-						event.preventDefault();
-						logoutMutation.mutate();
-					}}>
+					disabled={operation.isPending}
+					onSelect={handleLogout}>
 					<SignOutIcon aria-hidden="true" />
 
-					{logoutMutation.isPending ? "Logging out..." : "Log out"}
+					{operation.pending === "logout"
+						? "Logging out..."
+						: "Log out"}
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

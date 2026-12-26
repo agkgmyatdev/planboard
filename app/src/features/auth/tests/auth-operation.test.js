@@ -103,3 +103,46 @@ test("does not expose action results in the operation snapshot", async () => {
 
 	assert.equal(gate.getSnapshot(), null);
 });
+
+// Hold deletion exclusively until its asynchronous work finishes.
+test("blocks competing authentication actions during account deletion", async () => {
+	const gate = createAuthOperationGate();
+
+	let finish;
+
+	const deletion = gate.run(
+		"delete-account",
+		() =>
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+	);
+
+	try {
+		for (const name of [
+			"logout",
+			"change-password",
+			"set-password",
+			"delete-account",
+		]) {
+			assert.equal(
+				await gate.run(name, () => {
+					assert.fail("Competing action started");
+				}),
+				false,
+			);
+		}
+
+		assert.equal(gate.getSnapshot(), "delete-account");
+	} finally {
+		finish();
+	}
+
+	await deletion;
+
+	// Verify that the lock is released after deletion.
+	assert.equal(gate.getSnapshot(), null);
+
+	// Allow subsequent authentication operations.
+	assert.equal(await gate.run("logout", async () => {}), true);
+});
