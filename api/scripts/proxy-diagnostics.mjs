@@ -9,8 +9,22 @@ import {
 // Create an isolated diagnostics application.
 const app = express();
 
-// Match the current production proxy configuration.
-app.set("trust proxy", 1);
+// Read the configured number of trusted proxy hops.
+const trustProxyHops = Number(
+    process.env.TRUST_PROXY_HOPS ?? "1",
+);
+
+// Reject invalid proxy configurations.
+if (
+    !Number.isSafeInteger(trustProxyHops) ||
+    trustProxyHops < 0 ||
+    trustProxyHops > 3
+) {
+    throw new Error("Invalid TRUST_PROXY_HOPS");
+}
+
+// Apply the validated proxy configuration.
+app.set("trust proxy", trustProxyHops);
 
 // Disable the Express identification header.
 app.disable("x-powered-by");
