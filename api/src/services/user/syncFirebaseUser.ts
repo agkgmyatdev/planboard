@@ -6,6 +6,19 @@ import { withFirebaseUserLock } from "../../lib/db/firebase-user-lock.js";
 
 import { publicUserSelect } from "./shared.js";
 
+// Describe the two possible account lookup rows.
+type AccountStateRow =
+	| (Prisma.UserGetPayload<{ select: typeof publicUserSelect }> & {
+			deletionRequested: false;
+	  })
+	| {
+			id: null;
+			name: null;
+			email: null;
+			avatarUrl: null;
+			deletionRequested: true;
+	  };
+
 // Resolve a verified Firebase identity to a PlanBoard user
 export async function syncFirebaseUser(decodedToken: DecodedIdToken) {
 	// Normalize the verified email address
@@ -24,25 +37,34 @@ export async function syncFirebaseUser(decodedToken: DecodedIdToken) {
 
 	try {
 		return await withFirebaseUserLock(firebaseUid, async (tx) => {
-			// Block both pending and completed deletion requests
-			const deletion = await tx.accountDeletion.findUnique({
-				where: { firebaseUid },
-				select: { firebaseUid: true },
-			});
+			// Read the account and deletion marker in one parameterized query.
+			const rows = await tx.$queryRaw<AccountStateRow[]>`
+                SELECT id, name, email, "avatarUrl",
+                    FALSE AS "deletionRequested"
+                FROM "users"
+                WHERE "firebaseUid" = ${firebaseUid}
 
-			if (deletion) {
+                UNION ALL
+
+                SELECT NULL::uuid, NULL::text, NULL::text, NULL::text, TRUE
+                FROM "account_deletions"
+                WHERE "firebaseUid" = ${firebaseUid}
+            `;
+
+			// Block both pending and completed deletion requests first.
+			if (rows.some((row) => row.deletionRequested)) {
 				throw createHttpError(403, "Account deletion requested");
 			}
 
-			// Find the existing PlanBoard account
-			const existingUser = await tx.user.findUnique({
-				where: { firebaseUid },
-				select: publicUserSelect,
-			});
+			// Reuse an existing account without exposing internal flags.
+			const existingUser = rows.find(
+				(row) => row.deletionRequested === false,
+			);
 
-			// Reuse the existing account
 			if (existingUser) {
-				return existingUser;
+				const { id, name, email, avatarUrl } = existingUser;
+
+				return { id, name, email, avatarUrl };
 			}
 
 			// Resolve the initial display name

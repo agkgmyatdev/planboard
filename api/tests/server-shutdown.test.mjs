@@ -187,19 +187,23 @@ test(
             // Mock account synchronization.
             prisma.$transaction = async (operation) =>
                 operation({
-                    $queryRaw: async () => [],
+                    $queryRaw: async (strings, ...values) => {
+                        // Distinguish the advisory lock from the account lookup.
+                        if (
+                            strings.join("").includes(
+                                "pg_advisory_xact_lock",
+                            )
+                        ) {
+                            return [];
+                        }
 
-                    accountDeletion: {
-                        findUnique: async () => null,
-                    },
-
-                    user: {
-                        findUnique: async () => ({
+                        return [{
                             id: "00000000-0000-4000-8000-000000000001",
                             name: "Test User",
                             email: "test@example.invalid",
                             avatarUrl: null,
-                        }),
+                            deletionRequested: false,
+                        }];
                     },
                 });
 

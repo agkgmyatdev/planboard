@@ -106,15 +106,18 @@ before(async () => {
 	// Replace account synchronization with an in-memory transaction.
 	prisma.$transaction = async (operation) =>
 		operation({
-			$queryRaw: async () => [],
+			$queryRaw: async (strings, ...values) => {
+				// Preserve the lock and verify both lookup parameters.
+				if (strings.join("").includes("pg_advisory_xact_lock")) {
+					return [];
+				}
 
-			accountDeletion: {
-				findUnique: async () => null,
-			},
+				assert.equal(values.length, 2);
+				assert.equal(values[0], values[1]);
 
-			user: {
-				findUnique: async ({ where }) =>
-					where.firebaseUid === "uid-b" ? userB : userA,
+				const user = values[0] === "uid-b" ? userB : userA;
+
+				return [{ ...user, deletionRequested: false }];
 			},
 		});
 
@@ -126,7 +129,7 @@ before(async () => {
 		const project = projects.find(
 			(item) =>
 				item.userId === where.userId &&
-				(where.id === undefined || item.id === where.id),
+				(where.id === undefined || where.id === item.id),
 		);
 
 		// Return only the expected public fields.
@@ -818,6 +821,165 @@ test("isolates authenticated rate limits by verified identity", async () => {
 	assert.equal(response.status, 200);
 
 	await response.json();
+});
+
+// Test account synchronization directly without consuming HTTP quotas.
+const { syncFirebaseUser } =
+	await import("../src/services/user/syncFirebaseUser.ts");
+
+const syncToken = {
+	uid: "uid-sync",
+	email: "  New@Example.invalid ",
+	email_verified: true,
+	name: " New user ",
+};
+
+const deletionRow = {
+	id: null,
+	name: null,
+	email: null,
+	avatarUrl: null,
+	deletionRequested: true,
+};
+
+// Record calls in the order in which the transaction executes them.
+function mockAccountSync(t, rows) {
+	const calls = [];
+
+	const create = t.mock.fn(async ({ data, select }) => {
+		calls.push("create");
+
+		assert.deepEqual(data, {
+			firebaseUid: "uid-sync",
+			email: "new@example.invalid",
+			name: "New user",
+			avatarUrl: null,
+		});
+
+		assert.deepEqual(select, {
+			id: true,
+			name: true,
+			email: true,
+			avatarUrl: true,
+		});
+
+		return userA;
+	});
+
+	const originalTransaction = prisma.$transaction;
+
+	const transaction = t.mock.fn(async (operation) =>
+		operation({
+			$queryRaw: async (strings, ...values) => {
+				const sql = strings.join("");
+
+				if (sql.includes("pg_advisory_xact_lock")) {
+					calls.push("lock");
+
+					assert.deepEqual(values, ["planboard:firebase:uid-sync"]);
+
+					return [];
+				}
+
+				calls.push("lookup");
+
+				assert.match(sql, /FROM "users"/);
+
+				assert.match(sql, /UNION ALL/);
+
+				assert.match(sql, /FROM "account_deletions"/);
+
+				assert.deepEqual(values, ["uid-sync", "uid-sync"]);
+
+				return rows;
+			},
+
+			user: { create },
+		}),
+	);
+
+	prisma.$transaction = transaction;
+
+	t.after(() => {
+		prisma.$transaction = originalTransaction;
+	});
+
+	return { calls, create, transaction };
+}
+
+test("reuses an existing account with one lookup after locking", async (t) => {
+	const { calls, create } = mockAccountSync(t, [
+		{
+			...userA,
+			deletionRequested: false,
+		},
+	]);
+
+	assert.deepEqual(await syncFirebaseUser(syncToken), userA);
+
+	assert.deepEqual(calls, ["lock", "lookup"]);
+
+	assert.equal(create.mock.callCount(), 0);
+});
+
+test("blocks a deletion marker even when a local user exists", async (t) => {
+	const { calls, create } = mockAccountSync(t, [
+		{
+			...userA,
+			deletionRequested: false,
+		},
+		deletionRow,
+	]);
+
+	await assert.rejects(syncFirebaseUser(syncToken), {
+		status: 403,
+		message: "Account deletion requested",
+	});
+
+	assert.deepEqual(calls, ["lock", "lookup"]);
+
+	assert.equal(create.mock.callCount(), 0);
+});
+
+test("never recreates an account with a deletion marker", async (t) => {
+	const { calls, create } = mockAccountSync(t, [deletionRow]);
+
+	await assert.rejects(syncFirebaseUser(syncToken), {
+		status: 403,
+		message: "Account deletion requested",
+	});
+
+	assert.deepEqual(calls, ["lock", "lookup"]);
+
+	assert.equal(create.mock.callCount(), 0);
+});
+
+test("provisions an account only after an empty lookup", async (t) => {
+	const { calls, create } = mockAccountSync(t, []);
+
+	assert.deepEqual(await syncFirebaseUser(syncToken), userA);
+
+	assert.deepEqual(calls, ["lock", "lookup", "create"]);
+
+	assert.equal(create.mock.callCount(), 1);
+});
+
+test("rejects unverified identities before opening a transaction", async (t) => {
+	const { calls, transaction } = mockAccountSync(t, []);
+
+	await assert.rejects(
+		syncFirebaseUser({
+			...syncToken,
+			email_verified: false,
+		}),
+		{
+			status: 403,
+		},
+	);
+
+	assert.deepEqual(calls, []);
+
+	assert.equal(transaction.mock.callCount(), 0);
 });
 
 // Test 23: Exhaust the IP quota without authenticated requests.
