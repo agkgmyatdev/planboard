@@ -9,7 +9,10 @@
         "build:analyze": "node scripts/analyze-bundle.js",
         "lint": "eslint .",
         "preview": "vite preview",
-        "test": "node --test"
+        "test": "node --test \"src/**/*.test.js\" \"src/**/*.test.mjs\"",
+        "test:e2e": "playwright test",
+        "test:e2e:ui": "playwright test --ui",
+        "test:e2e:headed": "playwright test --headed"
     },
     "dependencies": {
         "@fontsource-variable/inter": "^5.3.2",
@@ -35,6 +38,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "@playwright/test": "^1.66.1",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
