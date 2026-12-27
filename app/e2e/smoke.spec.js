@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/test.js";
 
 // Verify that the application starts successfully.
 test("renders the login page", async ({ page }) => {

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Use the same local frontend origin as the existing API configuration.
-const baseURL = "http://localhost:5173";
+// Use a dedicated local origin for browser tests.
+const baseURL = "http://127.0.0.1:4173";
 
 export default defineConfig({
 	// Keep browser tests separate from unit tests.
@@ -9,27 +9,27 @@ export default defineConfig({
 
 	testMatch: "**/*.spec.js",
 
-	// Run one browser worker during initial development.
+	// Run browser tests sequentially during development.
 	fullyParallel: false,
 
 	workers: 1,
 
-	// Avoid hiding unstable tests through automatic retries.
 	retries: 0,
 
 	// Bound test execution time.
 	timeout: 30_000,
 
-	// Bound web-first assertion time.
 	expect: {
 		timeout: 10_000,
 	},
 
-	// Keep terminal output readable.
 	reporter: "list",
 
 	use: {
 		baseURL,
+
+		// Prevent service workers from bypassing request interception.
+		serviceWorkers: "block",
 
 		// Avoid recording sensitive authentication data.
 		trace: "off",
@@ -49,15 +49,23 @@ export default defineConfig({
 		},
 	],
 
-	// Start the local frontend automatically before testing.
+	// Start a dedicated local frontend before testing.
 	webServer: {
-		command: "npm run dev -- --host localhost --port 5173 --strictPort",
+		command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
 
 		url: baseURL,
 
-		// Force browser tests to use the local API.
+		// Replace live environment values with disposable placeholders.
 		env: {
-			VITE_API_URL: "http://localhost:4000",
+			VITE_API_URL: "http://127.0.0.1:4100",
+
+			VITE_FIREBASE_API_KEY: "demo-planboard-api-key",
+
+			VITE_FIREBASE_AUTH_DOMAIN: "demo-planboard.invalid",
+
+			VITE_FIREBASE_PROJECT_ID: "demo-planboard",
+
+			VITE_FIREBASE_APP_ID: "demo-planboard-app",
 		},
 
 		// Never reuse an uncontrolled frontend server.
