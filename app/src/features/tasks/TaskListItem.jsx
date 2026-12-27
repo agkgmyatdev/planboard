@@ -52,6 +52,9 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
 
+	// Preserve the action button for dialog focus restoration.
+	const actionsRef = useRef(null);
+
 	// Store an action until the dropdown closes.
 	const pendingAction = useRef(null);
 
@@ -167,7 +170,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{formatDueDate(task.dueDate)}
 						</span>
 
-						{/* Display smart deadline information for incomplete tasks */}
+						{/* Display smart deadline information */}
 						{dueDateInfo.daysUntilDue !== null && (
 							<Badge
 								variant="outline"
@@ -184,6 +187,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 				<DropdownMenu modal={false}>
 					<DropdownMenuTrigger asChild>
 						<Button
+							ref={actionsRef}
 							type="button"
 							variant="ghost"
 							size="icon"
@@ -201,19 +205,23 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						align="end"
 						className="w-40"
 						onCloseAutoFocus={(event) => {
+							// Read and clear the selected action.
 							const action = pendingAction.current;
 
 							pendingAction.current = null;
 
+							// Transfer focus to the requested dialog.
 							if (action) {
 								event.preventDefault();
+
 								action();
 							}
 						}}>
 						{/* Open the existing edit dialog */}
 						<DropdownMenuItem
 							onSelect={() => {
-								pendingAction.current = () => onEdit(task);
+								pendingAction.current = () =>
+									onEdit(task, actionsRef.current);
 							}}>
 							<PencilSimpleIcon aria-hidden="true" />
 							Edit task
@@ -225,7 +233,8 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						<DropdownMenuItem
 							variant="destructive"
 							onSelect={() => {
-								pendingAction.current = () => onDelete(task);
+								pendingAction.current = () =>
+									onDelete(task, actionsRef.current);
 							}}>
 							<TrashIcon aria-hidden="true" />
 							Delete task

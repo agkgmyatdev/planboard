@@ -17,7 +17,7 @@ import { isApiError } from "@/lib/api/api-error";
 import { useDeleteTask } from "./tasks-queries";
 
 // Confirm task deletion before sending the API request.
-export default function DeleteTaskDialog({ task, onClose }) {
+export default function DeleteTaskDialog({ task, onClose, onCloseAutoFocus }) {
 	// Initialize the task deletion mutation.
 	const mutation = useDeleteTask();
 
@@ -57,6 +57,7 @@ export default function DeleteTaskDialog({ task, onClose }) {
 			<AlertDialogContent
 				className="w-[calc(100%-2rem)] data-[size=default]:sm:max-w-md"
 				aria-busy={isPending}
+				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={(event) => {
 					if (isPending) {
 						event.preventDefault();

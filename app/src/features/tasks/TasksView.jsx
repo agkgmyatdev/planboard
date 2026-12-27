@@ -22,6 +22,8 @@ import { TASK_FILTER_DEFAULTS } from "./task-config";
 
 import { filterTasks, groupTasksByProject } from "./task-utils";
 
+import { useDialogFocus } from "@/lib/use-dialog-focus";
+
 import { useTaskDay } from "./use-task-day";
 
 import TaskGroupList from "./TaskGroupList";
@@ -56,6 +58,9 @@ export default function TasksView() {
 	// Track the task selected for deletion.
 	const [deleting, setDeleting] = useState(null);
 
+	// Preserve dialog openers and provide a stable fallback.
+	const { fallbackRef, rememberOpener, restoreFocus } = useDialogFocus();
+
 	// Synchronize the current local calendar day.
 	const now = useTaskDay();
 
@@ -72,18 +77,35 @@ export default function TasksView() {
 	);
 
 	// Open the task form in create mode.
-	function openCreate() {
+	function openCreate(event) {
+		rememberOpener(event.currentTarget);
+
 		setEditing(null);
 
 		setFormOpen(true);
 	}
 
 	// Preserve the edit callback between renders.
-	const openEdit = useCallback((task) => {
-		setEditing(task);
+	const openEdit = useCallback(
+		(task, opener) => {
+			rememberOpener(opener);
 
-		setFormOpen(true);
-	}, []);
+			setEditing(task);
+
+			setFormOpen(true);
+		},
+		[rememberOpener],
+	);
+
+	// Preserve the deletion callback between renders.
+	const openDelete = useCallback(
+		(task, opener) => {
+			rememberOpener(opener);
+
+			setDeleting(task);
+		},
+		[rememberOpener],
+	);
 
 	// Synchronize the controlled form dialog state.
 	function handleFormOpenChange(nextOpen) {
@@ -206,7 +228,7 @@ export default function TasksView() {
 				sortBy={filters.sortBy}
 				now={now}
 				onEdit={openEdit}
-				onDelete={setDeleting}
+				onDelete={openDelete}
 			/>
 		);
 	}
@@ -226,6 +248,7 @@ export default function TasksView() {
 				</div>
 
 				<Button
+					ref={fallbackRef}
 					onClick={openCreate}
 					className="min-h-11 w-full sm:w-auto">
 					<PlusIcon aria-hidden="true" />
@@ -286,12 +309,14 @@ export default function TasksView() {
 				open={formOpen}
 				task={editing}
 				onOpenChange={handleFormOpenChange}
+				onCloseAutoFocus={restoreFocus}
 			/>
 
 			{/* Confirm task deletion */}
 			<DeleteTaskDialog
 				task={deleting}
 				onClose={() => setDeleting(null)}
+				onCloseAutoFocus={restoreFocus}
 			/>
 		</section>
 	);

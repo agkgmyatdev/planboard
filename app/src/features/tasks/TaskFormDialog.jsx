@@ -11,9 +11,15 @@ import { useCreateTask, useUpdateTask } from "./tasks-queries";
 import TaskForm from "./TaskForm";
 
 // Manage the task dialog and its mutations.
-export default function TaskFormDialog({ open, onOpenChange, task }) {
+export default function TaskFormDialog({
+	open,
+	onOpenChange,
+	task,
+	onCloseAutoFocus,
+}) {
 	// Initialize task mutations.
 	const createMutation = useCreateTask();
+
 	const updateMutation = useUpdateTask();
 
 	// Track the active mutation.
@@ -52,6 +58,7 @@ export default function TaskFormDialog({ open, onOpenChange, task }) {
 			<DialogContent
 				className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg"
 				showCloseButton={!isPending}
+				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={preventPendingDismissal}
 				onInteractOutside={preventPendingDismissal}>
 				{/* Dialog heading */}
