@@ -1,10 +1,4 @@
-import { Pie, PieChart } from "recharts";
-
-import {
-	ChartContainer,
-	ChartTooltip,
-	ChartTooltipContent,
-} from "@/components/ui/chart";
+import { lazy, Suspense } from "react";
 
 import {
 	Card,
@@ -15,20 +9,24 @@ import {
 } from "@/components/ui/card";
 
 import { Skeleton } from "@/components/ui/skeleton";
+
 import { TASK_STATUS_CHART_CONFIG } from "@/lib/task-metadata";
+
+// Load the chart renderer only when task data exists.
+const DashboardStatusDonut = lazy(() => import("./DashboardStatusDonut"));
 
 // Define chart colors using shared task status tokens.
 const chartConfig = {
-    count: {
-        label: "Tasks",
-    },
+	count: {
+		label: "Tasks",
+	},
 
-    ...TASK_STATUS_CHART_CONFIG,
+	...TASK_STATUS_CHART_CONFIG,
 };
 
-// Display the task status distribution
+// Display the task status distribution.
 export default function DashboardTaskChart({ stats, isLoading = false }) {
-	// Transform dashboard statistics into chart data
+	// Transform dashboard statistics into chart data.
 	const chartData = stats
 		? [
 				{
@@ -64,17 +62,17 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 
 			<CardContent className="@container">
 				{isLoading ? (
-					// Display a placeholder while loading
+					// Display a placeholder while loading.
 					<Skeleton className="mx-auto size-60 max-w-full rounded-full" />
 				) : !stats ? (
-					// Display the unavailable state
+					// Display the unavailable state.
 					<div className="grid min-h-60 place-items-center">
 						<p className="text-sm text-muted-foreground">
 							Task overview unavailable.
 						</p>
 					</div>
 				) : stats.totalTasks === 0 ? (
-					// Display the empty state
+					// Display the empty state.
 					<div className="flex min-h-60 flex-col items-center justify-center gap-2">
 						<p className="font-medium">No tasks yet</p>
 
@@ -84,48 +82,17 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 					</div>
 				) : (
 					<div className="flex min-w-0 flex-col items-center gap-6 @lg:flex-row">
-						<div className="relative mx-auto w-full max-w-60 shrink-0">
-							{/* Render the task status donut chart */}
-							<ChartContainer
-								config={chartConfig}
-								className="mx-auto aspect-square w-full">
-								<PieChart>
-									<ChartTooltip
-										cursor={false}
-										content={
-											<ChartTooltipContent
-												hideLabel
-												nameKey="status"
-											/>
-										}
-									/>
-
-									{/* Display non-empty status segments */}
-									<Pie
-										data={chartData.filter(
-											(item) => item.count > 0,
-										)}
-										dataKey="count"
-										nameKey="status"
-										innerRadius="70%"
-										outerRadius="93%"
-										stroke="none"
-										isAnimationActive={false}
-									/>
-								</PieChart>
-							</ChartContainer>
-
-							{/* Display the completion rate */}
-							<div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-								<span className="text-3xl font-semibold tracking-tight tabular-nums">
-									{stats.percentage}%
-								</span>
-
-								<span className="text-xs text-muted-foreground">
-									Completed
-								</span>
-							</div>
-						</div>
+						{/* Load the chart renderer on demand */}
+						<Suspense
+							fallback={
+								<Skeleton className="mx-auto size-60 max-w-full shrink-0 rounded-full" />
+							}>
+							<DashboardStatusDonut
+								chartData={chartData}
+								chartConfig={chartConfig}
+								percentage={stats.percentage}
+							/>
+						</Suspense>
 
 						{/* Display the task status legend */}
 						<ul
