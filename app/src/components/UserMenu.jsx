@@ -68,7 +68,7 @@ export default function UserMenu({ user }) {
 					type="button"
 					variant="ghost"
 					className="h-11 gap-2 px-2"
-					aria-label="Open account menu">
+					aria-label={`${displayName}, open account menu`}>
 					{/* Display the profile photo or initials */}
 					<Avatar className="size-8">
 						<AvatarImage

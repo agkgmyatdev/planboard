@@ -50,9 +50,11 @@ test("signs out and removes access to the private workspace", async ({
 		}),
 	).toBeVisible();
 
+	// Locate the menu using the authenticated user's name.
 	await page
 		.getByRole("button", {
-			name: "Open account menu",
+			name: `${workspace.profile.name}, open account menu`,
+			exact: true,
 		})
 		.click();
 
