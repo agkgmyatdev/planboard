@@ -180,8 +180,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 							<span
 								className={cn(
 									"text-sm font-semibold tabular-nums",
-									isComplete &&
-										"text-emerald-600 dark:text-emerald-400",
+									isComplete && "text-task-done",
 								)}>
 								{stats.percentage}%
 							</span>
@@ -202,7 +201,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 						{isComplete && (
 							<p
 								role="status"
-								className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+								className="text-xs font-medium text-task-done">
 								All tasks completed
 							</p>
 						)}
@@ -242,7 +241,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 										Completed
 									</p>
 
-									<p className="mt-1 text-xl font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+									<p className="mt-1 text-xl font-semibold text-task-done tabular-nums">
 										{stats.completedTasks}
 									</p>
 								</div>
