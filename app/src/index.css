@@ -147,3 +147,21 @@
 		@apply font-sans;
 	}
 }
+
+/* Respect the user's operating system motion preference. */
+@layer base {
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			/* Disable non-essential CSS animations. */
+			animation: none !important;
+
+			/* Apply visual state changes immediately. */
+			transition: none !important;
+
+			/* Avoid animated scrolling. */
+			scroll-behavior: auto !important;
+		}
+	}
+}
