@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
+
 import { cn } from "@/lib/utils";
+import { usePageTitle } from "@/lib/use-page-title";
 
 // Display a shared, theme-aware error screen.
 export default function ErrorScreen({
@@ -9,6 +11,9 @@ export default function ErrorScreen({
 	fullScreen = true,
 	children,
 }) {
+	// Set the title only when the error owns the full page.
+	usePageTitle(fullScreen ? title : null);
+
 	// Associate the screen with its accessible heading.
 	const headingId = useId();
 

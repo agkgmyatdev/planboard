@@ -57,6 +57,7 @@ export default function ForgotPasswordPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Forgot Password"
 			title="Reset your password"
 			description="Enter your email to receive a password reset link."
 			footer={

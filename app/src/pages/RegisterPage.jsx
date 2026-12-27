@@ -91,6 +91,7 @@ export default function RegisterPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Register"
 			title="Create your account"
 			description="Get started with your PlanBoard workspace."
 			footer={

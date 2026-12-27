@@ -122,6 +122,7 @@ export default function LoginPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Login"
 			title="Welcome back"
 			description="Log in to your PlanBoard account."
 			footer={
