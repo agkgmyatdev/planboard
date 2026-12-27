@@ -86,25 +86,3 @@ export function ResourceRetryNotice({ message, onRetry, isFetching = false }) {
 		</div>
 	);
 }
-
-// Display a recoverable query error without removing available content.
-export function ResourceRetryNotice({ message, onRetry, isFetching = false }) {
-	return (
-		<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-			<p
-				role="alert"
-				className="flex-1 text-sm text-muted-foreground">
-				{message}
-			</p>
-
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				disabled={isFetching}
-				onClick={onRetry}>
-				Retry
-			</Button>
-		</div>
-	);
-}

@@ -13,36 +13,23 @@ import { syncTaskCache } from "./task-cache";
 import {
 	createTask,
 	deleteTask,
-	fetchTask,
 	fetchTasks,
 	updateTask,
 } from "./tasks-api";
 
+
 // Fetch only the authenticated identity's task list.
 export function useTasks() {
-	const { user, firebaseUid } = useSession();
+    const { user, firebaseUid } = useSession();
 
-	return useQuery({
-		queryKey: taskKeys.list(firebaseUid),
+    return useQuery({
+        queryKey: taskKeys.list(firebaseUid),
 
-		queryFn: ({ queryKey: [, uid], signal }) => fetchTasks(uid, signal),
+        queryFn: ({ queryKey: [, uid], signal }) =>
+            fetchTasks(uid, signal),
 
-		enabled: Boolean(user && firebaseUid),
-	});
-}
-
-// Fetch one task using the owner UID and task ID in the key.
-export function useTask(id) {
-	const { user, firebaseUid } = useSession();
-
-	return useQuery({
-		queryKey: taskKeys.detail(firebaseUid, id),
-
-		queryFn: ({ queryKey: [, uid, , taskId], signal }) =>
-			fetchTask(taskId, uid, signal),
-
-		enabled: Boolean(user && firebaseUid && id),
-	});
+        enabled: Boolean(user && firebaseUid),
+    });
 }
 
 // Invalidate only one identity's task queries.

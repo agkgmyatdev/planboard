@@ -17,16 +17,6 @@ export async function fetchTasks(uid, signal) {
 	return data.tasks;
 }
 
-// Fetch one task for the expected Firebase identity.
-export async function fetchTask(id, uid, signal) {
-	const data = await apiRequest(
-		`${TASKS_ENDPOINT}/${encodeURIComponent(id)}`,
-		scopedRequestOptions(uid, signal),
-	);
-
-	return data.task;
-}
-
 // Create a task within the original session.
 export async function createTask(values, scope) {
 	const data = await apiRequest(TASKS_ENDPOINT, {

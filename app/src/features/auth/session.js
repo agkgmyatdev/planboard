@@ -6,7 +6,7 @@ import { sessionKey } from "./session-cache";
 import { withVerifiedSession } from "./session-scope";
 
 // Fetch the profile for the explicitly selected Firebase user.
-export async function fetchSession(firebaseUser, signal) {
+async function fetchSession(firebaseUser, signal) {
 	// Bind the profile request to the active, verified identity.
 	const data = await withVerifiedSession(
 		firebaseUser,
