@@ -6,7 +6,7 @@ import {
 	formatDueDate,
 	getDaysUntilDue,
 	syncCalendarSnapshot,
-} from "./date-utils.js";
+} from "../date-utils.js";
 
 // Test 1: Preserve UTC deadline dates.
 test("preserves the UTC date of API deadlines", () => {

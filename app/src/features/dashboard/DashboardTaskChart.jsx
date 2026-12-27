@@ -15,27 +15,15 @@ import {
 } from "@/components/ui/card";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { TASK_STATUS_CHART_CONFIG } from "@/lib/task-metadata";
 
-// Define chart colors using shared task status tokens
+// Define chart colors using shared task status tokens.
 const chartConfig = {
-	count: {
-		label: "Tasks",
-	},
+    count: {
+        label: "Tasks",
+    },
 
-	todo: {
-		label: "Todo",
-		color: "var(--task-todo)",
-	},
-
-	"in-progress": {
-		label: "In Progress",
-		color: "var(--task-in-progress)",
-	},
-
-	done: {
-		label: "Done",
-		color: "var(--task-done)",
-	},
+    ...TASK_STATUS_CHART_CONFIG,
 };
 
 // Display the task status distribution
