@@ -2,7 +2,9 @@ import { test as base, expect } from "./test.js";
 
 import { handleProjectRequest } from "./project-api.js";
 import { handleTaskRequest } from "./task-api.js";
+import { handleProfileRequest } from "./profile-api.js";
 
+// Configure isolated test origins.
 const appOrigin = "http://127.0.0.1:4173";
 const apiOrigin = "http://127.0.0.1:4100";
 const firebaseOrigin = "https://identitytoolkit.googleapis.com";
@@ -13,6 +15,7 @@ const email = "tester@example.invalid";
 const password = "test-only-password";
 const token = "e2e-not-a-real-token";
 
+// Define the initial test user profile.
 const profile = {
 	id: "e2e-user",
 	name: "PlanBoard Tester",
@@ -33,26 +36,48 @@ async function respond(route, status, json) {
 
 	await route.fulfill({
 		status,
+
 		headers,
+
 		...(json === undefined ? {} : { json }),
 	});
 }
 
+// Extend the isolated Playwright test fixture.
 export const test = base.extend({
 	workspace: async ({ page }, provide) => {
 		// Create isolated data for each test.
 		const workspace = {
+			// Preserve the initial profile independently for each test.
+			profile: { ...profile },
+
+			// Track profile API requests.
+			profileRequests: [],
+
+			// Track account deletion attempts.
+			accountRequests: [],
+
+			// Track supported Firebase requests without storing credentials.
+			firebaseRequests: [],
+
+			// Initialize disposable project data.
 			projects: [
 				{
 					id: "00000000-0000-4000-8000-000000000001",
+
 					name: "Website redesign",
+
 					description: "A disposable test project.",
+
 					color: "#6366f1",
+
 					createdAt: "2026-01-01T00:00:00.000Z",
+
 					updatedAt: "2026-01-01T00:00:00.000Z",
 				},
 			],
 
+			// Initialize an empty task collection.
 			tasks: [],
 
 			// Track project API requests.
@@ -63,16 +88,27 @@ export const test = base.extend({
 
 			// Sign in using the isolated test identity.
 			async signIn(destination = "/projects") {
+				// Open the requested private route.
 				await page.goto(destination);
 
+				// Require unauthenticated visitors to sign in.
 				await expect(page).toHaveURL("/login");
 
-				await page.getByLabel("Email", { exact: true }).fill(email);
-
+				// Enter the disposable email address.
 				await page
-					.getByLabel("Password", { exact: true })
+					.getByLabel("Email", {
+						exact: true,
+					})
+					.fill(email);
+
+				// Enter the disposable password.
+				await page
+					.getByLabel("Password", {
+						exact: true,
+					})
 					.fill(password);
 
+				// Submit the login form.
 				await page
 					.getByRole("button", {
 						name: "Log in",
@@ -80,6 +116,7 @@ export const test = base.extend({
 					})
 					.click();
 
+				// Verify restoration of the requested private route.
 				await expect(page).toHaveURL(destination);
 			},
 		};
@@ -99,18 +136,27 @@ export const test = base.extend({
 
 				const pathname = new URL(request.url()).pathname;
 
+				// Handle CORS preflight requests.
 				if (request.method() === "OPTIONS") {
 					return respond(route, 204);
 				}
 
+				// Reject unsupported Firebase request methods.
 				if (request.method() !== "POST") {
 					return route.abort("blockedbyclient");
 				}
+
+				// Record only non-sensitive request metadata.
+				workspace.firebaseRequests.push({
+					method: request.method(),
+					pathname,
+				});
 
 				const body = request.postDataJSON();
 
 				// Simulate email and password authentication.
 				if (pathname === "/v1/accounts:signInWithPassword") {
+					// Reject unexpected test credentials.
 					if (body?.email !== email || body?.password !== password) {
 						return respond(route, 400, {
 							error: {
@@ -119,11 +165,16 @@ export const test = base.extend({
 						});
 					}
 
+					// Return disposable authentication credentials.
 					return respond(route, 200, {
 						localId: uid,
+
 						email,
+
 						idToken: token,
+
 						refreshToken: "e2e-not-a-real-refresh-token",
+
 						expiresIn: "3600",
 					});
 				}
@@ -138,8 +189,11 @@ export const test = base.extend({
 					users: [
 						{
 							localId: uid,
+
 							email,
+
 							emailVerified: true,
+
 							displayName: profile.name,
 
 							providerUserInfo: [
@@ -191,10 +245,16 @@ export const test = base.extend({
 					return handleTaskRequest(route, workspace, respond);
 				}
 
-				// Keep the profile endpoint read-only.
-				if (request.method() === "GET" && pathname === "/api/auth/me") {
-					return respond(route, 200, {
-						user: profile,
+				// Handle profile reads and updates in memory.
+				if (pathname === "/api/auth/me") {
+					return handleProfileRequest(route, workspace, respond);
+				}
+
+				// Record account deletion attempts without performing deletion.
+				if (pathname === "/api/auth/account") {
+					workspace.accountRequests.push({
+						method: request.method(),
+						pathname,
 					});
 				}
 
@@ -203,6 +263,7 @@ export const test = base.extend({
 			},
 		);
 
+		// Provide the isolated workspace to the active test.
 		await provide(workspace);
 	},
 });
