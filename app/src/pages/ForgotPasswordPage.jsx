@@ -96,11 +96,12 @@ export default function ForgotPasswordPage() {
 					noValidate
 					aria-busy={isPending}
 					className="flex flex-col gap-5">
-					{/* Account email address */}
+					{/* Required account email address */}
 					<TextField
 						id="email"
 						label="Email"
 						type="email"
+						required
 						placeholder="you@example.com"
 						autoComplete="email"
 						disabled={isPending}

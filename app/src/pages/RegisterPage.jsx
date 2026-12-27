@@ -108,11 +108,12 @@ export default function RegisterPage() {
 				noValidate
 				aria-busy={isPending}
 				className="flex flex-col gap-5">
-				{/* User display name */}
+				{/* Required user display name */}
 				<TextField
 					id="name"
 					label="Name"
 					type="text"
+					required
 					placeholder="Full name"
 					autoComplete="name"
 					disabled={isPending}
@@ -120,11 +121,12 @@ export default function RegisterPage() {
 					{...form.register("name")}
 				/>
 
-				{/* Email address */}
+				{/* Required email address */}
 				<TextField
 					id="email"
 					label="Email"
 					type="email"
+					required
 					placeholder="you@example.com"
 					autoComplete="email"
 					disabled={isPending}
@@ -132,23 +134,27 @@ export default function RegisterPage() {
 					{...form.register("email")}
 				/>
 
-				{/* New account password */}
+				{/* Required new account password */}
 				<div className="space-y-2">
 					<TextField
 						id="password"
 						label="Password"
 						type="password"
+						required
 						placeholder="Create a password"
 						autoComplete="new-password"
+						aria-describedby="register-password-hint"
 						disabled={isPending}
 						error={errors.password?.message}
 						{...form.register("password")}
 					/>
 
-					{/* Provide clear password guidance */}
-					<p className="text-xs leading-relaxed text-muted-foreground">
-						Use at least 12 characters and choose a password you
-						don't use elsewhere.
+					{/* Associate password requirements with the input. */}
+					<p
+						id="register-password-hint"
+						className="text-xs leading-relaxed text-muted-foreground">
+						Use 12–128 characters and choose a password you don't
+						use elsewhere.
 					</p>
 				</div>
 
