@@ -1,8 +1,12 @@
+import { useMemo } from "react";
+import { Link } from "react-router";
+
 import {
 	ArrowRightIcon,
 	CalendarBlankIcon,
 	CheckCircleIcon,
 } from "@phosphor-icons/react";
+
 import {
 	Card,
 	CardHeader,
@@ -14,58 +18,71 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { Link } from "react-router";
 import { cn } from "@/lib/utils";
+
 import { getDashboardDeadlineGroups } from "./dashboard-utils";
 import DashboardDeadlineTaskItem from "./DashboardDeadlineTaskItem";
 
-// Limit the number of tasks displayed in each group
+// Limit the number of tasks displayed in each group.
 const TASK_PREVIEW_LIMIT = 3;
 
-// Define the dashboard deadline groups
+// Define the dashboard deadline groups.
 const DEADLINE_GROUPS = [
-    {
-        key: "overdue",
-        label: "Overdue",
-        color: "text-task-overdue",
-    },
-    {
-        key: "today",
-        label: "Due today",
-        color: "text-task-in-progress",
-    },
-    {
-        key: "upcoming",
-        label: "Upcoming",
-        color: "text-task-todo",
-    },
+	{
+		key: "overdue",
+		label: "Overdue",
+		color: "text-task-overdue",
+	},
+	{
+		key: "today",
+		label: "Due today",
+		color: "text-task-in-progress",
+	},
+	{
+		key: "upcoming",
+		label: "Upcoming",
+		color: "text-task-todo",
+	},
 ];
 
-// Display upcoming and overdue tasks
+// Display upcoming and overdue tasks.
 export default function DashboardTaskDeadlines({
 	tasksQuery,
 	projectsQuery,
 	now = new Date(),
 }) {
-	// Determine whether task data is available
-	const hasTaskData = Array.isArray(tasksQuery.data);
+	// Preserve stable resource data references.
+	const tasks = tasksQuery.data;
 
-	// Track the initial loading state
+	const projects = projectsQuery.data;
+
+	// Determine whether task data is available.
+	const hasTaskData = Array.isArray(tasks);
+
+	// Track the initial loading state.
 	const isLoading = tasksQuery.isPending && !hasTaskData;
 
-	// Calculate dashboard deadline groups
-	const groups = hasTaskData
-		? getDashboardDeadlineGroups(tasksQuery.data, now)
-		: null;
-
-	// Index available projects by ID
-	const projectById = new Map(
-		Array.isArray(projectsQuery.data)
-			? projectsQuery.data.map((project) => [project.id, project])
-			: [],
+	// Recalculate deadline groups only when tasks or the clock change.
+	const groups = useMemo(
+		() =>
+			Array.isArray(tasks)
+				? getDashboardDeadlineGroups(tasks, now)
+				: null,
+		[tasks, now],
 	);
 
-	// Count all matching deadline tasks
+	// Rebuild the project lookup only when project data changes.
+	const projectById = useMemo(
+		() =>
+			new Map(
+				Array.isArray(projects)
+					? projects.map((project) => [project.id, project])
+					: [],
+			),
+		[projects],
+	);
+
+	// Count all matching deadline tasks.
 	const totalDeadlineTasks = groups
 		? groups.overdue.length + groups.today.length + groups.upcoming.length
 		: 0;
@@ -98,7 +115,7 @@ export default function DashboardTaskDeadlines({
 
 			<CardContent className="@container">
 				{isLoading ? (
-					// Display loading placeholders
+					// Display loading placeholders.
 					<div className="space-y-4">
 						{Array.from({ length: 3 }, (_, index) => (
 							<div
@@ -115,12 +132,12 @@ export default function DashboardTaskDeadlines({
 						))}
 					</div>
 				) : !hasTaskData ? (
-					// Display the unavailable state
+					// Display the unavailable state.
 					<p className="py-10 text-center text-sm text-muted-foreground">
 						Task deadlines unavailable.
 					</p>
 				) : totalDeadlineTasks === 0 ? (
-					// Display the empty deadline state
+					// Display the empty deadline state.
 					<div className="flex flex-col items-center gap-2 py-10 text-center">
 						<CheckCircleIcon
 							className="size-9 text-task-done"
@@ -136,18 +153,18 @@ export default function DashboardTaskDeadlines({
 						</p>
 					</div>
 				) : (
-					// Display the responsive deadline groups
+					// Display the responsive deadline groups.
 					<div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
 						{DEADLINE_GROUPS.map((group) => {
-							// Retrieve tasks for the current group
+							// Retrieve tasks for the current group.
 							const items = groups[group.key];
 
-							// Skip empty deadline groups
+							// Skip empty deadline groups.
 							if (items.length === 0) {
 								return null;
 							}
 
-							// Limit the visible task collection
+							// Limit the visible task collection.
 							const visibleItems = items.slice(
 								0,
 								TASK_PREVIEW_LIMIT,
