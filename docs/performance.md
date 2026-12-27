@@ -18,6 +18,31 @@ authorization, session isolation, and data consistency.
 - Thirty-second query stale time.
 - Confirmed task mutation cache synchronization.
 
+## Frontend Bundle Baseline
+
+Measured on December 27, 2026, using Vite 8.4.6.
+
+| Scope              |   Minified |      Gzip |
+| ------------------ | ---------: | --------: |
+| Initial JavaScript |  572.14 kB | 178.06 kB |
+| Login page         |  719.02 kB | 225.19 kB |
+| Dashboard view     |  855.15 kB | 268.08 kB |
+| All JavaScript     | 1399.55 kB | 430.94 kB |
+
+Additional build metrics:
+
+- Build duration: 929 ms.
+- Transformed modules: 5628.
+- Generated JavaScript chunks: 36.
+- Lazy dashboard chart: 365.31 kB (103.83 kB gzip).
+
+The dashboard route measurement includes its static
+dependencies but excludes dynamically loaded chart chunks.
+
+Bundle measurements do not represent actual network
+transfer times, browser rendering performance, or
+Core Web Vitals.
+
 ## Backend Optimizations
 
 - Shared Prisma Client instance.
