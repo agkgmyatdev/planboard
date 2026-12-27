@@ -4,9 +4,11 @@ import { toast } from "sonner";
 
 import { useSession } from "@/features/auth/use-session";
 import { useScopedMutation } from "@/features/auth/use-scoped-mutation";
+
 import { taskKeys } from "@/lib/user-query-keys";
 
 import { insertTaskCache, syncTaskCache, removeTaskCache } from "./task-cache";
+import { getTaskUpdateSuccessMessage } from "./task-notifications";
 import { createTask, deleteTask, fetchTasks, updateTask } from "./tasks-api";
 
 // Fetch only the authenticated identity's task list.
@@ -45,13 +47,12 @@ export function useCreateTask() {
 			// Insert the confirmed task into the owner's cached list.
 			insertTaskCache(queryClient, uid, task);
 
+			// Announce the successful creation.
 			toast.success("Task created successfully");
 
 			// Reconcile the scoped cache with the server.
 			return refresh(uid);
 		},
-
-		onError: () => toast.error("Could not create task"),
 	});
 }
 
@@ -68,18 +69,10 @@ export function useUpdateTask() {
 			// Synchronize only the task caches belonging to this identity.
 			syncTaskCache(queryClient, uid, updatedTask);
 
-			// Keep the existing checkbox completion notifications.
-			const isStatusOnlyUpdate =
-				Object.keys(variables.values).length === 1 &&
-				"status" in variables.values;
-
-			if (isStatusOnlyUpdate && updatedTask.status === "DONE") {
-				toast.success("Task completed successfully");
-			} else if (isStatusOnlyUpdate && updatedTask.status === "TODO") {
-				toast.success("Task reopened successfully");
-			} else {
-				toast.success("Task updated successfully");
-			}
+			// Announce the server-confirmed task update once.
+			toast.success(
+				getTaskUpdateSuccessMessage(updatedTask, variables.values),
+			);
 
 			// Reconcile the scoped cache with the server.
 			return refresh(uid);
@@ -100,12 +93,11 @@ export function useDeleteTask() {
 			// Remove the confirmed deletion from the owner's cache.
 			removeTaskCache(queryClient, uid, id);
 
+			// Announce the successful deletion.
 			toast.success("Task deleted successfully");
 
 			// Reconcile the scoped cache with the server.
 			return refresh(uid);
 		},
-
-		onError: () => toast.error("Could not delete task"),
 	});
 }
