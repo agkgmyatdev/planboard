@@ -174,17 +174,11 @@ test("uses accessible destructive colors for project deletion", async ({
 	});
 
 	// Verify the foreground color in normal and hover states.
-	await expect(action).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(action).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	await action.hover();
 
-	await expect(action).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(action).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	// Cancel without deleting project data.
 	await dialog
@@ -197,9 +191,7 @@ test("uses accessible destructive colors for project deletion", async ({
 	await expect(dialog).toBeHidden();
 
 	expect(
-		workspace.projectRequests.filter(
-			({ method }) => method === "DELETE",
-		),
+		workspace.projectRequests.filter(({ method }) => method === "DELETE"),
 	).toEqual([]);
 });
 
@@ -254,17 +246,11 @@ test("uses accessible destructive colors for task deletion", async ({
 		exact: true,
 	});
 
-	await expect(action).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(action).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	await action.hover();
 
-	await expect(action).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(action).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	// Cancel without deleting task data.
 	await dialog
@@ -277,9 +263,7 @@ test("uses accessible destructive colors for task deletion", async ({
 	await expect(dialog).toBeHidden();
 
 	expect(
-		workspace.taskRequests.filter(
-			({ method }) => method === "DELETE",
-		),
+		workspace.taskRequests.filter(({ method }) => method === "DELETE"),
 	).toEqual([]);
 });
 
@@ -299,17 +283,11 @@ test("uses accessible destructive colors for account deletion", async ({
 		exact: true,
 	});
 
-	await expect(trigger).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(trigger).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	await trigger.hover();
 
-	await expect(trigger).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(trigger).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	await trigger.click();
 
@@ -322,17 +300,11 @@ test("uses accessible destructive colors for account deletion", async ({
 		exact: true,
 	});
 
-	await expect(action).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(action).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	await action.hover();
 
-	await expect(action).toHaveCSS(
-		"color",
-		"rgb(153, 27, 27)",
-	);
+	await expect(action).toHaveCSS("color", "rgb(153, 27, 27)");
 
 	// Close without submitting an account deletion request.
 	await dialog
@@ -346,3 +318,45 @@ test("uses accessible destructive colors for account deletion", async ({
 
 	expect(workspace.accountRequests).toEqual([]);
 });
+
+for (const theme of ["light", "dark"]) {
+	test(`uses visible input boundaries in ${theme} mode`, async ({ page }) => {
+		// Apply a deterministic theme before loading the page.
+		await page.addInitScript((value) => {
+			localStorage.setItem("planboard-theme", value);
+		}, theme);
+
+		await page.goto("/login");
+
+		// Verify the active theme.
+		await expect(page.locator("html")).toHaveClass(
+			new RegExp(`\\b${theme}\\b`),
+		);
+
+		const email = page.getByLabel("Email", {
+			exact: true,
+		});
+
+		const password = page.getByLabel("Password", {
+			exact: true,
+		});
+
+		const expectedBorder =
+			theme === "light" ? "rgb(113, 113, 122)" : "rgb(133, 133, 143)";
+
+		// Verify visible input boundaries when not focused.
+		await email.blur();
+		await password.blur();
+
+		await expect(email).toHaveCSS("border-top-color", expectedBorder);
+
+		await expect(password).toHaveCSS("border-top-color", expectedBorder);
+
+		// Verify that the focused input preserves a visible border.
+		await email.focus();
+
+		await expect(email).toBeFocused();
+
+		await expect(email).toHaveCSS("border-top-color", expectedBorder);
+	});
+}
