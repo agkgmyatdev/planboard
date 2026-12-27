@@ -6,6 +6,8 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 
+import ResourceStatus from "@/components/ResourceStatus";
+
 import { useCreateTask, useUpdateTask } from "./tasks-queries";
 
 import TaskForm from "./TaskForm";
@@ -73,6 +75,9 @@ export default function TaskFormDialog({
 							: "Add a new task to your workspace."}
 					</DialogDescription>
 				</DialogHeader>
+
+				{/* Announce saving outside the busy form. */}
+				<ResourceStatus message={isPending ? "Saving task..." : ""} />
 
 				{/* Mount a fresh form whenever the dialog opens */}
 				{open && (

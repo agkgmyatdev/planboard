@@ -3,6 +3,8 @@ import { FolderSimpleIcon } from "@phosphor-icons/react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 
+import MutationFeedback from "@/components/MutationFeedback";
+
 import { cn } from "@/lib/utils";
 
 import { getProjectColor } from "@/features/projects/project-colors";
@@ -49,14 +51,13 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 	}
 
 	return (
-		<li
-			aria-busy={mutation.isPending}
-			className="flex min-w-0 items-start gap-3 py-3">
+		<li className="flex min-w-0 items-start gap-3 py-3">
 			{/* Display the task completion checkbox */}
 			<Checkbox
 				checked={isDone}
 				onCheckedChange={handleCheckedChange}
 				disabled={mutation.isPending}
+				aria-busy={mutation.isPending}
 				aria-label={`Complete ${task.title}`}
 				className="mt-0.5 size-5 data-checked:border-task-done data-checked:bg-task-done data-checked:text-card dark:data-checked:bg-task-done"
 			/>
@@ -104,23 +105,19 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 					{deadline.label}
 				</p>
 
-				{/* Inform the user while completing the task */}
-				{mutation.isPending && (
-					<p
-						role="status"
-						className="text-xs text-muted-foreground">
-						Completing task...
-					</p>
-				)}
-
-				{/* Display an error when the update fails */}
-				{mutation.isError && (
-					<p
-						role="alert"
-						className="text-xs text-destructive">
-						Could not complete task. Please try again.
-					</p>
-				)}
+				{/* Keep mutation announcements outside the busy checkbox. */}
+				<MutationFeedback
+					isPending={mutation.isPending}
+					pendingMessage="Completing task..."
+					errorMessage={
+						mutation.isError
+							? "Could not complete task. Please try again."
+							: ""
+					}
+					showPending
+					statusClassName="text-xs"
+					errorClassName="text-xs"
+				/>
 			</div>
 		</li>
 	);

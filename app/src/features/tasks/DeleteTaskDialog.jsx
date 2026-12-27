@@ -12,6 +12,8 @@ import {
 
 import { TrashIcon } from "@phosphor-icons/react";
 
+import MutationFeedback from "@/components/MutationFeedback";
+
 import { isApiError } from "@/lib/api/api-error";
 
 import { useDeleteTask } from "./tasks-queries";
@@ -56,7 +58,6 @@ export default function DeleteTaskDialog({ task, onClose, onCloseAutoFocus }) {
 			onOpenChange={handleOpenChange}>
 			<AlertDialogContent
 				className="w-[calc(100%-2rem)] data-[size=default]:sm:max-w-md"
-				aria-busy={isPending}
 				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={(event) => {
 					if (isPending) {
@@ -82,18 +83,22 @@ export default function DeleteTaskDialog({ task, onClose, onCloseAutoFocus }) {
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
-				{/* Keep the dialog open and display deletion errors */}
-				{mutation.isError ? (
-					<div
-						role="alert"
-						className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-						{isApiError(mutation.error)
-							? mutation.error.message
-							: "Could not delete the task. Try again."}
-					</div>
-				) : null}
+				{/* Keep pending and error announcements outside busy controls. */}
+				<MutationFeedback
+					isPending={isPending}
+					pendingMessage="Deleting task..."
+					errorMessage={
+						mutation.isError
+							? isApiError(mutation.error)
+								? mutation.error.message
+								: "Could not delete the task. Try again."
+							: ""
+					}
+					errorClassName="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+				/>
 
-				<AlertDialogFooter>
+				{/* Mark only the mutation controls as busy. */}
+				<AlertDialogFooter aria-busy={isPending}>
 					<AlertDialogCancel
 						disabled={isPending}
 						className="min-h-11">

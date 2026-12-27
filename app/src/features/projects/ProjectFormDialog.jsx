@@ -6,6 +6,8 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 
+import ResourceStatus from "@/components/ResourceStatus";
+
 import { useCreateProject, useUpdateProject } from "./projects-queries";
 
 import ProjectForm from "./ProjectForm";
@@ -19,6 +21,7 @@ export default function ProjectFormDialog({
 }) {
 	// Initialize project mutations.
 	const createMutation = useCreateProject();
+
 	const updateMutation = useUpdateProject();
 
 	// Track active create or update requests.
@@ -72,6 +75,11 @@ export default function ProjectFormDialog({
 							: "Organize related tasks in one place."}
 					</DialogDescription>
 				</DialogHeader>
+
+				{/* Announce saving outside the busy form. */}
+				<ResourceStatus
+					message={isPending ? "Saving project..." : ""}
+				/>
 
 				{/* Mount a fresh form each time the dialog opens */}
 				{open && (

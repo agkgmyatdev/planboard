@@ -9,6 +9,8 @@ import {
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+import MutationFeedback from "@/components/MutationFeedback";
+
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
 import { useDeleteProject } from "./projects-queries";
@@ -56,7 +58,6 @@ export default function DeleteProjectDialog({
 			open={Boolean(project)}
 			onOpenChange={handleOpenChange}>
 			<AlertDialogContent
-				aria-busy={isPending}
 				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={(event) => {
 					if (isPending) {
@@ -72,19 +73,22 @@ export default function DeleteProjectDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
-				{/* Never expose arbitrary dependency errors */}
-				{mutation.isError ? (
-					<p
-						role="alert"
-						className="text-sm text-destructive">
-						{getApiErrorMessage(
-							mutation.error,
-							"Could not delete the project. Try again.",
-						)}
-					</p>
-				) : null}
+				{/* Keep pending and error announcements outside busy controls. */}
+				<MutationFeedback
+					isPending={isPending}
+					pendingMessage="Deleting project..."
+					errorMessage={
+						mutation.isError
+							? getApiErrorMessage(
+									mutation.error,
+									"Could not delete the project. Try again.",
+								)
+							: ""
+					}
+				/>
 
-				<AlertDialogFooter>
+				{/* Mark only the mutation controls as busy. */}
+				<AlertDialogFooter aria-busy={isPending}>
 					<AlertDialogCancel disabled={isPending}>
 						Cancel
 					</AlertDialogCancel>
