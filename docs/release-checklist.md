@@ -1,102 +1,226 @@
-# Changelog
+# PlanBoard Release Checklist
 
-All notable changes to PlanBoard will be documented
-in this file.
+This checklist defines the requirements for preparing,
+validating, deploying, and releasing PlanBoard.
 
-This project follows Semantic Versioning.
+## Release Information
 
-## [Unreleased]
+- Target version: v1.0.0
+- Release type: Initial stable release
+- Backend hosting: Render
+- Frontend hosting: Vercel
+- Database: Neon PostgreSQL
+- Authentication: Firebase Authentication
 
-### Added
+## 1. Development
 
-- Initial PlanBoard project and task management platform.
-- Responsive dashboard with productivity statistics.
-- Project creation, editing, deletion, and organization.
-- Task creation, editing, deletion, and status management.
-- Project-based task grouping and completion tracking.
-- Task priority and deadline indicators.
-- Project and task searching, filtering, and sorting.
-- Firebase email and password authentication.
-- Google authentication.
-- Email verification and password recovery.
-- User profile and account security settings.
-- Account deletion with background processing.
-- Light and dark color themes.
-- API health and database readiness endpoints.
-- GitHub Actions continuous integration workflow.
-- Automated frontend, backend, and browser tests.
+- [x] Implement authentication.
+- [x] Implement user account settings.
+- [x] Implement project management.
+- [x] Implement task management.
+- [x] Implement productivity dashboard.
+- [x] Implement searching, filtering, and sorting.
+- [x] Implement light and dark themes.
+- [x] Implement responsive layouts.
+- [x] Implement loading, error, and empty states.
 
-### Security
+## 2. Security
 
-- Firebase ID token verification and revocation checks.
-- Verified email requirements for protected resources.
-- User-scoped project and task authorization.
-- Database-enforced task and project ownership.
-- Private API response cache protection.
-- Identity-scoped frontend query caches.
-- Session-aware mutation handling.
-- Sanitized API errors and form validation messages.
-- Configurable trusted proxy settings.
-- IP-based and authenticated user rate limiting.
-- Additional protection for account deletion requests.
-- Security headers and restricted CORS configuration.
-- Environment variable validation.
-- Secure Firebase Admin credential configuration.
+- [x] Implement Firebase ID token verification.
+- [x] Require verified email addresses.
+- [x] Implement resource ownership validation.
+- [x] Implement request validation.
+- [x] Implement secure HTTP headers.
+- [x] Implement restricted CORS.
+- [x] Implement API rate limiting.
+- [x] Implement session-scoped frontend caches.
+- [x] Prevent private API response caching.
+- [x] Protect account deletion operations.
+- [x] Sanitize API error responses.
+- [ ] Verify production trusted proxy configuration.
+- [ ] Verify production credentials.
+- [ ] Complete final dependency security audits.
 
-### Performance
+## 3. Performance
 
-- PostgreSQL connection pooling.
-- Optimized authentication and account synchronization.
-- Database indexes for resource queries.
-- Route-based frontend code splitting.
-- Lazy loading of dashboard visualization components.
-- Optimized task grouping and project statistics.
-- Controlled API retries and cache invalidation.
-- Production JavaScript bundle analysis.
+- [x] Configure database connection pooling.
+- [x] Optimize authentication and account synchronization.
+- [x] Add database query indexes.
+- [x] Implement route-based code splitting.
+- [x] Lazy-load dashboard charts.
+- [x] Optimize frontend query caching.
+- [x] Analyze JavaScript bundle sizes.
+- [x] Benchmark local API endpoints.
+- [ ] Measure deployed API response times.
+- [ ] Review production cold-start behavior.
 
-### Accessibility
+## 4. Accessibility
 
-- Semantic page headings and navigation.
-- Keyboard-accessible forms and controls.
-- Accessible dialog descriptions.
-- Dialog focus restoration.
-- Screen-reader-friendly status announcements.
-- Form validation feedback.
-- Responsive desktop and mobile layouts.
+- [x] Validate semantic heading structure.
+- [x] Validate accessible form labels.
+- [x] Validate keyboard navigation.
+- [x] Implement accessible dialogs.
+- [x] Implement accessible status announcements.
+- [x] Audit desktop pages.
+- [x] Audit mobile pages.
+- [ ] Complete final production accessibility checks.
 
-### Reliability
+## 5. Automated Testing
 
-- Graceful backend shutdown.
-- Database readiness monitoring.
-- API failure recovery.
-- Cached data preservation during refresh failures.
-- Protection against overlapping form submissions.
-- Prevention of automatic failed-write replay.
-- Offline and reconnection notifications.
-- Input preservation after failed submissions.
+- [x] Implement backend unit tests.
+- [x] Implement API security regression tests.
+- [x] Implement frontend unit tests.
+- [x] Implement session isolation tests.
+- [x] Implement authentication form tests.
+- [x] Implement project CRUD tests.
+- [x] Implement task CRUD tests.
+- [x] Implement settings tests.
+- [x] Implement API failure recovery tests.
+- [x] Complete Chromium end-to-end test suite.
+- [x] Complete repeated end-to-end stability tests.
+- [ ] Complete final clean-install verification.
+- [ ] Verify successful GitHub Actions checks.
 
-### Testing
+### End-to-End Testing Baseline
 
-- Backend unit and HTTP regression tests.
-- Authentication and authorization tests.
-- Account deletion policy tests.
-- Frontend unit tests.
-- Session isolation and mutation lifecycle tests.
-- Playwright end-to-end tests.
-- API recovery and offline behavior tests.
-- 70 unique Chromium end-to-end test cases.
-- 350 successful test executions during release preparation.
+| Metric                      | Result   |
+| --------------------------- | -------- |
+| Unique test cases           | 70       |
+| Initial successful run      | 70/70    |
+| Repeated stability run      | 210/210  |
+| Final successful run        | 70/70    |
+| Total successful executions | 350/350  |
+| Browser                     | Chromium |
 
-### Documentation
+Automated browser tests do not replace real production
+authentication, database, and deployment smoke tests.
 
-- Project setup and development instructions.
-- Architecture documentation.
-- API reference.
-- Environment configuration guide.
-- Security policy.
-- Contribution guidelines.
-- Accessibility documentation.
-- Performance documentation.
-- Release readiness checklist.
+## 6. Documentation
 
-[Unreleased]: https://github.com/agkgmyatdev/planboard
+- [x] Add project README.
+- [x] Add architecture documentation.
+- [x] Add API documentation.
+- [x] Add environment documentation.
+- [x] Add accessibility documentation.
+- [x] Add performance documentation.
+- [x] Add contribution guidelines.
+- [x] Add security policy.
+- [x] Add changelog.
+- [x] Add MIT license.
+- [x] Add release checklist.
+- [ ] Add deployment documentation.
+- [ ] Add rollback instructions.
+
+## 7. Repository Management
+
+- [x] Create development branch.
+- [x] Create staging branch.
+- [x] Configure continuous integration workflow.
+- [ ] Verify development branch protection.
+- [ ] Verify staging branch protection.
+- [ ] Verify main branch protection.
+- [ ] Verify required status checks.
+- [ ] Merge release preparation into develop.
+- [ ] Promote develop to staging.
+- [ ] Validate the release candidate.
+- [ ] Promote staging to main.
+
+## 8. Database Preparation
+
+- [ ] Verify the intended Neon database.
+- [ ] Verify pooled database connection.
+- [ ] Verify direct database connection.
+- [ ] Review migration history.
+- [ ] Verify production migration status.
+- [ ] Confirm database recovery strategy.
+- [ ] Confirm removal of temporary test accounts.
+- [ ] Verify matching Firebase account cleanup.
+- [ ] Verify database readiness endpoint.
+
+## 9. Firebase Preparation
+
+- [ ] Verify Firebase project configuration.
+- [ ] Verify email and password authentication.
+- [ ] Verify Google authentication.
+- [ ] Verify authorized domains.
+- [ ] Verify email verification.
+- [ ] Verify password reset.
+- [ ] Verify Firebase Admin credentials.
+- [ ] Verify authentication token revocation behavior.
+
+## 10. Backend Deployment
+
+- [ ] Configure Render web service.
+- [ ] Configure production environment variables.
+- [ ] Configure secure Firebase Admin credentials.
+- [ ] Configure build command.
+- [ ] Configure start command.
+- [ ] Configure trusted proxy settings.
+- [ ] Configure health check endpoint.
+- [ ] Review and apply pending database migrations.
+- [ ] Verify successful backend deployment.
+- [ ] Review runtime logs.
+- [ ] Verify health and readiness endpoints.
+- [ ] Verify authenticated and unauthenticated API requests.
+
+## 11. Frontend Deployment
+
+- [ ] Configure Vercel project.
+- [ ] Configure production environment variables.
+- [ ] Verify production API URL.
+- [ ] Verify Firebase client configuration.
+- [ ] Verify build and output settings.
+- [ ] Verify SPA routing.
+- [ ] Verify security headers.
+- [ ] Configure production domain.
+- [ ] Verify HTTPS.
+- [ ] Verify successful frontend deployment.
+
+## 12. Production Smoke Testing
+
+- [ ] Verify registration.
+- [ ] Verify email verification.
+- [ ] Verify email and password sign-in.
+- [ ] Verify Google sign-in.
+- [ ] Verify password recovery.
+- [ ] Verify sign-out.
+- [ ] Verify protected routes.
+- [ ] Verify dashboard.
+- [ ] Verify project CRUD operations.
+- [ ] Verify task CRUD operations.
+- [ ] Verify user profile updates.
+- [ ] Verify account security settings.
+- [ ] Verify account deletion using a disposable account.
+- [ ] Verify cross-account data isolation.
+- [ ] Verify CORS configuration.
+- [ ] Verify rate limiting.
+- [ ] Verify error recovery.
+- [ ] Verify desktop and mobile behavior.
+- [ ] Remove temporary smoke-test data.
+
+## 13. Initial Stable Release
+
+- [ ] Confirm all release-blocking checks pass.
+- [ ] Update changelog for v1.0.0.
+- [ ] Confirm release commit.
+- [ ] Create Git tag v1.0.0.
+- [ ] Create GitHub Release.
+- [ ] Publish release notes.
+
+## 14. Post-Release Maintenance
+
+- [ ] Monitor backend availability.
+- [ ] Monitor frontend availability.
+- [ ] Monitor database usage.
+- [ ] Monitor authentication errors.
+- [ ] Review dependency updates.
+- [ ] Track reported bugs.
+- [ ] Plan future improvements.
+
+## Release Approval
+
+PlanBoard is ready for its initial stable release only
+after all release-blocking requirements have been verified.
+
+Passing automated tests alone does not guarantee
+production readiness.
