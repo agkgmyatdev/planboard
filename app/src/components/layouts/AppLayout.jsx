@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
 import { useSession } from "@/features/auth/use-session";
@@ -22,6 +22,9 @@ export default function AppLayout() {
 	// Keep a reference to the main content landmark.
 	const mainRef = useRef(null);
 
+	// Remember the initial route without moving focus on mount.
+	const previousPathRef = useRef(pathname);
+
 	// Move directly to the content without changing the route or URL.
 	function skipToMain(event) {
 		const main = mainRef.current;
@@ -42,6 +45,49 @@ export default function AppLayout() {
 			: (navItems.find((item) => item.to === pathname)?.label ??
 				"Workspace");
 
+	// Set the browser title and restore it when leaving the workspace.
+	useEffect(() => {
+		const previousTitle = document.title;
+
+		document.title = `${pageTitle} | PlanBoard`;
+
+		return () => {
+			document.title = previousTitle;
+		};
+	}, [pageTitle]);
+
+	// Move focus after a real pathname change.
+	useEffect(() => {
+		// Ignore the initial render and unchanged paths.
+		if (previousPathRef.current === pathname) return;
+
+		previousPathRef.current = pathname;
+
+		const main = mainRef.current;
+
+		if (!main) return;
+
+		const activeElement = document.activeElement;
+
+		// Preserve modal and menu focus restoration,
+		// including closing animations.
+		const popup = document.querySelector(
+			'[role="dialog"], [role="alertdialog"], [role="menu"]',
+		);
+
+		const popupTrigger = activeElement?.closest(
+			'[aria-haspopup="dialog"], [aria-haspopup="menu"]',
+		);
+
+		// Never interrupt popup restoration or existing content focus.
+		if (popup || popupTrigger || main.contains(activeElement)) {
+			return;
+		}
+
+		// Focus the new page without changing the URL or scroll position.
+		main.focus({ preventScroll: true });
+	}, [pathname]);
+
 	return (
 		<div className="min-h-svh md:grid md:grid-cols-[4.5rem_1fr] lg:grid-cols-[16rem_1fr]">
 			{/* Reveal the skip link when it receives keyboard focus. */}
@@ -51,6 +97,14 @@ export default function AppLayout() {
 				className="fixed top-3 left-3 z-50 -translate-y-[200%] rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-md focus:translate-y-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring">
 				Skip to main content
 			</a>
+
+			{/* Announce page changes without adding visible content. */}
+			<p
+				role="status"
+				aria-atomic="true"
+				className="sr-only">
+				{pageTitle}
+			</p>
 
 			{/* Desktop and tablet sidebar */}
 			<aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:flex-col">
