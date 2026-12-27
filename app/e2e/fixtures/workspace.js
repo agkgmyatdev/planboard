@@ -1,10 +1,12 @@
 import { test as base, expect } from "./test.js";
 
+import { handleProjectRequest } from "./project-api.js";
+
 const appOrigin = "http://127.0.0.1:4173";
 const apiOrigin = "http://127.0.0.1:4100";
 const firebaseOrigin = "https://identitytoolkit.googleapis.com";
 
-// These are disposable test values, not real Firebase credentials.
+// Use disposable authentication values.
 const uid = "e2e-firebase-user";
 const email = "tester@example.invalid";
 const password = "test-only-password";
@@ -17,12 +19,12 @@ const profile = {
 	avatarUrl: null,
 };
 
-// Fulfill cross-origin requests without contacting any server.
+// Fulfill requests without contacting external services.
 async function respond(route, status, json) {
 	const headers = {
 		"access-control-allow-origin": appOrigin,
 
-		"access-control-allow-methods": "GET, POST, OPTIONS",
+		"access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
 
 		"access-control-allow-headers":
 			"authorization, content-type, x-client-version, x-firebase-gmpid, x-firebase-client",
@@ -37,11 +39,11 @@ async function respond(route, status, json) {
 
 export const test = base.extend({
 	workspace: async ({ page }, provide) => {
-		// Every test starts with its own isolated data.
+		// Create isolated data for each test.
 		const workspace = {
 			projects: [
 				{
-					id: "project-e2e-1",
+					id: "00000000-0000-4000-8000-000000000001",
 					name: "Website redesign",
 					description: "A disposable test project.",
 					color: "#6366f1",
@@ -52,6 +54,10 @@ export const test = base.extend({
 
 			tasks: [],
 
+			// Track project API requests.
+			projectRequests: [],
+
+			// Sign in using the isolated test identity.
 			async signIn(destination = "/projects") {
 				await page.goto(destination);
 
@@ -74,7 +80,7 @@ export const test = base.extend({
 			},
 		};
 
-		// Mock only the two Firebase requests used by password login.
+		// Mock Firebase authentication requests.
 		await page.route(
 			(url) =>
 				url.origin === firebaseOrigin &&
@@ -99,6 +105,7 @@ export const test = base.extend({
 
 				const body = request.postDataJSON();
 
+				// Simulate email and password authentication.
 				if (pathname === "/v1/accounts:signInWithPassword") {
 					if (body?.email !== email || body?.password !== password) {
 						return respond(route, 400, {
@@ -117,10 +124,12 @@ export const test = base.extend({
 					});
 				}
 
+				// Reject unexpected tokens.
 				if (body?.idToken !== token) {
 					return route.abort("blockedbyclient");
 				}
 
+				// Return the verified test identity.
 				return respond(route, 200, {
 					users: [
 						{
@@ -141,7 +150,7 @@ export const test = base.extend({
 			},
 		);
 
-		// Fulfill requests to the disposable API origin locally.
+		// Mock requests to the disposable API origin.
 		await page.route(
 			(url) => url.origin === apiOrigin,
 
@@ -150,27 +159,32 @@ export const test = base.extend({
 
 				const pathname = new URL(request.url()).pathname;
 
+				// Handle CORS preflight requests.
 				if (request.method() === "OPTIONS") {
 					return respond(route, 204);
 				}
 
+				// Require the expected test token.
 				if (request.headers().authorization !== `Bearer ${token}`) {
 					return respond(route, 401, {
 						message: "Authentication required",
 					});
 				}
 
-				// Only read endpoints are supported at this stage.
+				// Handle project reads and writes in memory.
+				if (
+					pathname === "/api/projects" ||
+					pathname.startsWith("/api/projects/")
+				) {
+					return handleProjectRequest(route, workspace, respond);
+				}
+
+				// Keep other endpoints read-only.
 				if (request.method() === "GET") {
 					switch (pathname) {
 						case "/api/auth/me":
 							return respond(route, 200, {
 								user: profile,
-							});
-
-						case "/api/projects":
-							return respond(route, 200, {
-								projects: workspace.projects,
 							});
 
 						case "/api/tasks":
@@ -180,7 +194,7 @@ export const test = base.extend({
 					}
 				}
 
-				// Never forward unexpected requests to a live backend.
+				// Never forward unexpected requests to a real API.
 				return route.abort("blockedbyclient");
 			},
 		);
