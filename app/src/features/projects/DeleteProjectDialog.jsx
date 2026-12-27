@@ -10,21 +10,37 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { getApiErrorMessage } from "@/lib/api/api-error";
+
 import { useDeleteProject } from "./projects-queries";
 
 // Confirm project deletion.
 export default function DeleteProjectDialog({ project, onClose }) {
+	// Initialize the project deletion mutation.
 	const mutation = useDeleteProject();
+
+	// Track the active deletion request.
+	const isPending = mutation.isPending;
 
 	// Clear mutation state before closing.
 	function close() {
 		mutation.reset();
+
 		onClose();
+	}
+
+	// Prevent dismissal while deletion is in progress.
+	function handleOpenChange(nextOpen) {
+		if (!nextOpen && !isPending) {
+			close();
+		}
 	}
 
 	// Keep the dialog open until the server responds.
 	function confirm(event) {
 		event.preventDefault();
+
+		// Reject missing projects and overlapping requests.
+		if (!project || isPending) return;
 
 		mutation.mutate(project.id, {
 			onSuccess: close,
@@ -34,8 +50,14 @@ export default function DeleteProjectDialog({ project, onClose }) {
 	return (
 		<AlertDialog
 			open={Boolean(project)}
-			onOpenChange={(open) => !open && close()}>
-			<AlertDialogContent>
+			onOpenChange={handleOpenChange}>
+			<AlertDialogContent
+				aria-busy={isPending}
+				onEscapeKeyDown={(event) => {
+					if (isPending) {
+						event.preventDefault();
+					}
+				}}>
 				<AlertDialogHeader>
 					<AlertDialogTitle>Delete {project?.name}?</AlertDialogTitle>
 
@@ -58,15 +80,15 @@ export default function DeleteProjectDialog({ project, onClose }) {
 				) : null}
 
 				<AlertDialogFooter>
-					<AlertDialogCancel disabled={mutation.isPending}>
+					<AlertDialogCancel disabled={isPending}>
 						Cancel
 					</AlertDialogCancel>
 
 					<AlertDialogAction
 						variant="destructive"
-						disabled={mutation.isPending}
+						disabled={isPending || !project}
 						onClick={confirm}>
-						{mutation.isPending ? "Deleting..." : "Delete"}
+						{isPending ? "Deleting..." : "Delete"}
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

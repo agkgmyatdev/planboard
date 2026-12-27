@@ -7,18 +7,19 @@ import {
 } from "@/components/ui/dialog";
 
 import { useCreateTask, useUpdateTask } from "./tasks-queries";
+
 import TaskForm from "./TaskForm";
 
-// Manage the task dialog and its mutations
+// Manage the task dialog and its mutations.
 export default function TaskFormDialog({ open, onOpenChange, task }) {
-	// Initialize task mutations
+	// Initialize task mutations.
 	const createMutation = useCreateTask();
 	const updateMutation = useUpdateTask();
 
-	// Track the active mutation
+	// Track the active mutation.
 	const isPending = createMutation.isPending || updateMutation.isPending;
 
-	// Select the correct mutation for create or edit mode
+	// Select the correct mutation for create or edit mode.
 	async function saveTask(values) {
 		if (task) {
 			return updateMutation.mutateAsync({
@@ -30,11 +31,18 @@ export default function TaskFormDialog({ open, onOpenChange, task }) {
 		return createMutation.mutateAsync(values);
 	}
 
-	// Prevent accidental dismissal while saving
+	// Prevent accidental dismissal while saving.
 	function handleOpenChange(nextOpen) {
 		if (!nextOpen && isPending) return;
 
 		onOpenChange(nextOpen);
+	}
+
+	// Prevent keyboard and outside dismissal while saving.
+	function preventPendingDismissal(event) {
+		if (isPending) {
+			event.preventDefault();
+		}
 	}
 
 	return (
@@ -43,7 +51,9 @@ export default function TaskFormDialog({ open, onOpenChange, task }) {
 			onOpenChange={handleOpenChange}>
 			<DialogContent
 				className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg"
-				showCloseButton={!isPending}>
+				showCloseButton={!isPending}
+				onEscapeKeyDown={preventPendingDismissal}
+				onInteractOutside={preventPendingDismissal}>
 				{/* Dialog heading */}
 				<DialogHeader className="pr-8">
 					<DialogTitle className="text-xl font-semibold tracking-tight">

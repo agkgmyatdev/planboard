@@ -10,15 +10,16 @@ import { useCreateProject, useUpdateProject } from "./projects-queries";
 
 import ProjectForm from "./ProjectForm";
 
-// Manage the project dialog and its mutations
+// Manage the project dialog and its mutations.
 export default function ProjectFormDialog({ open, onOpenChange, project }) {
-	// Initialize project mutations
+	// Initialize project mutations.
 	const createMutation = useCreateProject();
 	const updateMutation = useUpdateProject();
 
+	// Track active create or update requests.
 	const isPending = createMutation.isPending || updateMutation.isPending;
 
-	// Select the correct mutation and return its promise
+	// Select the correct mutation and return its promise.
 	async function saveProject(values) {
 		if (project) {
 			return updateMutation.mutateAsync({
@@ -30,11 +31,18 @@ export default function ProjectFormDialog({ open, onOpenChange, project }) {
 		return createMutation.mutateAsync(values);
 	}
 
-	// Prevent accidental dismissal while saving
+	// Prevent accidental dismissal while saving.
 	function handleOpenChange(nextOpen) {
 		if (!nextOpen && isPending) return;
 
 		onOpenChange(nextOpen);
+	}
+
+	// Prevent keyboard and outside dismissal while saving.
+	function preventPendingDismissal(event) {
+		if (isPending) {
+			event.preventDefault();
+		}
 	}
 
 	return (
@@ -43,7 +51,9 @@ export default function ProjectFormDialog({ open, onOpenChange, project }) {
 			onOpenChange={handleOpenChange}>
 			<DialogContent
 				className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-md"
-				showCloseButton={!isPending}>
+				showCloseButton={!isPending}
+				onEscapeKeyDown={preventPendingDismissal}
+				onInteractOutside={preventPendingDismissal}>
 				{/* Dialog heading */}
 				<DialogHeader className="pr-8">
 					<DialogTitle className="text-xl font-semibold tracking-tight">
