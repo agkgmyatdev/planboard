@@ -7,7 +7,7 @@ import {
 	getProjectStatus,
 	filterProjects,
 	sortProjects,
-} from "./project-utils.js";
+} from "../project-utils.js";
 
 // Define sample projects.
 const projects = [

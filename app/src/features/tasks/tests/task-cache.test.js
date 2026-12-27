@@ -4,9 +4,9 @@ import { test } from "node:test";
 
 import { QueryClient } from "@tanstack/react-query";
 
-import { taskKeys } from "../../lib/user-query-keys.js";
+import { taskKeys } from "../../../lib/user-query-keys.js";
 
-import { insertTaskCache, removeTaskCache } from "./task-cache.js";
+import { insertTaskCache, removeTaskCache } from "../task-cache.js";
 
 // Verify that confirmed creation updates only an existing owner list.
 test("inserts a confirmed task into its owner's cached list", (t) => {

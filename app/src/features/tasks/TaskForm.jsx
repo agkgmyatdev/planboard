@@ -96,6 +96,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 
 		try {
 			await onSave(payload);
+
 			onDone();
 		} catch (error) {
 			// Restrict API errors to supported task fields.
@@ -116,10 +117,12 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 			noValidate
 			aria-busy={isSaving}
 			className="flex min-w-0 flex-col gap-5">
-			{/* Task title */}
+			{/* Required task title */}
 			<TextField
 				id="task-title"
 				label="Task title"
+				type="text"
+				required
 				placeholder="What needs to be done?"
 				autoComplete="off"
 				error={errors.title?.message}
@@ -134,7 +137,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				render={({ field, fieldState }) => (
 					<SelectField
 						id="task-project"
-						label="Project"
+						label="Project (optional)"
 						options={projectOptions}
 						placeholder="Choose a project"
 						name={field.name}
@@ -242,7 +245,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 							placeholder="Add task details..."
 							className="min-h-24 resize-y rounded-lg bg-card"
 							disabled={isSaving}
-							aria-invalid={Boolean(errors.description)}
+							aria-invalid={errors.description ? true : undefined}
 							aria-describedby={
 								errors.description
 									? "task-description-error"
@@ -251,17 +254,23 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 							{...form.register("description")}
 						/>
 
-						{errors.description && (
-							<p
-								id="task-description-error"
-								className="text-sm text-destructive">
-								{errors.description.message}
-							</p>
-						)}
+						{/* Keep the live region mounted while advanced fields are open. */}
+						<p
+							id="task-description-error"
+							aria-live="polite"
+							aria-atomic="true"
+							className={
+								errors.description
+									? "text-sm text-destructive"
+									: "sr-only"
+							}>
+							{errors.description?.message ?? ""}
+						</p>
 					</div>
 
 					{/* Responsive status and priority fields */}
 					<div className="grid gap-4 sm:grid-cols-2">
+						{/* Required task status */}
 						<Controller
 							name="status"
 							control={form.control}
@@ -269,6 +278,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 								<SelectField
 									id="task-status"
 									label="Status"
+									required
 									options={STATUS_OPTIONS}
 									name={field.name}
 									value={field.value}
@@ -281,6 +291,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 							)}
 						/>
 
+						{/* Required task priority */}
 						<Controller
 							name="priority"
 							control={form.control}
@@ -288,6 +299,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 								<SelectField
 									id="task-priority"
 									label="Priority"
+									required
 									options={PRIORITY_OPTIONS}
 									name={field.name}
 									value={field.value}

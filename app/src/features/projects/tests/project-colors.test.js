@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_PROJECT_COLOR, getProjectColor } from "./project-colors.js";
+import { DEFAULT_PROJECT_COLOR, getProjectColor } from "../project-colors.js";
 
-import { PROJECT_COLORS } from "./project-config.js";
+import { PROJECT_COLORS } from "../project-config.js";
 
 // Preserve valid project colors.
 test("preserves valid project colors and the default palette", () => {

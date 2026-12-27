@@ -53,6 +53,7 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 
 		try {
 			await onSave(body);
+
 			onDone();
 		} catch (error) {
 			// Restrict API errors to project form fields.
@@ -76,10 +77,12 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 			noValidate
 			aria-busy={isSaving}
 			className="flex min-w-0 flex-col gap-5">
-			{/* Project name */}
+			{/* Required project name */}
 			<TextField
 				id="project-name"
 				label="Project name"
+				type="text"
+				required
 				placeholder="Enter project name"
 				autoComplete="off"
 				error={errors.name?.message}
@@ -110,18 +113,27 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 					{...form.register("description")}
 				/>
 
-				{errors.description && (
-					<p
-						id="project-description-error"
-						className="text-sm text-destructive">
-						{errors.description.message}
-					</p>
-				)}
+				{/* Keep validation messages in a mounted live region. */}
+				<p
+					id="project-description-error"
+					aria-live="polite"
+					aria-atomic="true"
+					className={
+						errors.description
+							? "text-sm text-destructive"
+							: "sr-only"
+					}>
+					{errors.description?.message ?? ""}
+				</p>
 			</div>
 
 			{/* Accessible project color picker */}
 			<fieldset
 				className="min-w-0 space-y-3"
+				aria-invalid={errors.color ? true : undefined}
+				aria-describedby={
+					errors.color ? "project-color-error" : undefined
+				}
 				disabled={isSaving}>
 				<legend className="text-sm font-medium">Project color</legend>
 
@@ -160,11 +172,16 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 					))}
 				</div>
 
-				{errors.color && (
-					<p className="text-sm text-destructive">
-						{errors.color.message}
-					</p>
-				)}
+				{/* Associate color validation with the group. */}
+				<p
+					id="project-color-error"
+					aria-live="polite"
+					aria-atomic="true"
+					className={
+						errors.color ? "text-sm text-destructive" : "sr-only"
+					}>
+					{errors.color?.message ?? ""}
+				</p>
 			</fieldset>
 
 			{/* Display sanitized server errors */}
