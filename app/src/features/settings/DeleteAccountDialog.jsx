@@ -192,18 +192,33 @@ export default function DeleteAccountDialog({ user }) {
 
 		// Map validation errors to supported form fields.
 		if (!result.success) {
+			let firstInvalidField;
+
 			for (const issue of result.error.issues) {
 				const field = issue.path[0];
 
-				form.setError(
+				const name =
 					field === "confirmation" || field === "currentPassword"
 						? field
-						: "root",
-					{
-						type: "validation",
-						message: issue.message,
-					},
-				);
+						: "root";
+
+				form.setError(name, {
+					type: "validation",
+					message: issue.message,
+				});
+
+				// Focus only a field that is currently rendered.
+				if (
+					name === "confirmation" ||
+					(name === "currentPassword" && method === "password")
+				) {
+					firstInvalidField ??= name;
+				}
+			}
+
+			// Move keyboard focus to the first invalid field.
+			if (firstInvalidField) {
+				form.setFocus(firstInvalidField);
 			}
 
 			return;
@@ -307,6 +322,7 @@ export default function DeleteAccountDialog({ user }) {
 					(field, options) => {
 						form.setError(
 							field === "currentPassword" ? field : "root",
+
 							options,
 						);
 					},
@@ -376,6 +392,8 @@ export default function DeleteAccountDialog({ user }) {
 						<TextField
 							id="delete-account-confirmation"
 							label="Type DELETE to confirm"
+							type="text"
+							required
 							placeholder="DELETE"
 							autoComplete="off"
 							readOnly={busy}
@@ -407,8 +425,9 @@ export default function DeleteAccountDialog({ user }) {
 										className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm">
 										<input
 											type="radio"
+											required
 											value={option.value}
-											className="accent-primary"
+											className="accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 											{...form.register("method", {
 												onChange: () => {
 													// Clear passwords when switching providers.
@@ -431,12 +450,13 @@ export default function DeleteAccountDialog({ user }) {
 							</fieldset>
 						)}
 
-						{/* Verify password-enabled accounts */}
+						{/* Require a password only for password verification */}
 						{method === "password" && (
 							<TextField
 								id="delete-account-password"
 								label="Current password"
 								type="password"
+								required
 								autoComplete="current-password"
 								placeholder="Enter your current password"
 								readOnly={busy}
@@ -447,7 +467,9 @@ export default function DeleteAccountDialog({ user }) {
 
 						{/* Explain Google account verification */}
 						{method === "google.com" && (
-							<p className="text-sm text-muted-foreground">
+							<p
+								id="delete-account-google-hint"
+								className="text-sm text-muted-foreground">
 								You will be asked to verify your existing Google
 								account.
 							</p>
@@ -483,6 +505,11 @@ export default function DeleteAccountDialog({ user }) {
 							{/* Submit the confirmed deletion request */}
 							<Button
 								type="submit"
+								aria-describedby={
+									method === "google.com"
+										? "delete-account-google-hint"
+										: undefined
+								}
 								variant="destructive"
 								disabled={
 									busy ||
