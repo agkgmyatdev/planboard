@@ -71,6 +71,9 @@ export default function ProfileForm({ user }) {
 				<TextField
 					id="profile-name"
 					label="Full name"
+					type="text"
+					required
+					aria-describedby="profile-name-hint"
 					autoComplete="name"
 					placeholder="Enter your full name"
 					readOnly={isPending}
@@ -78,7 +81,10 @@ export default function ProfileForm({ user }) {
 					{...form.register("name")}
 				/>
 
-				<p className="text-xs text-muted-foreground">
+				{/* Associate profile guidance with the input. */}
+				<p
+					id="profile-name-hint"
+					className="text-xs text-muted-foreground">
 					This name will appear on your PlanBoard profile.
 				</p>
 			</div>

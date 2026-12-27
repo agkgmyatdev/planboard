@@ -36,12 +36,14 @@ export default function SetPasswordForm() {
 			noValidate
 			aria-busy={isSubmitting}
 			className="flex flex-col gap-5">
-			{/* New account password */}
+			{/* Required new account password */}
 			<div className="space-y-2">
 				<TextField
 					id="setup-new-password"
 					label="New password"
+					aria-describedby="setup-password-hint"
 					type="password"
+					required
 					autoComplete="new-password"
 					placeholder="Enter your new password"
 					readOnly={isSubmitting}
@@ -49,18 +51,21 @@ export default function SetPasswordForm() {
 					{...form.register("newPassword")}
 				/>
 
-				{/* Provide guidance for creating an account password */}
-				<p className="text-xs leading-relaxed text-muted-foreground">
-					Use at least 12 characters and choose a password you don't
-					use elsewhere.
+				{/* Associate password requirements with the input. */}
+				<p
+					id="setup-password-hint"
+					className="text-xs leading-relaxed text-muted-foreground">
+					Use 12–128 characters and choose a password you don't use
+					elsewhere.
 				</p>
 			</div>
 
-			{/* Confirm the new account password */}
+			{/* Require confirmation of the new account password */}
 			<TextField
 				id="setup-confirm-password"
 				label="Confirm new password"
 				type="password"
+				required
 				autoComplete="new-password"
 				placeholder="Confirm your new password"
 				readOnly={isSubmitting}
@@ -69,7 +74,9 @@ export default function SetPasswordForm() {
 			/>
 
 			{/* Explain the Google verification requirement */}
-			<p className="text-xs leading-relaxed text-muted-foreground">
+			<p
+				id="setup-google-verification-hint"
+				className="text-xs leading-relaxed text-muted-foreground">
 				You will be asked to verify your Google account before setting a
 				password.
 			</p>
@@ -97,6 +104,7 @@ export default function SetPasswordForm() {
 				{/* Submit password setup */}
 				<Button
 					type="submit"
+					aria-describedby="setup-google-verification-hint"
 					disabled={isSubmitting}>
 					{isSubmitting && (
 						<SpinnerIcon

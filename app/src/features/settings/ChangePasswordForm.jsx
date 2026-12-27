@@ -37,11 +37,12 @@ export default function ChangePasswordForm() {
 			noValidate
 			aria-busy={isSubmitting}
 			className="flex flex-col gap-5">
-			{/* Current account password */}
+			{/* Required current account password */}
 			<TextField
 				id="current-password"
 				label="Current password"
 				type="password"
+				required
 				autoComplete="current-password"
 				placeholder="Enter your current password"
 				readOnly={isSubmitting}
@@ -49,12 +50,14 @@ export default function ChangePasswordForm() {
 				{...form.register("currentPassword")}
 			/>
 
-			{/* New account password */}
+			{/* Required new account password */}
 			<div className="space-y-2">
 				<TextField
 					id="new-password"
 					label="New password"
+					aria-describedby="change-password-hint"
 					type="password"
+					required
 					autoComplete="new-password"
 					placeholder="Enter your new password"
 					readOnly={isSubmitting}
@@ -62,18 +65,21 @@ export default function ChangePasswordForm() {
 					{...form.register("newPassword")}
 				/>
 
-				{/* Explain the new password requirements */}
-				<p className="text-xs leading-relaxed text-muted-foreground">
-					Use at least 12 characters and choose a password you don't
-					use elsewhere.
+				{/* Associate password requirements with the input. */}
+				<p
+					id="change-password-hint"
+					className="text-xs leading-relaxed text-muted-foreground">
+					Use 12–128 characters and choose a password you don't use
+					elsewhere.
 				</p>
 			</div>
 
-			{/* Confirm the new password */}
+			{/* Require confirmation of the new password */}
 			<TextField
 				id="confirm-new-password"
 				label="Confirm new password"
 				type="password"
+				required
 				autoComplete="new-password"
 				placeholder="Confirm your new password"
 				readOnly={isSubmitting}
