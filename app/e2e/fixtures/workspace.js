@@ -1,6 +1,7 @@
 import { test as base, expect } from "./test.js";
 
 import { handleProjectRequest } from "./project-api.js";
+import { handleTaskRequest } from "./task-api.js";
 
 const appOrigin = "http://127.0.0.1:4173";
 const apiOrigin = "http://127.0.0.1:4100";
@@ -56,6 +57,9 @@ export const test = base.extend({
 
 			// Track project API requests.
 			projectRequests: [],
+
+			// Track task API requests.
+			taskRequests: [],
 
 			// Sign in using the isolated test identity.
 			async signIn(destination = "/projects") {
@@ -179,19 +183,19 @@ export const test = base.extend({
 					return handleProjectRequest(route, workspace, respond);
 				}
 
-				// Keep other endpoints read-only.
-				if (request.method() === "GET") {
-					switch (pathname) {
-						case "/api/auth/me":
-							return respond(route, 200, {
-								user: profile,
-							});
+				// Handle task reads and writes in memory.
+				if (
+					pathname === "/api/tasks" ||
+					pathname.startsWith("/api/tasks/")
+				) {
+					return handleTaskRequest(route, workspace, respond);
+				}
 
-						case "/api/tasks":
-							return respond(route, 200, {
-								tasks: workspace.tasks,
-							});
-					}
+				// Keep the profile endpoint read-only.
+				if (request.method() === "GET" && pathname === "/api/auth/me") {
+					return respond(route, 200, {
+						user: profile,
+					});
 				}
 
 				// Never forward unexpected requests to a real API.
