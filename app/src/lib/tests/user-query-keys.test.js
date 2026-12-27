@@ -3,19 +3,19 @@ import { test } from "node:test";
 
 import { QueryClient } from "@tanstack/react-query";
 
-import { projectKeys, taskKeys } from "./user-query-keys.js";
+import { projectKeys, taskKeys } from "../user-query-keys.js";
 
-import { syncTaskCache } from "../features/tasks/task-cache.js";
+import { syncTaskCache } from "../../features/tasks/task-cache.js"; 
 
 import {
 	isActiveScope,
 	requireScopedUser,
-} from "../features/auth/session-scope.js";
+} from "../../features/auth/session-scope.js";
 
 import {
 	clearPreviousSessionQueries,
 	sessionKey,
-} from "../features/auth/session-cache.js";
+} from "../../features/auth/session-cache.js";
 
 // Test 1: Separate every resource cache by identity.
 test("separates resource lists and task details by UID", () => {

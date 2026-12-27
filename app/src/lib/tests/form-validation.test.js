@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { projectFormSchema } from "../features/projects/project-config.js";
+import { projectFormSchema } from "../../features/projects/project-config.js";
 
 import {
 	taskFormSchema,
 	TASK_FORM_DEFAULT,
-} from "../features/tasks/task-config.js";
+} from "../../features/tasks/task-config.js";
 
 // Define valid project form values.
 const project = {

@@ -4,9 +4,9 @@ import { test } from "node:test";
 import {
 	getProjectTaskStats,
 	getProjectStatsById,
-} from "./project-statistics.js";
+} from "../project-statistics.js";
 
-import { getDashboardProjectProgress } from "../features/dashboard/dashboard-utils.js";
+import { getDashboardProjectProgress } from "../../features/dashboard/dashboard-utils.js";
 
 const projects = Object.freeze([
 	Object.freeze({

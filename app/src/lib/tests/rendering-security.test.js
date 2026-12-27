@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { getSafeAvatarUrl } from "./safe-avatar-url.js";
-import { buildChartCss } from "./chart-css.js";
+import { getSafeAvatarUrl } from "../safe-avatar-url.js";
+import { buildChartCss } from "../chart-css.js";
 
 // Verify supported Google avatar URLs.
 test("accepts expected HTTPS avatar URLs", () => {

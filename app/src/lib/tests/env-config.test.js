@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "node:test";
 
-import { parseFrontendEnv } from "./env-config.js";
+import { parseFrontendEnv } from "../env-config.js";
 
 // Use synthetic public settings for every test.
 const fixture = {
