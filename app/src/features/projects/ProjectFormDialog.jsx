@@ -11,7 +11,12 @@ import { useCreateProject, useUpdateProject } from "./projects-queries";
 import ProjectForm from "./ProjectForm";
 
 // Manage the project dialog and its mutations.
-export default function ProjectFormDialog({ open, onOpenChange, project }) {
+export default function ProjectFormDialog({
+	open,
+	onOpenChange,
+	project,
+	onCloseAutoFocus,
+}) {
 	// Initialize project mutations.
 	const createMutation = useCreateProject();
 	const updateMutation = useUpdateProject();
@@ -52,6 +57,7 @@ export default function ProjectFormDialog({ open, onOpenChange, project }) {
 			<DialogContent
 				className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-md"
 				showCloseButton={!isPending}
+				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={preventPendingDismissal}
 				onInteractOutside={preventPendingDismissal}>
 				{/* Dialog heading */}

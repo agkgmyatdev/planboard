@@ -14,7 +14,11 @@ import { getApiErrorMessage } from "@/lib/api/api-error";
 import { useDeleteProject } from "./projects-queries";
 
 // Confirm project deletion.
-export default function DeleteProjectDialog({ project, onClose }) {
+export default function DeleteProjectDialog({
+	project,
+	onClose,
+	onCloseAutoFocus,
+}) {
 	// Initialize the project deletion mutation.
 	const mutation = useDeleteProject();
 
@@ -53,6 +57,7 @@ export default function DeleteProjectDialog({ project, onClose }) {
 			onOpenChange={handleOpenChange}>
 			<AlertDialogContent
 				aria-busy={isPending}
+				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={(event) => {
 					if (isPending) {
 						event.preventDefault();

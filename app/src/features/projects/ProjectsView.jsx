@@ -6,6 +6,8 @@ import {
 	PlusIcon,
 } from "@phosphor-icons/react";
 
+import { useDialogFocus } from "@/lib/use-dialog-focus";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
@@ -59,6 +61,9 @@ export default function ProjectsView() {
 	// Track the project selected for deletion.
 	const [deleting, setDeleting] = useState(null);
 
+	// Remember the opener and a stable page-level fallback.
+	const { fallbackRef, rememberOpener, restoreFocus } = useDialogFocus();
+
 	// Determine whether task statistics are available.
 	const statsAvailable = Array.isArray(tasks);
 
@@ -98,17 +103,28 @@ export default function ProjectsView() {
 	}, [projects, effectiveFilters, statsByProject]);
 
 	// Open the project form in create mode.
-	function openCreate() {
+	function openCreate(event) {
+		rememberOpener(event.currentTarget);
+
 		setEditing(null);
 
 		setFormOpen(true);
 	}
 
 	// Open the project form in edit mode.
-	function openEdit(project) {
+	function openEdit(project, opener) {
+		rememberOpener(opener);
+
 		setEditing(project);
 
 		setFormOpen(true);
+	}
+
+	// Capture the original action button before opening deletion.
+	function openDelete(project, opener) {
+		rememberOpener(opener);
+
+		setDeleting(project);
 	}
 
 	// Restore the default project filters.
@@ -218,7 +234,7 @@ export default function ProjectsView() {
 						project={project}
 						stats={statsByProject.get(project.id) ?? null}
 						onEdit={openEdit}
-						onDelete={setDeleting}
+						onDelete={openDelete}
 					/>
 				))}
 			</div>
@@ -239,7 +255,9 @@ export default function ProjectsView() {
 					</p>
 				</div>
 
+				{/* Stable fallback for dialog focus restoration */}
 				<Button
+					ref={fallbackRef}
 					onClick={openCreate}
 					className="min-h-11 w-full sm:w-auto">
 					<PlusIcon aria-hidden="true" />
@@ -305,12 +323,14 @@ export default function ProjectsView() {
 				open={formOpen}
 				project={editing}
 				onOpenChange={setFormOpen}
+				onCloseAutoFocus={restoreFocus}
 			/>
 
 			{/* Confirm project deletion */}
 			<DeleteProjectDialog
 				project={deleting}
 				onClose={() => setDeleting(null)}
+				onCloseAutoFocus={restoreFocus}
 			/>
 		</section>
 	);
