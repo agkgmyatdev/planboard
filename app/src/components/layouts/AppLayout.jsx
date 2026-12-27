@@ -39,6 +39,13 @@ export default function AppLayout() {
 		main.scrollIntoView({ block: "start" });
 	}
 
+	// Move focus to the main content after mobile navigation.
+	function focusMainContent() {
+		mainRef.current?.focus({
+			preventScroll: true,
+		});
+	}
+
 	// Match the current route to its navigation label.
 	const pageTitle =
 		pathname === "/settings"
@@ -122,7 +129,7 @@ export default function AppLayout() {
 				{/* Sticky application header */}
 				<header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm md:px-6 lg:px-8">
 					{/* Mobile navigation trigger */}
-					<MobileNav />
+					<MobileNav onNavigateComplete={focusMainContent} />
 
 					{/* Navigate to the dashboard from the mobile header. */}
 					<Link
