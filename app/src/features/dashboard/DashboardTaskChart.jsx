@@ -53,7 +53,7 @@ export default function DashboardTaskChart({ stats, isLoading = false }) {
 			className="min-w-0 border shadow-none ring-0">
 			{/* Display the chart heading */}
 			<CardHeader>
-				<CardTitle>Task status</CardTitle>
+				<CardTitle as="h2">Task status</CardTitle>
 
 				<CardDescription>
 					Breakdown of tasks by their current status.

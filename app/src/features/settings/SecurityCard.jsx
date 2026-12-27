@@ -23,7 +23,7 @@ export default function SecurityCard() {
 		<Card>
 			{/* Security section heading */}
 			<CardHeader>
-				<CardTitle>Security</CardTitle>
+				<CardTitle as="h2">Security</CardTitle>
 
 				<CardDescription>
 					Manage your authentication and account security.

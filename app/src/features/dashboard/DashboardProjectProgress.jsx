@@ -63,7 +63,7 @@ export default function DashboardProjectProgress({
 			{/* Display the section heading and navigation */}
 			<CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
 				<div className="space-y-1">
-					<CardTitle>Project progress</CardTitle>
+					<CardTitle as="h2">Project progress</CardTitle>
 
 					<CardDescription>
 						Track completion across your projects.

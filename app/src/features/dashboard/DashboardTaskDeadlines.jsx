@@ -94,7 +94,7 @@ export default function DashboardTaskDeadlines({
 			{/* Display the section heading and navigation */}
 			<CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
 				<div className="space-y-1">
-					<CardTitle>Task deadlines</CardTitle>
+					<CardTitle as="h2">Task deadlines</CardTitle>
 
 					<CardDescription>
 						Stay on top of your upcoming work.

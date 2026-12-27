@@ -26,7 +26,7 @@ export default function ProfileCard({ user }) {
 		<Card>
 			{/* Profile section heading */}
 			<CardHeader>
-				<CardTitle>Profile</CardTitle>
+				<CardTitle as="h2">Profile</CardTitle>
 
 				<CardDescription>
 					Manage your personal account information.
