@@ -5,25 +5,25 @@ import {
 	ClockIcon,
 } from "@phosphor-icons/react";
 
-import { Button } from "@/components/ui/button";
+import { ResourceRetryNotice } from "@/components/ResourceStates";
 
 import DashboardStatCard from "./DashboardStatCard";
 
-// Display the main dashboard statistics
+// Display the main dashboard statistics.
 export default function DashboardOverview({
 	projectsQuery,
 	tasksQuery,
 	stats,
 }) {
-	// Determine whether project and task data are available
+	// Determine whether project and task data are available.
 	const hasProjectData = Array.isArray(projectsQuery.data);
 
 	const hasTaskData = Array.isArray(tasksQuery.data);
 
-	// Calculate the total number of projects
+	// Calculate the total number of projects.
 	const projectCount = hasProjectData ? projectsQuery.data.length : null;
 
-	// Track independent loading states
+	// Track independent loading states.
 	const isProjectsLoading = projectsQuery.isPending && !hasProjectData;
 
 	const isTasksLoading = tasksQuery.isPending && !hasTaskData;
@@ -34,46 +34,28 @@ export default function DashboardOverview({
 			className="space-y-4">
 			{/* Display project query errors */}
 			{projectsQuery.isError && (
-				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-					<p
-						role="alert"
-						className="flex-1 text-sm text-muted-foreground">
-						{hasProjectData
+				<ResourceRetryNotice
+					message={
+						hasProjectData
 							? "Showing cached project statistics. Refresh failed."
-							: "Project statistics could not be loaded."}
-					</p>
-
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						disabled={projectsQuery.isFetching}
-						onClick={() => projectsQuery.refetch()}>
-						Retry
-					</Button>
-				</div>
+							: "Project statistics could not be loaded."
+					}
+					isFetching={projectsQuery.isFetching}
+					onRetry={() => projectsQuery.refetch()}
+				/>
 			)}
 
 			{/* Display task query errors */}
 			{tasksQuery.isError && (
-				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-					<p
-						role="alert"
-						className="flex-1 text-sm text-muted-foreground">
-						{hasTaskData
+				<ResourceRetryNotice
+					message={
+						hasTaskData
 							? "Showing cached task statistics. Refresh failed."
-							: "Task statistics could not be loaded."}
-					</p>
-
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						disabled={tasksQuery.isFetching}
-						onClick={() => tasksQuery.refetch()}>
-						Retry
-					</Button>
-				</div>
+							: "Task statistics could not be loaded."
+					}
+					isFetching={tasksQuery.isFetching}
+					onRetry={() => tasksQuery.refetch()}
+				/>
 			)}
 
 			{/* Responsive dashboard statistics grid */}

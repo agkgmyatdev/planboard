@@ -9,6 +9,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
+import {
+	ResourceEmptyState,
+	ResourceErrorState,
+	ResourceRetryNotice,
+} from "@/components/ResourceStates";
+
 import { useProjects } from "../projects/projects-queries";
 import { useTasks } from "./tasks-queries";
 
@@ -29,10 +35,12 @@ const EMPTY_ITEMS = Object.freeze([]);
 export default function TasksView() {
 	// Load tasks and projects through TanStack Query.
 	const tasksQuery = useTasks();
+
 	const projectsQuery = useProjects();
 
 	// Preserve stable query data references.
 	const tasks = tasksQuery.data ?? EMPTY_ITEMS;
+
 	const projects = projectsQuery.data ?? EMPTY_ITEMS;
 
 	// Manage the active task filters.
@@ -42,6 +50,7 @@ export default function TasksView() {
 
 	// Manage create and edit dialog state.
 	const [formOpen, setFormOpen] = useState(false);
+
 	const [editing, setEditing] = useState(null);
 
 	// Track the task selected for deletion.
@@ -65,12 +74,14 @@ export default function TasksView() {
 	// Open the task form in create mode.
 	function openCreate() {
 		setEditing(null);
+
 		setFormOpen(true);
 	}
 
 	// Preserve the edit callback between renders.
 	const openEdit = useCallback((task) => {
 		setEditing(task);
+
 		setFormOpen(true);
 	}, []);
 
@@ -111,6 +122,7 @@ export default function TasksView() {
 
 									<div className="flex-1 space-y-2">
 										<Skeleton className="h-4 w-32" />
+
 										<Skeleton className="h-3 w-20" />
 									</div>
 								</div>
@@ -127,6 +139,7 @@ export default function TasksView() {
 
 									<div className="flex-1 space-y-2">
 										<Skeleton className="h-4 w-2/3" />
+
 										<Skeleton className="h-3 w-1/3" />
 									</div>
 
@@ -142,74 +155,46 @@ export default function TasksView() {
 		// Display an error when no task data is available.
 		if (tasksQuery.isError && !tasksQuery.data) {
 			return (
-				<div
-					role="alert"
-					className="flex flex-col items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-6">
-					<h2 className="font-semibold">Could not load tasks</h2>
-
-					<p className="text-sm text-muted-foreground">
-						Something went wrong. Please try again.
-					</p>
-
-					<Button
-						variant="outline"
-						disabled={tasksQuery.isFetching}
-						onClick={() => tasksQuery.refetch()}>
-						Try again
-					</Button>
-				</div>
+				<ResourceErrorState
+					title="Could not load tasks"
+					isFetching={tasksQuery.isFetching}
+					onRetry={() => tasksQuery.refetch()}
+				/>
 			);
 		}
 
 		// Display an empty workspace.
 		if (tasks.length === 0) {
 			return (
-				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-					<div className="rounded-xl bg-muted p-3">
-						<ListChecksIcon
-							className="size-8 text-muted-foreground"
-							aria-hidden="true"
-						/>
-					</div>
-
-					<h2 className="font-semibold">No tasks yet</h2>
-
-					<p className="max-w-xs text-sm text-muted-foreground">
-						Create your first task to start organizing your work.
-					</p>
-
+				<ResourceEmptyState
+					icon={ListChecksIcon}
+					title="No tasks yet"
+					description="Create your first task to start organizing your work.">
 					<Button
 						onClick={openCreate}
 						className="min-h-11">
 						<PlusIcon aria-hidden="true" />
 						New task
 					</Button>
-				</div>
+				</ResourceEmptyState>
 			);
 		}
 
 		// Display an empty filtered result.
 		if (filteredTasks.length === 0) {
 			return (
-				<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-					<MagnifyingGlassIcon
-						className="size-9 text-muted-foreground"
-						aria-hidden="true"
-					/>
-
-					<h2 className="font-semibold">No matching tasks</h2>
-
-					<p className="max-w-xs text-sm text-muted-foreground">
-						Try a different search or change your filters.
-					</p>
-
+				<ResourceEmptyState
+					icon={MagnifyingGlassIcon}
+					title="No matching tasks"
+					description="Try a different search or change your filters."
+					filtered>
 					<Button
 						variant="outline"
 						onClick={resetFilters}
 						className="min-h-11">
 						Reset filters
 					</Button>
-				</div>
+				</ResourceEmptyState>
 			);
 		}
 
@@ -268,40 +253,20 @@ export default function TasksView() {
 
 			{/* Allow project information to be retried */}
 			{projectsQuery.isError && (
-				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-					<p
-						role="alert"
-						className="flex-1 text-sm text-muted-foreground">
-						Project information could not be loaded.
-					</p>
-
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={projectsQuery.isFetching}
-						onClick={() => projectsQuery.refetch()}>
-						Retry
-					</Button>
-				</div>
+				<ResourceRetryNotice
+					message="Project information could not be loaded."
+					isFetching={projectsQuery.isFetching}
+					onRetry={() => projectsQuery.refetch()}
+				/>
 			)}
 
 			{/* Preserve cached tasks when background refresh fails */}
 			{tasksQuery.isError && tasksQuery.data && (
-				<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-					<p
-						role="alert"
-						className="flex-1 text-sm text-muted-foreground">
-						Showing cached tasks. Refresh failed.
-					</p>
-
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={tasksQuery.isFetching}
-						onClick={() => tasksQuery.refetch()}>
-						Retry
-					</Button>
-				</div>
+				<ResourceRetryNotice
+					message="Showing cached tasks. Refresh failed."
+					isFetching={tasksQuery.isFetching}
+					onRetry={() => tasksQuery.refetch()}
+				/>
 			)}
 
 			{/* Display the current number of matching tasks */}
