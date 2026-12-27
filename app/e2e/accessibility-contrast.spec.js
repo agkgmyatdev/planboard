@@ -55,3 +55,83 @@ for (const theme of ["light", "dark"]) {
 		});
 	}
 }
+
+for (const theme of ["light", "dark"]) {
+	test(`uses accessible amber colors in ${theme} mode`, async ({
+		page,
+		workspace,
+	}) => {
+		// Use a deterministic theme.
+		await page.addInitScript((value) => {
+			localStorage.setItem("planboard-theme", value);
+		}, theme);
+
+		// Use a predictable calendar date.
+		await page.clock.setFixedTime(new Date(2026, 0, 15, 12));
+
+		// Seed an in-progress task with medium priority.
+		workspace.tasks = [
+			{
+				id: "00000000-0000-4000-8000-000000000002",
+				projectId: workspace.projects[0].id,
+				title: "Accessibility contrast test",
+				description: "",
+				status: "IN_PROGRESS",
+				priority: "MEDIUM",
+				dueDate: "2026-01-15T00:00:00.000Z",
+				createdAt: "2026-01-01T00:00:00.000Z",
+				updatedAt: "2026-01-01T00:00:00.000Z",
+			},
+		];
+
+		await workspace.signIn("/tasks");
+
+		// Confirm the active theme.
+		await expect(page.locator("html")).toHaveClass(
+			new RegExp(`\\b${theme}\\b`),
+		);
+
+		// Resolve the expected semantic amber color.
+		const expectedColor =
+			theme === "light" ? "rgb(133, 77, 14)" : "rgb(251, 191, 36)";
+
+		// Scope assertions to the disposable task.
+		const task = page.getByRole("listitem").filter({
+			hasText: "Accessibility contrast test",
+		});
+
+		await expect(task).toBeVisible();
+
+		// Verify status, priority and deadline colors.
+		for (const label of ["In Progress", "Medium", "Due today"]) {
+			const badge = task.getByText(label, {
+				exact: true,
+			});
+
+			await expect(badge).toBeVisible();
+
+			await expect(badge).toHaveCSS("color", expectedColor);
+		}
+
+		// Open the create-task form.
+		await page
+			.getByRole("button", {
+				name: "New task",
+				exact: true,
+			})
+			.click();
+
+		const dialog = page.getByRole("dialog", {
+			name: "New task",
+		});
+
+		await expect(dialog).toBeVisible();
+
+		// Verify the default medium-priority badge.
+		await expect(
+			dialog.getByText("Medium", {
+				exact: true,
+			}),
+		).toHaveCSS("color", expectedColor);
+	});
+}
