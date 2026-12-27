@@ -6,6 +6,9 @@ import {
 } from "@phosphor-icons/react";
 
 import { ResourceRetryNotice } from "@/components/ResourceStates";
+import ResourceStatus from "@/components/ResourceStatus";
+
+import { getDashboardStatus } from "./dashboard-status";
 
 import DashboardStatCard from "./DashboardStatCard";
 
@@ -28,10 +31,16 @@ export default function DashboardOverview({
 
 	const isTasksLoading = tasksQuery.isPending && !hasTaskData;
 
+	// Announce resource transitions once without repeating every card.
+	const statusMessage = getDashboardStatus(projectsQuery, tasksQuery);
+
 	return (
 		<section
 			aria-label="Workspace overview"
 			className="space-y-4">
+			{/* Keep the dashboard live region outside busy statistic cards. */}
+			<ResourceStatus message={statusMessage} />
+
 			{/* Display project query errors */}
 			{projectsQuery.isError && (
 				<ResourceRetryNotice
