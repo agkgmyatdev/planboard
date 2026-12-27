@@ -49,11 +49,26 @@ function AlertDialogContent({ className, size = "default", ...props }) {
 	return (
 		<AlertDialogPortal>
 			<AlertDialogOverlay />
+
 			<AlertDialogPrimitive.Content
 				data-slot="alert-dialog-content"
 				data-size={size}
 				className={cn(
-					"group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+					// Keep the dialog centered inside the viewport.
+					"group/alert-dialog-content fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
+
+					// Constrain the dialog and allow internal scrolling.
+					"grid auto-rows-max w-[calc(100%_-_24px)] max-h-[calc(100dvh_-_24px)] min-w-0 overflow-y-auto overscroll-contain",
+
+					// Keep enlarged text and long resource names readable.
+					"gap-6 wrap-anywhere rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none sm:p-6",
+
+					// Preserve responsive dialog sizes.
+					"data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg",
+
+					// Preserve existing transition behavior.
+					"duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+
 					className,
 				)}
 				{...props}
