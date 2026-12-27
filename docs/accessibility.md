@@ -5,7 +5,7 @@
 PlanBoard aims to provide an accessible and inclusive
 experience across desktop and mobile web browsers.
 
-Accessibility improvements should preserve usability,
+Accessibility improvements must preserve usability,
 security, application behavior, and visual consistency.
 
 ## Accessibility Target
@@ -27,6 +27,7 @@ or verified full conformance.
 - Route focus management.
 - Page change announcements.
 - Accessible error page landmarks.
+- Semantic heading hierarchy.
 
 ### Forms
 
@@ -76,8 +77,8 @@ Run the frontend checks from the repository root:
     npm --prefix app test
     npm --prefix app run build
 
-The production build requires valid frontend
-environment configuration.
+A valid frontend environment configuration is required
+for the production build.
 
 ### Verification Baseline
 
@@ -86,13 +87,92 @@ Date: December 27, 2026
 | Check                     | Result  |
 | ------------------------- | ------- |
 | Frontend tests            | 138/138 |
+| Failed tests              | 0       |
 | ESLint                    | Passed  |
 | Frontend production build | Passed  |
 
 The baseline was verified using a temporary copy
 of the frontend and placeholder build configuration.
 
-These checks do not establish WCAG conformance.
+## Lighthouse Accessibility Audit
+
+### Audit Environment
+
+- Date: December 27, 2026.
+- Browser: Google Chrome.
+- Application: Local development frontend.
+- Audit mode: Navigation.
+- Category: Accessibility.
+- Devices: Desktop and simulated mobile.
+
+The following results were reported during
+local browser verification.
+
+### Final Page Results
+
+| Page            | Desktop | Mobile |
+| --------------- | ------: | -----: |
+| Login           |     100 |    100 |
+| Register        |     100 |    100 |
+| Forgot Password |     100 |    100 |
+| Dashboard       |     100 |    100 |
+| Projects        |     100 |    100 |
+| Tasks           |     100 |    100 |
+| Settings        |     100 |    100 |
+| Average         |     100 |    100 |
+
+### Audit Summary
+
+- Total page audits: 14.
+- Perfect accessibility scores: 14.
+- Average desktop score: 100.
+- Average mobile score: 100.
+
+These results apply to the tested page states
+and browser configuration.
+
+A Lighthouse score of 100 does not establish
+full WCAG 2.2 Level AA conformance.
+
+### Resolved Accessibility Issues
+
+The dashboard and settings pages initially received
+accessibility scores of 98 because their heading
+hierarchies skipped heading levels.
+
+The shared CardTitle component was updated to support
+semantic HTML heading elements.
+
+Section titles now use level-two headings, while
+subsection titles preserve their level-three headings.
+
+Both pages received scores of 100 after the fix.
+
+Related commit:
+
+    96013f1 fix(a11y): correct dashboard and settings heading hierarchy
+
+## Dialog Accessibility Audit
+
+The following dialog states require
+confirmed Snapshot audit results:
+
+| Dialog         | Desktop | Mobile  |
+| -------------- | ------- | ------- |
+| Create Project | Pending | Pending |
+| Edit Project   | Pending | Pending |
+| Delete Project | Pending | Pending |
+| Create Task    | Pending | Pending |
+| Edit Task      | Pending | Pending |
+| Delete Task    | Pending | Pending |
+| Delete Account | Pending | Pending |
+
+Preliminary Snapshot results were reported,
+but their interpretation as accessibility scores
+or passed-audit counts has not been confirmed.
+
+Dialog verification must not be marked as passed
+until the actual audit reports are reviewed.
 
 ## Manual Accessibility Audit
 
@@ -152,6 +232,12 @@ Use a disposable test account and non-production data.
 
 ### Screen Reader
 
+Recommended Linux screen reader:
+
+- Orca on Ubuntu.
+
+Verification checklist:
+
 - [ ] Page titles are meaningful.
 - [ ] Navigation landmarks are announced.
 - [ ] Form labels are announced correctly.
@@ -175,22 +261,38 @@ Use a disposable test account and non-production data.
 
 ### Browser Audit
 
-- [ ] Login page accessibility audit.
-- [ ] Registration page accessibility audit.
-- [ ] Forgot password page accessibility audit.
-- [ ] Dashboard accessibility audit.
-- [ ] Projects page accessibility audit.
-- [ ] Tasks page accessibility audit.
-- [ ] Settings page accessibility audit.
+- [x] Login page accessibility audit.
+- [x] Registration page accessibility audit.
+- [x] Forgot password page accessibility audit.
+- [x] Dashboard accessibility audit.
+- [x] Projects page accessibility audit.
+- [x] Tasks page accessibility audit.
+- [x] Settings page accessibility audit.
 - [ ] Open dialog accessibility audit.
+
+## Verification Status
+
+| Verification                 | Status  |
+| ---------------------------- | ------- |
+| Accessibility implementation | Done    |
+| Frontend automated tests     | Passed  |
+| ESLint                       | Passed  |
+| Production build             | Passed  |
+| Desktop Lighthouse audit     | Passed  |
+| Mobile Lighthouse audit      | Passed  |
+| Dialog accessibility audit   | Pending |
+| Manual keyboard verification | Pending |
+| Screen reader verification   | Pending |
+| Full visual verification     | Pending |
 
 ## Known Limitations
 
 - Automated accessibility scanning is not yet
-  part of the test suite.
-- Manual browser verification remains pending.
+  integrated into the test suite.
+- Dialog Snapshot audit results require confirmation.
+- Manual keyboard verification remains pending.
 - Screen reader verification remains pending.
-- Full color contrast verification remains pending.
+- Full visual accessibility verification remains pending.
 - WCAG 2.2 Level AA conformance has not been established.
 
 ## Release Requirements
@@ -198,12 +300,17 @@ Use a disposable test account and non-production data.
 Before a production release:
 
 1. Run all frontend checks.
-2. Complete the manual accessibility checklist.
+2. Complete the outstanding accessibility checks.
 3. Resolve identified accessibility defects.
 4. Repeat affected accessibility checks.
 5. Document unresolved limitations.
+
+Accessibility improvements should continue throughout
+development, testing, and future maintenance.
 
 ## References
 
 - https://www.w3.org/TR/WCAG22/
 - https://www.w3.org/WAI/test-evaluate/
+- https://developer.chrome.com/docs/lighthouse/
+- https://help.gnome.org/orca/
