@@ -1,0 +1,126 @@
+name: Continuous Integration
+
+# Run checks on development and release branches.
+on:
+    push:
+        branches:
+            - develop
+            - staging
+            - main
+
+    pull_request:
+        branches:
+            - develop
+            - staging
+            - main
+
+    workflow_dispatch:
+
+# Grant only the permissions needed for CI.
+permissions:
+    contents: read
+
+# Cancel outdated runs for the same branch or pull request.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    # Validate the Express and TypeScript backend.
+    api:
+        name: API Quality Checks
+
+        runs-on: ubuntu-latest
+
+        timeout-minutes: 15
+
+        defaults:
+            run:
+                working-directory: api
+
+        # Use disposable test configuration.
+        env:
+            NODE_ENV: test
+            APP_ENV: test
+            CLIENT_URL: http://localhost:5173
+            DATABASE_URL: postgresql://test:test@127.0.0.1:1/test
+            FIREBASE_PROJECT_ID: demo-planboard-ci
+            TRUST_PROXY_HOPS: "0"
+            ACCOUNT_DELETION_ENABLED: "false"
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "26.15.0"
+                  cache: npm
+                  cache-dependency-path: api/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Generate Prisma client
+              run: npm run prisma:generate
+
+            - name: Validate TypeScript
+              run: npm run typecheck
+
+            - name: Run API tests
+              run: npm test
+
+            - name: Build API
+              run: npm run build
+
+    # Validate the React and Vite frontend.
+    app:
+        name: App Quality Checks
+
+        runs-on: ubuntu-latest
+
+        timeout-minutes: 20
+
+        defaults:
+            run:
+                working-directory: app
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "26.15.0"
+                  cache: npm
+                  cache-dependency-path: app/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Run ESLint
+              run: npm run lint
+
+            - name: Run unit tests
+              run: npm test
+
+            - name: Build frontend
+              env:
+                  VITE_API_URL: https://api.example.com
+                  VITE_FIREBASE_API_KEY: demo-planboard-api-key
+                  VITE_FIREBASE_AUTH_DOMAIN: demo-planboard.invalid
+                  VITE_FIREBASE_PROJECT_ID: demo-planboard-ci
+                  VITE_FIREBASE_APP_ID: demo-planboard-app
+              run: npm run build
+
+            - name: Install Chromium
+              run: npx playwright install --with-deps chromium
+
+            - name: Run E2E tests
+              run: npm run test:e2e
