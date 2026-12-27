@@ -3,7 +3,7 @@
 All notable changes to PlanBoard will be documented
 in this file.
 
-This project follows Semantic Versioning.
+This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
@@ -25,6 +25,7 @@ This project follows Semantic Versioning.
 - API health and database readiness endpoints.
 - GitHub Actions continuous integration workflow.
 - Automated frontend, backend, and browser tests.
+- MIT open-source license.
 
 ### Security
 
@@ -98,5 +99,6 @@ This project follows Semantic Versioning.
 - Accessibility documentation.
 - Performance documentation.
 - Release readiness checklist.
+- MIT license information.
 
 [Unreleased]: https://github.com/agkgmyatdev/planboard
