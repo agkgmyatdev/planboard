@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
 import { useSession } from "@/features/auth/use-session";
@@ -7,6 +8,7 @@ import UserMenu from "../UserMenu";
 
 import SidebarNav from "./SidebarNav";
 import MobileNav from "./MobileNav";
+
 import { navItems } from "./nav-items";
 
 // Shared authenticated application layout.
@@ -17,6 +19,22 @@ export default function AppLayout() {
 	// Read the current route.
 	const { pathname } = useLocation();
 
+	// Keep a reference to the main content landmark.
+	const mainRef = useRef(null);
+
+	// Move directly to the content without changing the route or URL.
+	function skipToMain(event) {
+		const main = mainRef.current;
+
+		if (!main) return;
+
+		event.preventDefault();
+
+		main.focus({ preventScroll: true });
+
+		main.scrollIntoView({ block: "start" });
+	}
+
 	// Match the current route to its navigation label.
 	const pageTitle =
 		pathname === "/settings"
@@ -26,6 +44,14 @@ export default function AppLayout() {
 
 	return (
 		<div className="min-h-svh md:grid md:grid-cols-[4.5rem_1fr] lg:grid-cols-[16rem_1fr]">
+			{/* Reveal the skip link when it receives keyboard focus. */}
+			<a
+				href="#main-content"
+				onClick={skipToMain}
+				className="fixed top-3 left-3 z-50 -translate-y-[200%] rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-md focus:translate-y-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring">
+				Skip to main content
+			</a>
+
 			{/* Desktop and tablet sidebar */}
 			<aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:flex-col">
 				{/* Navigate to the dashboard through the brand link */}
@@ -77,7 +103,9 @@ export default function AppLayout() {
 				{/* Responsive page content */}
 				<main
 					id="main-content"
-					className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
+					ref={mainRef}
+					tabIndex={-1}
+					className="min-w-0 flex-1 scroll-mt-16 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:p-6 lg:p-8">
 					<div className="mx-auto w-full max-w-7xl">
 						<Outlet />
 					</div>
