@@ -1,4 +1,7 @@
+import { useId } from "react";
+
 import { Label } from "./ui/label";
+
 import {
 	Select,
 	SelectContent,
@@ -7,6 +10,7 @@ import {
 	SelectValue,
 } from "./ui/select";
 
+// Reusable accessible selection field.
 export default function SelectField({
 	id,
 	name,
@@ -19,25 +23,44 @@ export default function SelectField({
 	placeholder = "Select an option",
 	error,
 	disabled = false,
+	required = false,
+	"aria-describedby": describedBy,
+	"aria-invalid": invalid,
 }) {
+	// Preserve an explicit ID or generate a stable field ID.
+	const generatedId = useId();
+
+	const fieldId = id ?? generatedId;
+
+	const errorId = `${fieldId}-error`;
+
+	// Combine existing help text and validation errors.
+	const descriptionIds =
+		[describedBy, error ? errorId : undefined].filter(Boolean).join(" ") ||
+		undefined;
+
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
-			<Label htmlFor={id}>{label}</Label>
+			{/* Associate the label with the select trigger. */}
+			<Label htmlFor={fieldId}>{label}</Label>
+
 			<Select
 				name={name}
 				value={value ?? ""}
 				onValueChange={onValueChange}
-				disabled={disabled}>
+				disabled={disabled}
+				required={required}>
 				<SelectTrigger
-					id={id}
+					id={fieldId}
 					ref={ref}
 					onBlur={onBlur}
-					aria-invalid={error ? true : undefined}
-					aria-describedby={error ? `${id}-error` : undefined}
+					aria-invalid={error ? true : invalid}
+					aria-describedby={descriptionIds}
 					className="w-full min-w-0 rounded-lg bg-card px-3 data-[size=default]:h-11">
 					<SelectValue placeholder={placeholder} />
 				</SelectTrigger>
-				{/* Render available dropdown options */}
+
+				{/* Render available dropdown options. */}
 				<SelectContent
 					position="popper"
 					align="start"
@@ -52,14 +75,15 @@ export default function SelectField({
 					))}
 				</SelectContent>
 			</Select>
-			{/* Display the field validation error */}
-			{error ? (
-				<p
-					id={`${id}-error`}
-					className="text-sm text-destructive">
-					{error}
-				</p>
-			) : null}
+
+			{/* Keep the live region mounted for dynamic errors. */}
+			<p
+				id={errorId}
+				aria-live="polite"
+				aria-atomic="true"
+				className={error ? "text-sm text-destructive" : "sr-only"}>
+				{error ?? ""}
+			</p>
 		</div>
 	);
 }
