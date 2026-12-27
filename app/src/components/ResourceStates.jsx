@@ -13,6 +13,7 @@ export function ResourceEmptyState({
 }) {
 	return (
 		<div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
+			{/* Display the appropriate decorative icon. */}
 			{filtered ? (
 				<Icon
 					className="size-9 text-muted-foreground"
@@ -27,6 +28,7 @@ export function ResourceEmptyState({
 				</div>
 			)}
 
+			{/* Describe the empty resource state. */}
 			<h2 className="font-semibold">{title}</h2>
 
 			<p
@@ -37,6 +39,7 @@ export function ResourceEmptyState({
 				{description}
 			</p>
 
+			{/* Render optional resource actions. */}
 			{children}
 		</div>
 	);
@@ -45,21 +48,32 @@ export function ResourceEmptyState({
 // Display a blocking error when resource data is unavailable.
 export function ResourceErrorState({ title, onRetry, isFetching = false }) {
 	return (
-		<div
-			role="alert"
-			className="flex flex-col items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-6">
-			<h2 className="font-semibold">{title}</h2>
+		<div className="flex flex-col items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-6">
+			{/* Announce the error without including interactive controls. */}
+			<div
+				role="alert"
+				className="space-y-3">
+				<h2 className="font-semibold">{title}</h2>
 
-			<p className="text-sm text-muted-foreground">
-				Something went wrong. Please try again.
+				<p className="text-sm text-muted-foreground">
+					Something went wrong. Please try again.
+				</p>
+			</div>
+
+			{/* Announce an active retry independently of the error. */}
+			<p
+				role="status"
+				className="sr-only">
+				{isFetching ? "Retrying request..." : ""}
 			</p>
 
+			{/* Prevent duplicate retries while fetching. */}
 			<Button
 				type="button"
 				variant="outline"
 				disabled={isFetching}
 				onClick={onRetry}>
-				Try again
+				{isFetching ? "Retrying..." : "Try again"}
 			</Button>
 		</div>
 	);
@@ -69,19 +83,28 @@ export function ResourceErrorState({ title, onRetry, isFetching = false }) {
 export function ResourceRetryNotice({ message, onRetry, isFetching = false }) {
 	return (
 		<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+			{/* Announce the recoverable error. */}
 			<p
 				role="alert"
 				className="flex-1 text-sm text-muted-foreground">
 				{message}
 			</p>
 
+			{/* Keep the retry announcement separate from the error. */}
+			<p
+				role="status"
+				className="sr-only">
+				{isFetching ? "Retrying request..." : ""}
+			</p>
+
+			{/* Prevent duplicate background refresh requests. */}
 			<Button
 				type="button"
 				variant="outline"
 				size="sm"
 				disabled={isFetching}
 				onClick={onRetry}>
-				Retry
+				{isFetching ? "Retrying..." : "Retry"}
 			</Button>
 		</div>
 	);
