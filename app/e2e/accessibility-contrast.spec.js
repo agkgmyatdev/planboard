@@ -135,3 +135,214 @@ for (const theme of ["light", "dark"]) {
 		).toHaveCSS("color", expectedColor);
 	});
 }
+
+// Verify destructive action colors on the project deletion dialog.
+test("uses accessible destructive colors for project deletion", async ({
+	page,
+	workspace,
+}) => {
+	// Use the light theme where the contrast failure occurred.
+	await page.addInitScript(() => {
+		localStorage.setItem("planboard-theme", "light");
+	});
+
+	await workspace.signIn("/projects");
+
+	const projectName = workspace.projects[0].name;
+
+	await page
+		.getByRole("button", {
+			name: `Actions for ${projectName}`,
+			exact: true,
+		})
+		.click();
+
+	await page
+		.getByRole("menuitem", {
+			name: "Delete project",
+			exact: true,
+		})
+		.click();
+
+	const dialog = page.getByRole("alertdialog", {
+		name: `Delete ${projectName}?`,
+	});
+
+	const action = dialog.getByRole("button", {
+		name: "Delete",
+		exact: true,
+	});
+
+	// Verify the foreground color in normal and hover states.
+	await expect(action).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	await action.hover();
+
+	await expect(action).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	// Cancel without deleting project data.
+	await dialog
+		.getByRole("button", {
+			name: "Cancel",
+			exact: true,
+		})
+		.click();
+
+	await expect(dialog).toBeHidden();
+
+	expect(
+		workspace.projectRequests.filter(
+			({ method }) => method === "DELETE",
+		),
+	).toEqual([]);
+});
+
+// Verify destructive action colors on the task deletion dialog.
+test("uses accessible destructive colors for task deletion", async ({
+	page,
+	workspace,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("planboard-theme", "light");
+	});
+
+	// Seed a disposable task.
+	const taskTitle = "Contrast test task";
+
+	workspace.tasks = [
+		{
+			id: "00000000-0000-4000-8000-000000000002",
+			projectId: workspace.projects[0].id,
+			title: taskTitle,
+			description: "",
+			status: "TODO",
+			priority: "MEDIUM",
+			dueDate: null,
+			createdAt: "2026-01-01T00:00:00.000Z",
+			updatedAt: "2026-01-01T00:00:00.000Z",
+		},
+	];
+
+	await workspace.signIn("/tasks");
+
+	await page
+		.getByRole("button", {
+			name: `Actions for ${taskTitle}`,
+			exact: true,
+		})
+		.click();
+
+	await page
+		.getByRole("menuitem", {
+			name: "Delete task",
+			exact: true,
+		})
+		.click();
+
+	const dialog = page.getByRole("alertdialog", {
+		name: "Delete task?",
+	});
+
+	const action = dialog.getByRole("button", {
+		name: "Delete task",
+		exact: true,
+	});
+
+	await expect(action).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	await action.hover();
+
+	await expect(action).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	// Cancel without deleting task data.
+	await dialog
+		.getByRole("button", {
+			name: "Cancel",
+			exact: true,
+		})
+		.click();
+
+	await expect(dialog).toBeHidden();
+
+	expect(
+		workspace.taskRequests.filter(
+			({ method }) => method === "DELETE",
+		),
+	).toEqual([]);
+});
+
+// Verify the account deletion trigger and confirmation action.
+test("uses accessible destructive colors for account deletion", async ({
+	page,
+	workspace,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("planboard-theme", "light");
+	});
+
+	await workspace.signIn("/settings");
+
+	const trigger = page.getByRole("button", {
+		name: "Delete account",
+		exact: true,
+	});
+
+	await expect(trigger).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	await trigger.hover();
+
+	await expect(trigger).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	await trigger.click();
+
+	const dialog = page.getByRole("alertdialog", {
+		name: "Delete your account?",
+	});
+
+	const action = dialog.getByRole("button", {
+		name: "Verify and delete",
+		exact: true,
+	});
+
+	await expect(action).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	await action.hover();
+
+	await expect(action).toHaveCSS(
+		"color",
+		"rgb(153, 27, 27)",
+	);
+
+	// Close without submitting an account deletion request.
+	await dialog
+		.getByRole("button", {
+			name: "Cancel",
+			exact: true,
+		})
+		.click();
+
+	await expect(dialog).toBeHidden();
+
+	expect(workspace.accountRequests).toEqual([]);
+});
