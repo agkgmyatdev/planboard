@@ -11,6 +11,13 @@ import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
+import ResourceStatus from "@/components/ResourceStatus";
+
+import {
+	getResourceListStatus,
+	getResourceDependencyStatus,
+} from "@/lib/resource-status";
+
 import {
 	ResourceEmptyState,
 	ResourceErrorState,
@@ -102,6 +109,19 @@ export default function ProjectsView() {
 		return sortProjects(filtered, effectiveFilters.sortBy, statsByProject);
 	}, [projects, effectiveFilters, statsByProject]);
 
+	// Derive resource announcements from the current query states.
+	const listStatus = getResourceListStatus(
+		projectsQuery,
+		"projects",
+		visibleProjects.length,
+	);
+
+	const dependencyStatus = getResourceDependencyStatus(
+		tasksQuery,
+		"project statistics",
+		projects.length > 0,
+	);
+
 	// Open the project form in create mode.
 	function openCreate(event) {
 		rememberOpener(event.currentTarget);
@@ -136,14 +156,12 @@ export default function ProjectsView() {
 
 	// Render content according to the current query state.
 	function renderContent() {
-		// Display project card loading skeletons.
+		// Display decorative project card loading skeletons.
 		if (projectsQuery.isPending) {
 			return (
 				<div
-					role="status"
+					aria-hidden="true"
 					className="flex flex-col gap-4">
-					<span className="sr-only">Loading projects...</span>
-
 					{Array.from({ length: 3 }, (_, index) => (
 						<div
 							key={index}
@@ -283,14 +301,8 @@ export default function ProjectsView() {
 				/>
 			)}
 
-			{/* Display task statistics loading independently */}
-			{projects.length > 0 && tasksQuery.isPending && (
-				<p
-					role="status"
-					className="text-sm text-muted-foreground">
-					Loading project statistics...
-				</p>
-			)}
+			{/* Keep the supporting resource announcement mounted. */}
+			<ResourceStatus {...dependencyStatus} />
 
 			{/* Handle task statistics fetching errors */}
 			{projects.length > 0 && tasksQuery.isError && (
@@ -305,15 +317,8 @@ export default function ProjectsView() {
 				/>
 			)}
 
-			{/* Display the number of matching projects */}
-			{projectsQuery.data && (
-				<p
-					role="status"
-					className="text-sm text-muted-foreground">
-					Showing {visibleProjects.length} of {projects.length}{" "}
-					projects
-				</p>
-			)}
+			{/* Keep the list announcement mounted across query transitions. */}
+			<ResourceStatus {...listStatus} />
 
 			{/* Render loading, error, empty, or project list */}
 			{renderContent()}

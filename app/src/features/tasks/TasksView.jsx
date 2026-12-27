@@ -9,6 +9,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
+import ResourceStatus from "@/components/ResourceStatus";
+
+import {
+	getResourceListStatus,
+	getResourceDependencyStatus,
+} from "@/lib/resource-status";
+
 import {
 	ResourceEmptyState,
 	ResourceErrorState,
@@ -76,6 +83,18 @@ export default function TasksView() {
 		[tasks, projects],
 	);
 
+	// Derive resource announcements from the current query states.
+	const listStatus = getResourceListStatus(
+		tasksQuery,
+		"tasks",
+		filteredTasks.length,
+	);
+
+	const dependencyStatus = getResourceDependencyStatus(
+		projectsQuery,
+		"projects",
+	);
+
 	// Open the task form in create mode.
 	function openCreate(event) {
 		rememberOpener(event.currentTarget);
@@ -125,14 +144,12 @@ export default function TasksView() {
 
 	// Render content according to the current query state.
 	function renderContent() {
-		// Display project group loading skeletons.
+		// Display decorative project group loading skeletons.
 		if (tasksQuery.isPending) {
 			return (
 				<div
-					role="status"
+					aria-hidden="true"
 					className="flex flex-col gap-4">
-					<span className="sr-only">Loading tasks...</span>
-
 					{Array.from({ length: 2 }, (_, index) => (
 						<div
 							key={index}
@@ -265,14 +282,8 @@ export default function TasksView() {
 				/>
 			</div>
 
-			{/* Display project loading status independently */}
-			{projectsQuery.isPending && (
-				<p
-					role="status"
-					className="text-sm text-muted-foreground">
-					Loading projects...
-				</p>
-			)}
+			{/* Keep the supporting resource announcement mounted. */}
+			<ResourceStatus {...dependencyStatus} />
 
 			{/* Allow project information to be retried */}
 			{projectsQuery.isError && (
@@ -292,14 +303,8 @@ export default function TasksView() {
 				/>
 			)}
 
-			{/* Display the current number of matching tasks */}
-			{tasksQuery.data && (
-				<p
-					role="status"
-					className="text-sm text-muted-foreground">
-					Showing {filteredTasks.length} of {tasks.length} tasks
-				</p>
-			)}
+			{/* Keep the list announcement mounted across query transitions. */}
+			<ResourceStatus {...listStatus} />
 
 			{/* Render loading, error, empty, or grouped tasks */}
 			{renderContent()}
