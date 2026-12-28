@@ -3,6 +3,7 @@ import { memo, useId, useRef } from "react";
 import {
 	CalendarBlankIcon,
 	DotsThreeIcon,
+	FolderSimpleIcon,
 	PencilSimpleIcon,
 	TrashIcon,
 } from "@phosphor-icons/react";
@@ -46,8 +47,15 @@ const DUE_DATE_STYLES = {
 	upcoming: "border-transparent bg-task-todo/10 text-task-todo",
 };
 
-// Render an interactive task item inside a project group.
-function TaskListItem({ task, now, onEdit, onDelete }) {
+// Render an interactive task item.
+function TaskListItem({
+	task,
+	now,
+	projectName,
+	projectColor,
+	onEdit,
+	onDelete,
+}) {
 	// Create a mutation for updating the current task.
 	const mutation = useUpdateTask();
 
@@ -100,7 +108,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 	return (
 		<li className="flex min-w-0 flex-col gap-2 px-4 py-3 transition-colors hover:bg-muted/40">
 			<div className="flex min-w-0 items-start gap-3">
-				{/* Controlled checkbox for task completion */}
+				{/* Controlled checkbox for task completion. */}
 				<label
 					htmlFor={checkboxId}
 					className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
@@ -115,9 +123,9 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 					/>
 				</label>
 
-				{/* Main task information */}
+				{/* Main task information. */}
 				<div className="min-w-0 flex-1 space-y-2 py-1">
-					{/* Task title */}
+					{/* Display the task title. */}
 					<p
 						className={cn(
 							"wrap-break-word text-sm font-medium leading-relaxed",
@@ -126,16 +134,34 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						{task.title}
 					</p>
 
-					{/* Display a short description when available */}
+					{/* Display a short description when available. */}
 					{task.description && (
 						<p className="line-clamp-2 wrap-break-word text-xs text-muted-foreground">
 							{task.description}
 						</p>
 					)}
 
-					{/* Responsive task metadata */}
+					{/* Display optional project information. */}
+					{projectName && (
+						<div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+							<FolderSimpleIcon
+								weight="duotone"
+								className="size-4 shrink-0"
+								style={{
+									color: projectColor,
+								}}
+								aria-hidden="true"
+							/>
+
+							<span className="min-w-0 wrap-break-word">
+								{projectName}
+							</span>
+						</div>
+					)}
+
+					{/* Responsive task metadata. */}
 					<div className="flex flex-wrap items-center gap-2">
-						{/* Task status */}
+						{/* Display the task status. */}
 						<Badge
 							variant="outline"
 							className={cn(
@@ -145,7 +171,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{statusLabel}
 						</Badge>
 
-						{/* Task priority */}
+						{/* Display the task priority. */}
 						<Badge
 							variant="outline"
 							className={cn(
@@ -155,7 +181,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{priorityLabel}
 						</Badge>
 
-						{/* Display the task deadline */}
+						{/* Display the task deadline. */}
 						<span
 							className={cn(
 								"flex items-center gap-1 text-xs",
@@ -171,7 +197,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{formatDueDate(task.dueDate)}
 						</span>
 
-						{/* Display smart deadline information */}
+						{/* Display smart deadline information. */}
 						{dueDateInfo.daysUntilDue !== null && (
 							<Badge
 								variant="outline"
@@ -184,7 +210,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 					</div>
 				</div>
 
-				{/* Task edit and delete actions */}
+				{/* Task edit and delete actions. */}
 				<DropdownMenu modal={false}>
 					<DropdownMenuTrigger asChild>
 						<Button
@@ -218,7 +244,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 								action();
 							}
 						}}>
-						{/* Open the existing edit dialog */}
+						{/* Open the existing edit dialog. */}
 						<DropdownMenuItem
 							onSelect={() => {
 								pendingAction.current = () =>
@@ -230,7 +256,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 
 						<DropdownMenuSeparator />
 
-						{/* Open the delete confirmation dialog */}
+						{/* Open the delete confirmation dialog. */}
 						<DropdownMenuItem
 							variant="destructive"
 							onSelect={() => {
