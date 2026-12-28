@@ -33,7 +33,41 @@ async function verifyFirebaseIdentity(req: Request): Promise<DecodedIdToken> {
 			throw createHttpError(401, "Invalid or expired session");
 		}
 
-		// Handle unexpected authentication service failures.
+		// Emit sanitized diagnostics only in production.
+		if (env.NODE_ENV === "production") {
+			const errorCode =
+				typeof error === "object" &&
+				error !== null &&
+				"code" in error &&
+				typeof error.code === "string"
+					? error.code
+					: "unknown";
+
+			// Allow only recognized diagnostic codes.
+			const allowedCodes = new Set([
+				"app/invalid-credential",
+				"auth/invalid-credential",
+				"auth/insufficient-permission",
+				"auth/internal-error",
+				"auth/project-not-found",
+				"auth/network-request-failed",
+				"app/network-error",
+				"app/network-timeout",
+				"ENOENT",
+				"EACCES",
+				"ENOTFOUND",
+				"ETIMEDOUT",
+				"ECONNREFUSED",
+				"ECONNRESET",
+			]);
+
+			// Never log raw Firebase error details.
+			console.error("Firebase identity verification failed", {
+				code: allowedCodes.has(errorCode) ? errorCode : "unknown",
+			});
+		}
+
+		// Preserve the existing safe public error response.
 		throw createHttpError(
 			503,
 			"Authentication service is temporarily unavailable",
