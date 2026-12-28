@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
 ### Added
 
 - Initial PlanBoard project and task management platform.
@@ -26,6 +28,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - GitHub Actions continuous integration workflow.
 - Automated frontend, backend, and browser tests.
 - MIT open-source license.
+
+### Fixed
+
+- Clarified verification email notification messages.
+- Improved sanitized production Firebase authentication diagnostics.
 
 ### Security
 
@@ -100,5 +107,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Performance documentation.
 - Release readiness checklist.
 - MIT license information.
+- Production deployment runbook.
+- Production rollback and recovery guide.
 
-[Unreleased]: https://github.com/agkgmyatdev/planboard
+[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/agkgmyatdev/planboard/releases/tag/v1.0.0
