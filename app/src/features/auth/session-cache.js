@@ -1,13 +1,32 @@
-// Scope the profile cache to a single Firebase identity.
-export function sessionKey(uid) {
-	return ["session", uid ?? null];
+// Assign an opaque cache ID to each verified Firebase user instance.
+const profileInstances = new WeakMap();
+
+let nextProfileInstance = 0;
+
+// Scope profile data to both the UID and the Firebase user instance.
+export function sessionKey(firebaseUser) {
+	if (
+		typeof firebaseUser?.uid !== "string" ||
+		!firebaseUser.uid ||
+		firebaseUser.emailVerified !== true
+	) {
+		return ["session", null, null];
+	}
+
+	if (!profileInstances.has(firebaseUser)) {
+		profileInstances.set(firebaseUser, ++nextProfileInstance);
+	}
+
+	return ["session", firebaseUser.uid, profileInstances.get(firebaseUser)];
 }
 
-// Remove all private queries except the incoming identity's profile.
-export function clearPreviousSessionQueries(queryClient, uid) {
+// Remove all obsolete queries except the exact incoming profile.
+export function clearPreviousSessionQueries(queryClient, incomingKey = null) {
 	queryClient.removeQueries({
 		predicate: ({ queryKey }) =>
-			uid == null || queryKey[0] !== "session" || queryKey[1] !== uid,
+			!incomingKey ||
+			queryKey.length !== incomingKey.length ||
+			!queryKey.every((part, index) => part === incomingKey[index]),
 	});
 }
 

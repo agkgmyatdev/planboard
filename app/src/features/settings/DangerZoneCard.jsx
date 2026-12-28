@@ -15,7 +15,9 @@ export default function DangerZoneCard({ user }) {
 	return (
 		<Card className="ring-destructive/30">
 			<CardHeader>
-				<CardTitle className="flex items-center gap-2 text-destructive">
+				<CardTitle
+					as="h2"
+					className="flex items-center gap-2 text-destructive">
 					<WarningIcon
 						aria-hidden="true"
 						className="size-5"

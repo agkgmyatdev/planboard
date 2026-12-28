@@ -1,57 +1,56 @@
+import { useMemo } from "react";
+
 import { useSession } from "@/features/auth/use-session";
-
 import { useProjects } from "@/features/projects/projects-queries";
-
 import { useTasks } from "@/features/tasks/tasks-queries";
 
 import PageLoader from "@/components/PageLoader";
 
 import { useDashboardClock } from "./use-dashboard-clock";
-
 import { getDashboardGreeting, getDashboardTaskStats } from "./dashboard-utils";
-
 import DashboardOverview from "./DashboardOverview";
-
 import DashboardTaskChart from "./DashboardTaskChart";
-
 import DashboardProjectProgress from "./DashboardProjectProgress";
-
 import DashboardTaskDeadlines from "./DashboardTaskDeadlines";
 
-// Display and manage the workspace dashboard
+// Display and manage the workspace dashboard.
 export default function DashboardView() {
-	// Retrieve the authenticated user session
+	// Retrieve the authenticated user session.
 	const { user, isLoading } = useSession();
 
-	// Retrieve workspace projects
+	// Retrieve workspace projects.
 	const projectsQuery = useProjects();
 
-	// Retrieve workspace tasks
+	// Retrieve workspace tasks.
 	const tasksQuery = useTasks();
 
-	// Synchronize the dashboard with the current local time
+	// Synchronize the dashboard with the current local time.
 	const now = useDashboardClock();
 
-	// Wait for the session to finish loading
+	// Preserve the current task data reference.
+	const tasks = tasksQuery.data;
+
+	// Recalculate statistics only when tasks or the clock snapshot change.
+	const stats = useMemo(
+		() => (Array.isArray(tasks) ? getDashboardTaskStats(tasks, now) : null),
+		[tasks, now],
+	);
+
+	// Wait for the session to finish loading.
 	if (isLoading) {
 		return <PageLoader />;
 	}
 
-	// Prevent rendering without an authenticated user
+	// Prevent rendering without an authenticated user.
 	if (!user) {
 		return null;
 	}
 
-	// Generate the current greeting
+	// Generate the current greeting.
 	const greeting = getDashboardGreeting(now);
 
-	// Resolve the user's display name
+	// Resolve the user's display name.
 	const displayName = user.name?.trim() || "there";
-
-	// Calculate statistics only when task data is available
-	const stats = Array.isArray(tasksQuery.data)
-		? getDashboardTaskStats(tasksQuery.data, now)
-		: null;
 
 	return (
 		<section className="@container flex min-w-0 flex-col gap-6">

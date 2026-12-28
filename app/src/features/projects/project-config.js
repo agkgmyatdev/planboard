@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { DEFAULT_PROJECT_COLOR } from "./project-colors.js";
 
-// Available project colors
+// Available project colors.
 export const PROJECT_COLORS = [
-	"#6366f1",
+	DEFAULT_PROJECT_COLOR,
 	"#10b981",
 	"#f59e0b",
 	"#ef4444",

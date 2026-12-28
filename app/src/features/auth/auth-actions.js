@@ -16,21 +16,21 @@ import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
 import { sessionOptions } from "./session";
+import { withVerifiedSession } from "./session-scope";
 
 // Load the same identity-scoped profile used by AuthProvider.
 async function startSession(user) {
-	// Ensure the original authentication session is active.
-	if (auth.currentUser !== user) {
-		throw createApiError(401, "Authentication session changed");
-	}
+  // Validate the verified identity even when the profile is cached.
+  const profile = await withVerifiedSession(
+    user,
+    () => auth.currentUser,
+    () => queryClient.fetchQuery(sessionOptions(user)),
+  );
 
-	// Load the profile using the shared session query configuration.
-	const profile = await queryClient.fetchQuery(sessionOptions(user));
-
-	// Reject an outdated or unavailable profile.
-	if (auth.currentUser !== user || !profile) {
-		throw createApiError(401, "Authentication session changed");
-	}
+  // Reject an unavailable profile.
+  if (!profile) {
+    throw createApiError(401, "Authentication session changed");
+  }
 }
 
 // Authenticate an existing Firebase user

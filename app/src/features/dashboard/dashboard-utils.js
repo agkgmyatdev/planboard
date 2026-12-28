@@ -1,8 +1,10 @@
+import { getTaskDueDateInfo } from "../tasks/task-utils.js";
+
 import {
 	getProjectTaskStats,
-	getTaskDueDateInfo,
-	groupTasksByProject,
-} from "../tasks/task-utils.js";
+	getProjectStatsById,
+} from "../../lib/project-statistics.js";
+import { syncCalendarSnapshot } from "../../lib/date-utils.js";
 
 import { sortProjects } from "../projects/project-utils.js";
 
@@ -78,54 +80,34 @@ export function getDashboardGreeting(now = new Date()) {
 
 // Reuse the clock snapshot while dashboard time-dependent values are unchanged.
 export function syncDashboardClock(previous, now) {
-	// Track the local calendar date, greeting period, and timezone offset.
-	const key = [
-		now.getFullYear(),
-
-		now.getMonth(),
-
-		now.getDate(),
-
-		getDashboardGreeting(now),
-
-		now.getTimezoneOffset(),
-	].join(":");
-
-	// Preserve the previous state reference when nothing visible changes.
-	if (previous?.key === key) {
-		return previous;
-	}
-
-	// Publish a fresh snapshot only when needed.
-	return {
-		key,
-		now,
-	};
+	return syncCalendarSnapshot(previous, now, getDashboardGreeting(now));
 }
 
 // Calculate completion statistics for dashboard projects.
 export function getDashboardProjectProgress(projects, tasks) {
-	// Group tasks by their associated project.
-	const groups = groupTasksByProject(tasks, projects);
+	// Keep unavailable task data distinct from empty projects.
+	if (!Array.isArray(tasks)) {
+		return [];
+	}
 
-	// Index grouped tasks by project ID.
-	const tasksByProject = new Map(
-		groups.map((group) => [group.projectId, group.tasks]),
-	);
+	const statsByProject = getProjectStatsById(projects, tasks);
 
-	// Sort projects from newest to oldest.
 	const sortedProjects = sortProjects(projects, "newest");
 
-	// Calculate statistics for every project.
 	return sortedProjects.map((project) => {
-		// Retrieve tasks assigned to the current project.
-		const projectTasks = tasksByProject.get(project.id) ?? [];
+		// Preserve the existing dashboard statistics shape.
+		const { totalTasks, completedTasks, remainingTasks, percentage } =
+			statsByProject.get(project.id);
 
-		// Return the project with its completion statistics.
 		return {
 			project,
 
-			stats: getProjectTaskStats(projectTasks),
+			stats: {
+				totalTasks,
+				completedTasks,
+				remainingTasks,
+				percentage,
+			},
 		};
 	});
 }

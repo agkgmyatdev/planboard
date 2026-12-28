@@ -1,4 +1,4 @@
-# Configure automated dependency updates.
+# Configure automated dependency version updates.
 version: 2
 
 updates:
@@ -6,12 +6,52 @@ updates:
     - package-ecosystem: "npm"
       directory: "/app"
 
-      # Check for updates once a week.
+      # Target the active development branch.
+      target-branch: "develop"
+
+      # Check for dependency updates weekly.
       schedule:
           interval: "weekly"
 
       # Limit simultaneous version update pull requests.
       open-pull-requests-limit: 5
+
+      # Allow patch and minor version updates.
+      allow:
+          - dependency-name: "*"
+            update-types:
+                - "version-update:semver-patch"
+                - "version-update:semver-minor"
+
+      # Group related frontend dependency updates.
+      groups:
+          react-hook-form:
+              patterns:
+                  - "react-hook-form"
+                  - "@hookform/resolvers"
+
+          react:
+              patterns:
+                  - "react"
+                  - "react-dom"
+                  - "@types/react"
+                  - "@types/react-dom"
+
+          vite:
+              patterns:
+                  - "vite"
+                  - "@vitejs/plugin-react"
+
+          eslint:
+              patterns:
+                  - "eslint"
+                  - "@eslint/*"
+                  - "eslint-plugin-*"
+
+          tailwind:
+              patterns:
+                  - "tailwindcss"
+                  - "@tailwindcss/*"
 
       # Use conventional commit prefixes.
       commit-message:
@@ -21,19 +61,44 @@ updates:
     - package-ecosystem: "npm"
       directory: "/api"
 
-      # Check for updates once a week.
+      # Target the active development branch.
+      target-branch: "develop"
+
+      # Check for dependency updates weekly.
       schedule:
           interval: "weekly"
 
-      # Limit simultaneous version update pull requests.
       open-pull-requests-limit: 5
 
-      # Keep Prisma package updates together.
+      # Allow patch and minor version updates.
+      allow:
+          - dependency-name: "*"
+            update-types:
+                - "version-update:semver-patch"
+                - "version-update:semver-minor"
+
+      # Keep related backend dependencies together.
       groups:
           prisma:
               patterns:
                   - "prisma"
                   - "@prisma/*"
+
+          typescript:
+              patterns:
+                  - "typescript"
+                  - "tsx"
+                  - "@types/node"
+
+          express:
+              patterns:
+                  - "express"
+                  - "@types/express"
+
+          postgresql:
+              patterns:
+                  - "pg"
+                  - "@types/pg"
 
       # Use conventional commit prefixes.
       commit-message:

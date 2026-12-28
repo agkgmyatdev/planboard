@@ -52,10 +52,15 @@ function positiveIntegerEnv(
 // Validate supported runtime configuration.
 const envSchema = z
 	.object({
+		// Identify the Node.js runtime environment.
 		NODE_ENV: z
 			.enum(["development", "test", "production"])
 			.default("development"),
 
+		// Identify the application deployment environment.
+		APP_ENV: z.enum(["development", "test", "staging", "production"]),
+
+		// Configure the HTTP server port.
 		PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 
 		CLIENT_URL: clientOrigin,
@@ -73,6 +78,7 @@ const envSchema = z
 
 		FIREBASE_PROJECT_ID: z.string().trim().min(1),
 
+		// Trust only the deployment-configured proxy hops.
 		TRUST_PROXY_HOPS: z
 			.string()
 			.regex(/^(0|[1-9][0-9]*)$/)
@@ -80,13 +86,28 @@ const envSchema = z
 			.transform(Number)
 			.pipe(z.number().int().min(0).max(10)),
 
+		// Control permanent account deletion availability.
 		ACCOUNT_DELETION_ENABLED: z
 			.enum(["true", "false"])
 			.default("false")
 			.transform((value) => value === "true"),
 	})
+
 	.superRefine((value, ctx) => {
-		// Require a secure frontend origin in production.
+		// Resolve the expected Node.js runtime environment.
+		const expectedRuntime =
+			value.APP_ENV === "staging" ? "production" : value.APP_ENV;
+
+		// Reject inconsistent runtime and deployment environments.
+		if (value.NODE_ENV !== expectedRuntime) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["NODE_ENV"],
+				message: "Runtime environment does not match APP_ENV",
+			});
+		}
+
+		// Require a secure frontend origin in deployed environments.
 		if (
 			value.NODE_ENV === "production" &&
 			!value.CLIENT_URL.startsWith("https://")

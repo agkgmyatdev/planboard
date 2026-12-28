@@ -1,7 +1,7 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
 
 import { FolderSimpleIcon, ArrowRightIcon } from "@phosphor-icons/react";
-
 import {
 	Card,
 	CardHeader,
@@ -9,43 +9,52 @@ import {
 	CardDescription,
 	CardContent,
 } from "@/components/ui/card";
-
 import { Button } from "@/components/ui/button";
-
 import { Progress } from "@/components/ui/progress";
-
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/utils";
 
+import {
+	DEFAULT_PROJECT_COLOR,
+	getProjectColor,
+} from "@/features/projects/project-colors";
 import { getDashboardProjectProgress } from "./dashboard-utils";
 
-// Limit the number of projects displayed on the dashboard
+// Limit the number of projects displayed on the dashboard.
 const PROJECT_PREVIEW_LIMIT = 5;
 
-// Display project completion progress on the dashboard
+// Display project completion progress on the dashboard.
 export default function DashboardProjectProgress({
 	projectsQuery,
 	tasksQuery,
 }) {
-	// Determine whether the query data is available
-	const hasProjectData = Array.isArray(projectsQuery.data);
+	// Preserve stable resource data references.
+	const projects = projectsQuery.data;
 
-	const hasTaskData = Array.isArray(tasksQuery.data);
+	const tasks = tasksQuery.data;
 
-	// Track the initial loading state
+	// Determine whether the query data is available.
+	const hasProjectData = Array.isArray(projects);
+
+	const hasTaskData = Array.isArray(tasks);
+
+	// Track the initial loading state.
 	const isLoading =
 		(!hasProjectData && projectsQuery.isPending) ||
 		(!hasTaskData && tasksQuery.isPending);
 
-	// Calculate and limit the visible project statistics
-	const visibleProjects =
-		hasProjectData && hasTaskData
-			? getDashboardProjectProgress(
-					projectsQuery.data,
-					tasksQuery.data,
-				).slice(0, PROJECT_PREVIEW_LIMIT)
-			: [];
+	// Recalculate project progress only when resource data changes.
+	const visibleProjects = useMemo(
+		() =>
+			Array.isArray(projects) && Array.isArray(tasks)
+				? getDashboardProjectProgress(projects, tasks).slice(
+						0,
+						PROJECT_PREVIEW_LIMIT,
+					)
+				: [],
+		[projects, tasks],
+	);
 
 	return (
 		<Card
@@ -54,7 +63,7 @@ export default function DashboardProjectProgress({
 			{/* Display the section heading and navigation */}
 			<CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
 				<div className="space-y-1">
-					<CardTitle>Project progress</CardTitle>
+					<CardTitle as="h2">Project progress</CardTitle>
 
 					<CardDescription>
 						Track completion across your projects.
@@ -75,7 +84,7 @@ export default function DashboardProjectProgress({
 
 			<CardContent>
 				{isLoading ? (
-					// Display project loading placeholders
+					// Display project loading placeholders.
 					<div className="space-y-5">
 						{Array.from({ length: 3 }, (_, index) => (
 							<div
@@ -98,12 +107,12 @@ export default function DashboardProjectProgress({
 						))}
 					</div>
 				) : !hasProjectData ? (
-					// Display the unavailable project state
+					// Display the unavailable project state.
 					<p className="py-10 text-center text-sm text-muted-foreground">
 						Project progress unavailable.
 					</p>
-				) : projectsQuery.data.length === 0 ? (
-					// Display the empty project state
+				) : projects.length === 0 ? (
+					// Display the empty project state.
 					<div className="flex flex-col items-center gap-2 py-10 text-center">
 						<FolderSimpleIcon
 							className="size-8 text-muted-foreground"
@@ -117,22 +126,20 @@ export default function DashboardProjectProgress({
 						</p>
 					</div>
 				) : !hasTaskData ? (
-					// Display the unavailable task statistics state
+					// Display the unavailable task statistics state.
 					<p className="py-10 text-center text-sm text-muted-foreground">
 						Task statistics unavailable.
 					</p>
 				) : (
-					// Display the project progress list
+					// Display the project progress list.
 					<ul className="divide-y">
 						{visibleProjects.map(({ project, stats }) => {
-							// Resolve the configured project color
-							const projectColor = /^#[0-9a-fA-F]{6}$/.test(
-								project.color ?? "",
-							)
-								? project.color
-								: "#6366f1";
+							// Resolve the configured project color.
+							const projectColor =
+								getProjectColor(project.color) ??
+								DEFAULT_PROJECT_COLOR;
 
-							// Check whether every project task is completed
+							// Check whether every project task is completed.
 							const isComplete =
 								stats.totalTasks > 0 &&
 								stats.completedTasks === stats.totalTasks;

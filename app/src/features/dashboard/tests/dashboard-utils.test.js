@@ -8,7 +8,7 @@ import {
 	getDashboardTaskStats,
 	getDashboardProjectProgress,
 	getDashboardDeadlineGroups,
-} from "./dashboard-utils.js";
+} from "../dashboard-utils.js";
 
 // Use a fixed local calendar date for deterministic tests.
 const now = new Date(2026, 11, 24, 12);

@@ -27,9 +27,10 @@ function CardHeader({ className, ...props }) {
 	);
 }
 
-function CardTitle({ className, ...props }) {
+// Support semantic heading elements without changing card styles.
+function CardTitle({ as: Component = "div", className, ...props }) {
 	return (
-		<div
+		<Component
 			data-slot="card-title"
 			className={cn(
 				"font-heading text-base leading-normal font-medium group-data-[size=sm]/card:text-sm",

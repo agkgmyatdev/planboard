@@ -19,6 +19,37 @@ export function requireScopedUser(firebaseUser, uid) {
 	return firebaseUser;
 }
 
+// Require the original, verified Firebase user.
+function requireVerifiedSessionUser(expectedUser, currentUser) {
+	if (
+		!expectedUser ||
+		expectedUser !== currentUser ||
+		typeof expectedUser.uid !== "string" ||
+		!expectedUser.uid
+	) {
+		throw createApiError(401, "Authentication session changed");
+	}
+
+	if (expectedUser.emailVerified !== true) {
+		throw createApiError(403, "Please verify your email address.");
+	}
+}
+
+// Reject results if authentication changes during profile loading.
+export async function withVerifiedSession(
+	expectedUser,
+	getCurrentUser,
+	loadProfile,
+) {
+	requireVerifiedSessionUser(expectedUser, getCurrentUser());
+
+	const result = await loadProfile();
+
+	requireVerifiedSessionUser(expectedUser, getCurrentUser());
+
+	return result;
+}
+
 // Manage authentication generations in memory.
 export function createMutationSession() {
 	let generation = 0;

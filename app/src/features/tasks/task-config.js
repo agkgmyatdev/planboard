@@ -1,38 +1,17 @@
 import { z } from "zod";
 
-// Available task statuses.
-export const TASK_STATUSES = ["TODO", "IN_PROGRESS", "DONE"];
+import { TASK_STATUSES, TASK_PRIORITIES } from "../../lib/task-metadata.js";
 
-// Available task priorities.
-export const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
-
-// Human-readable task status options.
-export const STATUS_OPTIONS = [
-	{ value: "TODO", label: "Todo" },
-	{ value: "IN_PROGRESS", label: "In Progress" },
-	{ value: "DONE", label: "Done" },
-];
-
-// Human-readable task priority options.
-export const PRIORITY_OPTIONS = [
-	{ value: "LOW", label: "Low" },
-	{ value: "MEDIUM", label: "Medium" },
-	{ value: "HIGH", label: "High" },
-];
-
-// Shared semantic styles for task status badges.
-export const STATUS_STYLES = {
-	TODO: "bg-task-todo/10 text-task-todo",
-	IN_PROGRESS: "bg-task-in-progress/10 text-task-in-progress",
-	DONE: "bg-task-done/10 text-task-done",
-};
-
-// Shared semantic styles for task priority badges.
-export const PRIORITY_STYLES = {
-	LOW: "bg-priority-low/10 text-priority-low",
-	MEDIUM: "bg-task-in-progress/10 text-task-in-progress",
-	HIGH: "bg-task-overdue/10 text-task-overdue",
-};
+// Preserve existing feature imports.
+export {
+	TASK_STATUSES,
+	TASK_PRIORITIES,
+	STATUS_OPTIONS,
+	PRIORITY_OPTIONS,
+	STATUS_STYLES,
+	PRIORITY_STYLES,
+	PRIORITY_ORDER,
+} from "../../lib/task-metadata.js";
 
 // Select items cannot use empty strings as values.
 export const ALL = "all";
@@ -50,13 +29,6 @@ export const TASK_SORT_OPTIONS = [
 	{ value: "priority", label: "Highest priority" },
 	{ value: "title", label: "Title A-Z" },
 ];
-
-// Numeric ranking for task priorities.
-export const PRIORITY_ORDER = {
-	HIGH: 3,
-	MEDIUM: 2,
-	LOW: 1,
-};
 
 // Available deadline filter options.
 export const DUE_DATE_FILTER_OPTIONS = [

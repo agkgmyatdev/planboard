@@ -11,6 +11,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+import MutationFeedback from "@/components/MutationFeedback";
+
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -51,6 +53,9 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 
 	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
+
+	// Preserve the action button for dialog focus restoration.
+	const actionsRef = useRef(null);
 
 	// Store an action until the dropdown closes.
 	const pendingAction = useRef(null);
@@ -93,9 +98,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 	}
 
 	return (
-		<li
-			aria-busy={mutation.isPending}
-			className="flex min-w-0 flex-col gap-2 px-4 py-3 transition-colors hover:bg-muted/40">
+		<li className="flex min-w-0 flex-col gap-2 px-4 py-3 transition-colors hover:bg-muted/40">
 			<div className="flex min-w-0 items-start gap-3">
 				{/* Controlled checkbox for task completion */}
 				<label
@@ -106,6 +109,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						checked={isDone}
 						onCheckedChange={handleCheckedChange}
 						disabled={mutation.isPending}
+						aria-busy={mutation.isPending}
 						aria-label={`Complete ${task.title}`}
 						className="size-5 data-checked:border-task-done data-checked:bg-task-done data-checked:text-card dark:data-checked:bg-task-done"
 					/>
@@ -167,7 +171,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{formatDueDate(task.dueDate)}
 						</span>
 
-						{/* Display smart deadline information for incomplete tasks */}
+						{/* Display smart deadline information */}
 						{dueDateInfo.daysUntilDue !== null && (
 							<Badge
 								variant="outline"
@@ -184,6 +188,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 				<DropdownMenu modal={false}>
 					<DropdownMenuTrigger asChild>
 						<Button
+							ref={actionsRef}
 							type="button"
 							variant="ghost"
 							size="icon"
@@ -201,19 +206,23 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						align="end"
 						className="w-40"
 						onCloseAutoFocus={(event) => {
+							// Read and clear the selected action.
 							const action = pendingAction.current;
 
 							pendingAction.current = null;
 
+							// Transfer focus to the requested dialog.
 							if (action) {
 								event.preventDefault();
+
 								action();
 							}
 						}}>
 						{/* Open the existing edit dialog */}
 						<DropdownMenuItem
 							onSelect={() => {
-								pendingAction.current = () => onEdit(task);
+								pendingAction.current = () =>
+									onEdit(task, actionsRef.current);
 							}}>
 							<PencilSimpleIcon aria-hidden="true" />
 							Edit task
@@ -225,7 +234,8 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						<DropdownMenuItem
 							variant="destructive"
 							onSelect={() => {
-								pendingAction.current = () => onDelete(task);
+								pendingAction.current = () =>
+									onDelete(task, actionsRef.current);
 							}}>
 							<TrashIcon aria-hidden="true" />
 							Delete task
@@ -234,23 +244,19 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 				</DropdownMenu>
 			</div>
 
-			{/* Inform the user while the status is being saved */}
-			{mutation.isPending && (
-				<p
-					role="status"
-					className="pl-14 text-xs text-muted-foreground">
-					Updating task...
-				</p>
-			)}
-
-			{/* Preserve the previous status when an update fails */}
-			{mutation.isError && (
-				<p
-					role="alert"
-					className="pl-14 text-xs text-destructive">
-					Could not update task status. Please try again.
-				</p>
-			)}
+			{/* Keep mutation announcements outside the busy checkbox. */}
+			<MutationFeedback
+				isPending={mutation.isPending}
+				pendingMessage="Updating task..."
+				errorMessage={
+					mutation.isError
+						? "Could not update task status. Please try again."
+						: ""
+				}
+				showPending
+				statusClassName="pl-14 text-xs"
+				errorClassName="pl-14 text-xs"
+			/>
 		</li>
 	);
 }

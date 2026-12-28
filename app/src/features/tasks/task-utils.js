@@ -5,56 +5,23 @@ import {
 	DEFAULT_TASK_SORT,
 	PRIORITY_ORDER,
 } from "./task-config.js";
-
-// Number of milliseconds in a calendar day
-const DAY_MS = 24 * 60 * 60 * 1000;
+export { getProjectTaskStats } from "../../lib/project-statistics.js";
+import {
+	toDateInputValue,
+	getDaysUntilDue,
+	syncCalendarSnapshot,
+} from "../../lib/date-utils.js";
+export {
+	toDateInputValue,
+	formatDueDate,
+	getDaysUntilDue,
+} from "../../lib/date-utils.js";
 
 // Return the readable label for an enum value
 export function getOptionLabel(options, value) {
 	const option = options.find((item) => item.value === value);
 
 	return option?.label ?? value;
-}
-
-// Convert an API date into a date input value
-export function toDateInputValue(value) {
-	if (!value) return "";
-
-	const date = new Date(value);
-	if (Number.isNaN(date.getTime())) return "";
-
-	return date.toISOString().slice(0, 10);
-}
-
-// Format a due date for display on task cards
-export function formatDueDate(value) {
-	const dateValue = toDateInputValue(value);
-
-	if (!dateValue) return "No due date";
-
-	return new Intl.DateTimeFormat("en", {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-		timeZone: "UTC",
-	}).format(new Date(dateValue));
-}
-
-// Calculate the number of calendar days until a deadline
-export function getDaysUntilDue(value, now = new Date()) {
-	// Normalize the API date to YYYY-MM-DD
-	const dateValue = toDateInputValue(value);
-	// Return null when no valid deadline exists
-	if (!dateValue) return null;
-
-	// Represent the user's local calendar date at UTC midnight
-	const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-
-	// Represent the deadline at UTC midnight
-	const dueDate = Date.parse(`${dateValue}T00:00:00.000Z`);
-
-	// Return the difference in calendar days
-	return (dueDate - today) / DAY_MS;
 }
 
 // Resolve the display information for a task deadline
@@ -294,39 +261,9 @@ export function groupTasksByProject(tasks, projects) {
 	return [...groups.values(), ...(unassignedGroup ? [unassignedGroup] : [])];
 }
 
-// Calculate completion statistics for a task group
-export function getProjectTaskStats(tasks) {
-	// Count all tasks assigned to the project
-	const totalTasks = tasks.length;
-
-	// Count tasks with the completed status
-	const completedTasks = tasks.filter(
-		(task) => task.status === "DONE",
-	).length;
-
-	// Count tasks that are not yet completed
-	const remainingTasks = totalTasks - completedTasks;
-
-	// Calculate completion percentage without dividing by zero
-	const percentage =
-		totalTasks === 0 ? 0 : Math.floor((completedTasks / totalTasks) * 100);
-
-	// Return the calculated project statistics
-	return { totalTasks, completedTasks, remainingTasks, percentage };
-}
-
 // Preserve the same snapshot until the local calendar day or offset changes.
 export function syncTaskDay(previous, now) {
-    const key = [
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        now.getTimezoneOffset(),
-    ].join(":");
-
-    return previous?.key === key
-        ? previous
-        : { key, now };
+    return syncCalendarSnapshot(previous, now);
 }
 
 // Keep full project groups separate from their visible, sorted tasks.

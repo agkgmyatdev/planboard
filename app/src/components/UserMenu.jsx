@@ -1,6 +1,6 @@
 import { useTheme } from "next-themes";
-import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Link } from "react-router";
 
 import {
 	CaretDownIcon,
@@ -9,12 +9,17 @@ import {
 	MonitorIcon,
 	SignOutIcon,
 	GearSixIcon,
+	UserIcon,
 } from "@phosphor-icons/react";
 
 import { logout } from "@/features/auth/auth-actions";
+import { useAuthOperation } from "@/features/auth/use-auth-operation";
+
+import { getSafeAvatarUrl } from "@/lib/safe-avatar-url";
+
 import { Button } from "./ui/button";
+
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { Link } from "react-router";
 
 import {
 	DropdownMenu,
@@ -27,29 +32,27 @@ import {
 	DropdownMenuItem,
 } from "./ui/dropdown-menu";
 
-// Reusable authenticated user profile menu
+// Reusable authenticated user profile menu.
 export default function UserMenu({ user }) {
-	// Read and update the user's theme preference
+	// Read and update the user's theme preference.
 	const { theme, setTheme } = useTheme();
 
-	// Resolve the user's display name
+	// Coordinate authentication operations.
+	const operation = useAuthOperation();
+
+	// Resolve the user's display name.
 	const displayName = user.name?.trim() || "PlanBoard user";
 
-	// Generate initials for the profile avatar
-	const initials = displayName
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((word) => word.charAt(0).toUpperCase())
-		.join("");
+	// Serialize sign-out with other authentication operations.
+	function handleLogout(event) {
+		event.preventDefault();
 
-	// Handle Firebase sign-out
-	const logoutMutation = useMutation({
-		mutationFn: logout,
-
-		onError: () => {
-			toast.error("Unable to log out. Please try again.");
-		},
-	});
+		void operation.run("logout", logout, {
+			onError: () => {
+				toast.error("Unable to log out. Please try again.");
+			},
+		});
+	}
 
 	return (
 		<DropdownMenu>
@@ -59,17 +62,23 @@ export default function UserMenu({ user }) {
 					type="button"
 					variant="ghost"
 					className="h-11 gap-2 px-2"
-					aria-label="Open account menu">
-					{/* Display the profile photo or initials */}
-					<Avatar className="size-8">
+					aria-label={`${displayName}, open account menu`}>
+					{/* Decorative profile photo or fallback icon */}
+					<Avatar
+						className="size-8"
+						aria-hidden="true">
 						<AvatarImage
-							src={user.avatarUrl || undefined}
+							src={getSafeAvatarUrl(user.avatarUrl)}
 							alt=""
 							referrerPolicy="no-referrer"
 						/>
 
-						<AvatarFallback className="bg-muted text-xs font-semibold">
-							{initials}
+						<AvatarFallback className="bg-muted">
+							<UserIcon
+								weight="bold"
+								className="size-4 text-muted-foreground"
+								aria-hidden="true"
+							/>
 						</AvatarFallback>
 					</Avatar>
 
@@ -78,7 +87,7 @@ export default function UserMenu({ user }) {
 						{displayName}
 					</span>
 
-					{/* Dropdown menu indicator */}
+					{/* Decorative dropdown menu indicator */}
 					<CaretDownIcon
 						aria-hidden="true"
 						className="size-4 text-muted-foreground"
@@ -146,14 +155,13 @@ export default function UserMenu({ user }) {
 
 				{/* Sign out from the authenticated account */}
 				<DropdownMenuItem
-					disabled={logoutMutation.isPending}
-					onSelect={(event) => {
-						event.preventDefault();
-						logoutMutation.mutate();
-					}}>
+					disabled={operation.isPending}
+					onSelect={handleLogout}>
 					<SignOutIcon aria-hidden="true" />
 
-					{logoutMutation.isPending ? "Logging out..." : "Log out"}
+					{operation.pending === "logout"
+						? "Logging out..."
+						: "Log out"}
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

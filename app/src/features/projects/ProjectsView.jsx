@@ -1,13 +1,28 @@
 import { useMemo, useState } from "react";
 
 import {
-    FolderSimpleIcon,
-    MagnifyingGlassIcon,
-    PlusIcon,
+	FolderSimpleIcon,
+	MagnifyingGlassIcon,
+	PlusIcon,
 } from "@phosphor-icons/react";
+
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+
+import ResourceStatus from "@/components/ResourceStatus";
+
+import {
+	getResourceListStatus,
+	getResourceDependencyStatus,
+} from "@/lib/resource-status";
+
+import {
+	ResourceEmptyState,
+	ResourceErrorState,
+	ResourceRetryNotice,
+} from "@/components/ResourceStates";
 
 import { useProjects } from "./projects-queries";
 import { useTasks } from "../tasks/tasks-queries";
@@ -15,9 +30,9 @@ import { useTasks } from "../tasks/tasks-queries";
 import { PROJECT_FILTER_DEFAULTS } from "./project-config";
 
 import {
-    filterProjects,
-    getProjectStatsById,
-    sortProjects,
+	filterProjects,
+	getProjectStatsById,
+	sortProjects,
 } from "./project-utils";
 
 import ProjectCard from "./ProjectCard";
@@ -30,342 +45,298 @@ const EMPTY_PROJECTS = Object.freeze([]);
 
 // Display and manage the authenticated user's projects.
 export default function ProjectsView() {
-    // Load projects and tasks through TanStack Query.
-    const projectsQuery = useProjects();
-    const tasksQuery = useTasks();
+	// Load projects and tasks through TanStack Query.
+	const projectsQuery = useProjects();
 
-    // Preserve stable query data references.
-    const projects = projectsQuery.data ?? EMPTY_PROJECTS;
-    const tasks = tasksQuery.data;
+	const tasksQuery = useTasks();
 
-    // Manage project filters and sorting.
-    const [filters, setFilters] = useState({
-        ...PROJECT_FILTER_DEFAULTS,
-    });
+	// Preserve stable query data references.
+	const projects = projectsQuery.data ?? EMPTY_PROJECTS;
 
-    // Manage create and edit dialog state.
-    const [formOpen, setFormOpen] = useState(false);
-    const [editing, setEditing] = useState(null);
+	const tasks = tasksQuery.data;
 
-    // Track the project selected for deletion.
-    const [deleting, setDeleting] = useState(null);
+	// Manage project filters and sorting.
+	const [filters, setFilters] = useState({
+		...PROJECT_FILTER_DEFAULTS,
+	});
 
-    // Determine whether task statistics are available.
-    const statsAvailable = Array.isArray(tasks);
+	// Manage create and edit dialog state.
+	const [formOpen, setFormOpen] = useState(false);
 
-    // Recalculate progress only when project or task data changes.
-    const statsByProject = useMemo(
-        () => getProjectStatsById(projects, tasks),
-        [projects, tasks],
-    );
+	const [editing, setEditing] = useState(null);
 
-    // Preserve filter identity while statistics are unavailable.
-    const effectiveFilters = useMemo(
-        () =>
-            statsAvailable
-                ? filters
-                : {
-                      ...filters,
-                      status: "all",
-                      sortBy:
-                          filters.sortBy === "progress"
-                              ? PROJECT_FILTER_DEFAULTS.sortBy
-                              : filters.sortBy,
-                  },
-        [filters, statsAvailable],
-    );
+	// Track the project selected for deletion.
+	const [deleting, setDeleting] = useState(null);
 
-    // Recalculate the visible list only when its inputs change.
-    const visibleProjects = useMemo(() => {
-        const filtered = filterProjects(
-            projects,
-            effectiveFilters,
-            statsByProject,
-        );
+	// Remember the opener and a stable page-level fallback.
+	const { fallbackRef, rememberOpener, restoreFocus } = useDialogFocus();
 
-        return sortProjects(
-            filtered,
-            effectiveFilters.sortBy,
-            statsByProject,
-        );
-    }, [projects, effectiveFilters, statsByProject]);
+	// Determine whether task statistics are available.
+	const statsAvailable = Array.isArray(tasks);
 
-    // Open the project form in create mode.
-    function openCreate() {
-        setEditing(null);
-        setFormOpen(true);
-    }
+	// Recalculate progress only when project or task data changes.
+	const statsByProject = useMemo(
+		() => getProjectStatsById(projects, tasks),
+		[projects, tasks],
+	);
 
-    // Open the project form in edit mode.
-    function openEdit(project) {
-        setEditing(project);
-        setFormOpen(true);
-    }
+	// Preserve filter identity while statistics are unavailable.
+	const effectiveFilters = useMemo(
+		() =>
+			statsAvailable
+				? filters
+				: {
+						...filters,
 
-    // Restore the default project filters.
-    function resetFilters() {
-        setFilters({
-            ...PROJECT_FILTER_DEFAULTS,
-        });
-    }
+						status: "all",
 
-    // Render content according to the current query state.
-    function renderContent() {
-        // Display project card loading skeletons.
-        if (projectsQuery.isPending) {
-            return (
-                <div
-                    role="status"
-                    className="flex flex-col gap-4"
-                >
-                    <span className="sr-only">
-                        Loading projects...
-                    </span>
+						sortBy:
+							filters.sortBy === "progress"
+								? PROJECT_FILTER_DEFAULTS.sortBy
+								: filters.sortBy,
+					},
+		[filters, statsAvailable],
+	);
 
-                    {Array.from({ length: 3 }, (_, index) => (
-                        <div
-                            key={index}
-                            className="space-y-4 rounded-xl border bg-card p-4"
-                        >
-                            {/* Project header placeholder */}
-                            <div className="flex items-center gap-3">
-                                <Skeleton className="size-11 shrink-0 rounded-lg" />
+	// Recalculate the visible list only when its inputs change.
+	const visibleProjects = useMemo(() => {
+		const filtered = filterProjects(
+			projects,
+			effectiveFilters,
+			statsByProject,
+		);
 
-                                <div className="flex-1 space-y-2">
-                                    <Skeleton className="h-4 w-1/2" />
-                                    <Skeleton className="h-3 w-1/3" />
-                                </div>
+		return sortProjects(filtered, effectiveFilters.sortBy, statsByProject);
+	}, [projects, effectiveFilters, statsByProject]);
 
-                                <Skeleton className="size-5 rounded-sm" />
-                                <Skeleton className="size-8 rounded-md" />
-                            </div>
+	// Derive resource announcements from the current query states.
+	const listStatus = getResourceListStatus(
+		projectsQuery,
+		"projects",
+		visibleProjects.length,
+	);
 
-                            {/* Completion information placeholder */}
-                            <div className="flex items-center justify-between">
-                                <Skeleton className="h-3 w-32" />
-                                <Skeleton className="h-3 w-10" />
-                            </div>
+	const dependencyStatus = getResourceDependencyStatus(
+		tasksQuery,
+		"project statistics",
+		projects.length > 0,
+	);
 
-                            {/* Progress bar placeholder */}
-                            <Skeleton className="h-2 w-full rounded-full" />
-                        </div>
-                    ))}
-                </div>
-            );
-        }
+	// Open the project form in create mode.
+	function openCreate(event) {
+		rememberOpener(event.currentTarget);
 
-        // Display an error when no project data is available.
-        if (projectsQuery.isError && !projectsQuery.data) {
-            return (
-                <div
-                    role="alert"
-                    className="flex flex-col items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-6"
-                >
-                    <h2 className="font-semibold">
-                        Could not load projects
-                    </h2>
+		setEditing(null);
 
-                    <p className="text-sm text-muted-foreground">
-                        Something went wrong. Please try again.
-                    </p>
+		setFormOpen(true);
+	}
 
-                    <Button
-                        variant="outline"
-                        disabled={projectsQuery.isFetching}
-                        onClick={() => projectsQuery.refetch()}
-                    >
-                        Try again
-                    </Button>
-                </div>
-            );
-        }
+	// Open the project form in edit mode.
+	function openEdit(project, opener) {
+		rememberOpener(opener);
 
-        // Display an empty project collection.
-        if (projects.length === 0) {
-            return (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-                    <div className="rounded-xl bg-muted p-3">
-                        <FolderSimpleIcon
-                            className="size-8 text-muted-foreground"
-                            aria-hidden="true"
-                        />
-                    </div>
+		setEditing(project);
 
-                    <h2 className="font-semibold">
-                        No projects yet
-                    </h2>
+		setFormOpen(true);
+	}
 
-                    <p className="max-w-xs text-sm text-muted-foreground">
-                        Create your first project to organize related tasks.
-                    </p>
+	// Capture the original action button before opening deletion.
+	function openDelete(project, opener) {
+		rememberOpener(opener);
 
-                    <Button
-                        onClick={openCreate}
-                        className="min-h-11"
-                    >
-                        <PlusIcon aria-hidden="true" />
-                        New project
-                    </Button>
-                </div>
-            );
-        }
+		setDeleting(project);
+	}
 
-        // Display an empty filtered result.
-        if (visibleProjects.length === 0) {
-            return (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-                    <MagnifyingGlassIcon
-                        className="size-9 text-muted-foreground"
-                        aria-hidden="true"
-                    />
+	// Restore the default project filters.
+	function resetFilters() {
+		setFilters({
+			...PROJECT_FILTER_DEFAULTS,
+		});
+	}
 
-                    <h2 className="font-semibold">
-                        No matching projects
-                    </h2>
+	// Render content according to the current query state.
+	function renderContent() {
+		// Display decorative project card loading skeletons.
+		if (projectsQuery.isPending) {
+			return (
+				<div
+					aria-hidden="true"
+					className="flex flex-col gap-4">
+					{Array.from({ length: 3 }, (_, index) => (
+						<div
+							key={index}
+							className="space-y-4 rounded-xl border bg-card p-4">
+							{/* Project header placeholder */}
+							<div className="flex items-center gap-3">
+								<Skeleton className="size-11 shrink-0 rounded-lg" />
 
-                    <p className="text-sm text-muted-foreground">
-                        Try a different search or change your filters.
-                    </p>
+								<div className="flex-1 space-y-2">
+									<Skeleton className="h-4 w-1/2" />
 
-                    <Button
-                        variant="outline"
-                        onClick={resetFilters}
-                        className="min-h-11"
-                    >
-                        Reset filters
-                    </Button>
-                </div>
-            );
-        }
+									<Skeleton className="h-3 w-1/3" />
+								</div>
 
-        // Render the filtered and sorted project list.
-        return (
-            <div className="flex min-w-0 flex-col gap-4">
-                {visibleProjects.map((project) => (
-                    <ProjectCard
-                        key={project.id}
-                        project={project}
-                        stats={statsByProject.get(project.id) ?? null}
-                        onEdit={openEdit}
-                        onDelete={setDeleting}
-                    />
-                ))}
-            </div>
-        );
-    }
+								<Skeleton className="size-5 rounded-sm" />
 
-    return (
-        <section className="flex min-w-0 flex-col gap-6">
-            {/* Page heading and primary project action */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Projects
-                    </h1>
+								<Skeleton className="size-8 rounded-md" />
+							</div>
 
-                    <p className="text-sm text-muted-foreground">
-                        Organize and manage your projects.
-                    </p>
-                </div>
+							{/* Completion information placeholder */}
+							<div className="flex items-center justify-between">
+								<Skeleton className="h-3 w-32" />
 
-                <Button
-                    onClick={openCreate}
-                    className="min-h-11 w-full sm:w-auto"
-                >
-                    <PlusIcon aria-hidden="true" />
-                    New project
-                </Button>
-            </div>
+								<Skeleton className="h-3 w-10" />
+							</div>
 
-            {/* Controlled search and filter panel */}
-            <div className="rounded-xl border bg-card p-4">
-                <ProjectFilters
-                    filters={effectiveFilters}
-                    onChange={setFilters}
-                    statsAvailable={statsAvailable}
-                />
-            </div>
+							{/* Progress bar placeholder */}
+							<Skeleton className="h-2 w-full rounded-full" />
+						</div>
+					))}
+				</div>
+			);
+		}
 
-            {/* Preserve cached projects when refresh fails */}
-            {projectsQuery.isError && projectsQuery.data && (
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                    <p
-                        role="alert"
-                        className="flex-1 text-sm text-muted-foreground"
-                    >
-                        Showing cached projects. Refresh failed.
-                    </p>
+		// Display an error when no project data is available.
+		if (projectsQuery.isError && !projectsQuery.data) {
+			return (
+				<ResourceErrorState
+					title="Could not load projects"
+					isFetching={projectsQuery.isFetching}
+					onRetry={() => projectsQuery.refetch()}
+				/>
+			);
+		}
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={projectsQuery.isFetching}
-                        onClick={() => projectsQuery.refetch()}
-                    >
-                        Retry
-                    </Button>
-                </div>
-            )}
+		// Display an empty project collection.
+		if (projects.length === 0) {
+			return (
+				<ResourceEmptyState
+					icon={FolderSimpleIcon}
+					title="No projects yet"
+					description="Create your first project to organize related tasks.">
+					<Button
+						onClick={openCreate}
+						className="min-h-11">
+						<PlusIcon aria-hidden="true" />
+						New project
+					</Button>
+				</ResourceEmptyState>
+			);
+		}
 
-            {/* Display task statistics loading independently */}
-            {projects.length > 0 && tasksQuery.isPending && (
-                <p
-                    role="status"
-                    className="text-sm text-muted-foreground"
-                >
-                    Loading project statistics...
-                </p>
-            )}
+		// Display an empty filtered result.
+		if (visibleProjects.length === 0) {
+			return (
+				<ResourceEmptyState
+					icon={MagnifyingGlassIcon}
+					title="No matching projects"
+					description="Try a different search or change your filters."
+					filtered
+					descriptionClassName="">
+					<Button
+						variant="outline"
+						onClick={resetFilters}
+						className="min-h-11">
+						Reset filters
+					</Button>
+				</ResourceEmptyState>
+			);
+		}
 
-            {/* Handle task statistics fetching errors */}
-            {projects.length > 0 && tasksQuery.isError && (
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                    <p
-                        role="alert"
-                        className="flex-1 text-sm text-muted-foreground"
-                    >
-                        {statsAvailable
-                            ? "Showing cached statistics. Refresh failed."
-                            : "Project statistics could not be loaded."}
-                    </p>
+		// Render the filtered and sorted project list.
+		return (
+			<div className="flex min-w-0 flex-col gap-4">
+				{visibleProjects.map((project) => (
+					<ProjectCard
+						key={project.id}
+						project={project}
+						stats={statsByProject.get(project.id) ?? null}
+						onEdit={openEdit}
+						onDelete={openDelete}
+					/>
+				))}
+			</div>
+		);
+	}
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={tasksQuery.isFetching}
-                        onClick={() => tasksQuery.refetch()}
-                    >
-                        Retry
-                    </Button>
-                </div>
-            )}
+	return (
+		<section className="flex min-w-0 flex-col gap-6">
+			{/* Page heading and primary project action */}
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div className="space-y-1">
+					<h1 className="text-2xl font-semibold tracking-tight">
+						Projects
+					</h1>
 
-            {/* Display the number of matching projects */}
-            {projectsQuery.data && (
-                <p
-                    role="status"
-                    className="text-sm text-muted-foreground"
-                >
-                    Showing {visibleProjects.length} of{" "}
-                    {projects.length} projects
-                </p>
-            )}
+					<p className="text-sm text-muted-foreground">
+						Organize and manage your projects.
+					</p>
+				</div>
 
-            {/* Render loading, error, empty, or project list */}
-            {renderContent()}
+				{/* Stable fallback for dialog focus restoration */}
+				<Button
+					ref={fallbackRef}
+					onClick={openCreate}
+					className="min-h-11 w-full sm:w-auto">
+					<PlusIcon aria-hidden="true" />
+					New project
+				</Button>
+			</div>
 
-            {/* Shared dialog for creating and editing projects */}
-            <ProjectFormDialog
-                open={formOpen}
-                project={editing}
-                onOpenChange={setFormOpen}
-            />
+		{/* Show save feedback near the project action. */}
+		<ProjectFormDialog
+			open={formOpen}
+			project={editing}
+			onOpenChange={setFormOpen}
+			onCloseAutoFocus={restoreFocus}
+		/>
 
-            {/* Confirm project deletion */}
-            <DeleteProjectDialog
-                project={deleting}
-                onClose={() => setDeleting(null)}
-            />
-        </section>
-    );
+			{/* Controlled search and filter panel */}
+			<div className="rounded-xl border bg-card p-4">
+				<ProjectFilters
+					filters={effectiveFilters}
+					onChange={setFilters}
+					statsAvailable={statsAvailable}
+				/>
+			</div>
+
+			{/* Preserve cached projects when refresh fails */}
+			{projectsQuery.isError && projectsQuery.data && (
+				<ResourceRetryNotice
+					message="Showing cached projects. Refresh failed."
+					isFetching={projectsQuery.isFetching}
+					onRetry={() => projectsQuery.refetch()}
+				/>
+			)}
+
+			{/* Keep the supporting resource announcement mounted. */}
+			<ResourceStatus {...dependencyStatus} />
+
+			{/* Handle task statistics fetching errors */}
+			{projects.length > 0 && tasksQuery.isError && (
+				<ResourceRetryNotice
+					message={
+						statsAvailable
+							? "Showing cached statistics. Refresh failed."
+							: "Project statistics could not be loaded."
+					}
+					isFetching={tasksQuery.isFetching}
+					onRetry={() => tasksQuery.refetch()}
+				/>
+			)}
+
+			{/* Keep the list announcement mounted across query transitions. */}
+			<ResourceStatus {...listStatus} />
+
+			{/* Render loading, error, empty, or project list */}
+			{renderContent()}
+
+			{/* Confirm project deletion */}
+			<DeleteProjectDialog
+				project={deleting}
+				onClose={() => setDeleting(null)}
+				onCloseAutoFocus={restoreFocus}
+			/>
+		</section>
+	);
 }

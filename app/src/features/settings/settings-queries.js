@@ -1,15 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-
 import { toast } from "sonner";
-import { signOut } from "firebase/auth";
 
+import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { isApiError } from "@/lib/api/api-error";
 
 import { useScopedMutation } from "@/features/auth/use-scoped-mutation";
-
 import { mutationSession } from "@/features/auth/session-scope";
-
 import {
 	sessionKey,
 	clearPreviousSessionQueries,
@@ -25,13 +22,14 @@ export function useUpdateProfile() {
 	return useScopedMutation({
 		mutationFn: updateProfile,
 
-		onSuccess: async (updatedUser, _values, uid, scope) => {
-			// Resolve the original user's profile cache key.
-			const key = sessionKey(uid);
+		onSuccess: async (updatedUser, _values, _uid, scope) => {
+			// Resolve the active user's profile cache key.
+			const key = sessionKey(auth.currentUser);
 
 			// Prevent pending queries from restoring outdated data.
 			await queryClient.cancelQueries({
 				queryKey: key,
+
 				exact: true,
 			});
 
@@ -47,6 +45,7 @@ export function useUpdateProfile() {
 				return;
 			}
 
+			// Update only the active session's profile.
 			queryClient.setQueryData(key, updatedUser);
 
 			toast.success("Profile updated successfully.");
@@ -100,10 +99,12 @@ export function useDeleteAccount() {
 				auth.currentUser === firebaseUser &&
 				mutationSession.isActive(scope, auth.currentUser)
 			) {
-				const key = sessionKey(scope.uid);
+				// Resolve the confirmed Firebase user's profile key.
+				const key = sessionKey(firebaseUser);
 
 				await queryClient.cancelQueries({
 					queryKey: key,
+
 					exact: true,
 				});
 
@@ -117,8 +118,10 @@ export function useDeleteAccount() {
 
 				clearPrivateMutations(queryClient);
 
-				clearPreviousSessionQueries(queryClient, scope.uid);
+				// Clear private queries except the confirmed profile.
+				clearPreviousSessionQueries(queryClient, key);
 
+				// Remove the confirmed profile from the active workspace.
 				queryClient.setQueryData(key, null);
 			}
 

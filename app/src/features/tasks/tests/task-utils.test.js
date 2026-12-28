@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { TASK_FILTER_DEFAULTS } from "./task-config.js";
+import { TASK_FILTER_DEFAULTS } from "../task-config.js";
 
 import {
 	filterTasks,
@@ -10,7 +10,7 @@ import {
 	getVisibleTaskGroups,
 	groupTasksByProject,
 	syncTaskDay,
-} from "./task-utils.js";
+} from "../task-utils.js";
 
 // Verify stable date references within a single day.
 test("preserves the task day snapshot within the same day", () => {
