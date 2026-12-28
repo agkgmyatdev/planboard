@@ -144,8 +144,11 @@ export async function register(values) {
 		}
 	}
 
-	// Notify the user after successful registration
-	toast.success("Account created. Check your verification email.");
+	// Notify the user to check both inbox and spam folders.
+	toast.success("Account created successfully", {
+		description:
+			"Check your inbox to verify your email. If you don't see it, check your spam folder.",
+	});
 }
 
 // Resend a verification email after confirming account credentials
@@ -177,8 +180,11 @@ export async function resendVerification(values) {
 		}
 	}
 
-	// Notify the user after sending the verification email
-	toast.success("Verification email sent. Check your inbox.");
+	// Notify the user after resending the verification email.
+	toast.success("Verification email sent", {
+		description:
+			"Check your inbox or spam folder for the verification link.",
+	});
 }
 
 // Request a password reset email
