@@ -302,6 +302,93 @@ test("does not log private Firebase error details", async (t) => {
 	);
 });
 
+// Verify that production authentication logs expose only safe codes.
+test("logs only sanitized Firebase error codes in production", async (t) => {
+	const { env } = await import("../src/config/env.ts");
+
+	const original = env.NODE_ENV;
+
+	env.NODE_ENV = "production";
+
+	t.after(() => {
+		env.NODE_ENV = original;
+	});
+
+	const cases = [
+		{
+			code: "app/invalid-credential",
+			expectedCode: "app/invalid-credential",
+		},
+		{
+			code: "auth/insufficient-permission",
+			expectedCode: "auth/insufficient-permission",
+		},
+		{
+			code: "private-code-marker",
+			expectedCode: "unknown",
+		},
+		{
+			code: undefined,
+			expectedCode: "unknown",
+		},
+	];
+
+	for (const { code, expectedCode } of cases) {
+		await t.test(expectedCode, async (subtest) => {
+			const errors = subtest.mock.method(
+				console,
+				"error",
+				() => {},
+			);
+
+			const { req, res, next } = createContext(subtest);
+
+			subtest.mock.method(
+				firebaseAdminAuth,
+				"verifyIdToken",
+				async () => {
+					throw Object.assign(
+						new Error("private-error-marker"),
+						{ code },
+					);
+				},
+			);
+
+			await assert.rejects(
+				() => requireAuth(req, res, next),
+				{
+					status: 503,
+					message:
+						"Authentication service is temporarily unavailable",
+				},
+			);
+
+			assert.equal(errors.mock.callCount(), 1);
+
+			assert.deepEqual(
+				errors.mock.calls[0].arguments,
+				[
+					"Firebase identity verification failed",
+					{ code: expectedCode },
+				],
+			);
+
+			const serialized = JSON.stringify(
+				errors.mock.calls[0].arguments,
+			);
+
+			assert.doesNotMatch(
+				serialized,
+				/private-(error|code)-marker|synthetic-token/,
+			);
+
+			assert.equal(next.mock.callCount(), 0);
+
+			assert.deepEqual(res.locals, {});
+		});
+	}
+});
+
 // Require recent authentication for sensitive operations.
 test("rejects outdated authentication sessions", async (t) => {
 	const { req, res, next } = createContext(t);
