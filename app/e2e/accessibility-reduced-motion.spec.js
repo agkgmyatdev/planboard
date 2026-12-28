@@ -183,27 +183,57 @@ test("opens task form options without animation", async ({
 	page,
 	workspace,
 }) => {
+	// Respect the user's reduced-motion preference.
 	await page.emulateMedia({
 		reducedMotion: "reduce",
 	});
 
+	// Populate the workspace to avoid duplicate empty-state actions.
+	workspace.tasks = [
+		{
+			id: "00000000-0000-4000-8000-000000000002",
+			title: "Write homepage copy",
+			description: "Draft the landing page.",
+			status: "TODO",
+			priority: "MEDIUM",
+			dueDate: null,
+			projectId: workspace.projects[0].id,
+			createdAt: "2026-01-01T00:00:00.000Z",
+			updatedAt: "2026-01-01T00:00:00.000Z",
+		},
+	];
+
+	// Open the authenticated tasks page.
 	await workspace.signIn("/tasks");
 
-	await page
-		.getByRole("button", {
-			name: "New task",
+	// Wait for the populated task list.
+	await expect(
+		page.getByText("Write homepage copy", {
 			exact: true,
-		})
-		.click();
+		}),
+	).toBeVisible();
 
+	// Locate the unique primary task creation action.
+	const trigger = page.getByRole("button", {
+		name: "New task",
+		exact: true,
+	});
+
+	await expect(trigger).toHaveCount(1);
+
+	await trigger.click();
+
+	// Verify that the task form is displayed.
 	const dialog = page.getByRole("dialog", {
 		name: "New task",
+		exact: true,
 	});
 
 	await expect(dialog).toBeVisible();
 
 	await expectNoMotion(dialog);
 
+	// Locate the advanced options trigger.
 	const moreOptions = dialog.getByRole("button", {
 		name: "More options",
 		exact: true,
@@ -211,6 +241,7 @@ test("opens task form options without animation", async ({
 
 	const chevron = moreOptions.locator("svg.transition-transform");
 
+	// Verify that the chevron transition is disabled.
 	await expectNoMotion(chevron);
 
 	// Preserve access to advanced form controls.
@@ -218,9 +249,13 @@ test("opens task form options without animation", async ({
 
 	await expect(dialog.getByLabel("Description (optional)")).toBeVisible();
 
+	// Dismiss the dialog without submitting data.
 	await page.keyboard.press("Escape");
 
 	await expect(dialog).toBeHidden();
+
+	// Preserve focus restoration.
+	await expect(trigger).toBeFocused();
 });
 
 // Verify reduced motion for destructive confirmation dialogs.
