@@ -44,12 +44,7 @@ export function useCreateProject() {
 	return useScopedMutation({
 		mutationFn: createProject,
 
-		onSuccess: (_project, _values, uid) => {
-			// Announce the successful creation.
-			toast.success("Project created successfully");
-
-			return refresh(uid);
-		},
+		onSuccess: (_project, _values, uid) => refresh(uid),
 	});
 }
 
@@ -60,12 +55,7 @@ export function useUpdateProject() {
 	return useScopedMutation({
 		mutationFn: updateProject,
 
-		onSuccess: (_project, _values, uid) => {
-			// Announce the successful update.
-			toast.success("Project updated successfully");
-
-			return refresh(uid);
-		},
+		onSuccess: (_project, _values, uid) => refresh(uid),
 	});
 }
 

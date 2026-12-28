@@ -88,9 +88,7 @@ export default function TaskProjectGroup({
 						<span
 							className={cn(
 								"text-sm font-semibold tabular-nums",
-
-								isComplete &&
-									"text-emerald-600 dark:text-emerald-400",
+								isComplete && "text-task-done",
 							)}>
 							{percentage}%
 						</span>
@@ -112,7 +110,7 @@ export default function TaskProjectGroup({
 					{isComplete && (
 						<p
 							role="status"
-							className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+							className="text-xs font-medium text-task-done">
 							All tasks completed
 						</p>
 					)}

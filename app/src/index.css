@@ -29,6 +29,8 @@
 	--color-ring: var(--ring);
 	--color-input: var(--input);
 	--color-border: var(--border);
+	--color-input-border: var(--input-border);
+	--color-ring: var(--ring);
 	--color-destructive: var(--destructive);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-accent: var(--accent);
@@ -68,12 +70,13 @@
 	--muted-foreground: #52525b;
 	--accent: #f4f4f5;
 	--accent-foreground: #18181b;
-	--destructive: oklch(0.577 0.245 27.325);
+	--destructive: #991b1b;
 	--border: #e4e4e7;
 	--input: #a1a1aa;
+	--input-border: #71717a;
 	--ring: #71717a;
 	--task-todo: #1d4ed8;
-	--task-in-progress: #a16207;
+	--task-in-progress: #854d0e;
 	--task-done: #047857;
 	--task-overdue: #b91c1c;
 	--priority-low: #0f766e;
@@ -111,7 +114,8 @@
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.552 0.016 285.938);
+	--input-border: #85858f;
+	--ring: #85858f;
 	--task-todo: #60a5fa;
 	--task-in-progress: #fbbf24;
 	--task-done: #34d399;
@@ -141,5 +145,23 @@
 	}
 	html {
 		@apply font-sans;
+	}
+}
+
+/* Respect the user's operating system motion preference. */
+@layer base {
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			/* Disable non-essential CSS animations. */
+			animation: none !important;
+
+			/* Apply visual state changes immediately. */
+			transition: none !important;
+
+			/* Avoid animated scrolling. */
+			scroll-behavior: auto !important;
+		}
 	}
 }

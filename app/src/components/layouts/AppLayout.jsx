@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
 import { useSession } from "@/features/auth/use-session";
+import { usePageTitle } from "@/lib/use-page-title";
 
 import BrandIcon from "../BrandIcon";
 import UserMenu from "../UserMenu";
@@ -38,6 +39,13 @@ export default function AppLayout() {
 		main.scrollIntoView({ block: "start" });
 	}
 
+	// Move focus to the main content after mobile navigation.
+	function focusMainContent() {
+		mainRef.current?.focus({
+			preventScroll: true,
+		});
+	}
+
 	// Match the current route to its navigation label.
 	const pageTitle =
 		pathname === "/settings"
@@ -45,16 +53,8 @@ export default function AppLayout() {
 			: (navItems.find((item) => item.to === pathname)?.label ??
 				"Workspace");
 
-	// Set the browser title and restore it when leaving the workspace.
-	useEffect(() => {
-		const previousTitle = document.title;
-
-		document.title = `${pageTitle} | PlanBoard`;
-
-		return () => {
-			document.title = previousTitle;
-		};
-	}, [pageTitle]);
+	// Synchronize the browser title with the current page.
+	usePageTitle(pageTitle);
 
 	// Move focus after a real pathname change.
 	useEffect(() => {
@@ -108,7 +108,7 @@ export default function AppLayout() {
 
 			{/* Desktop and tablet sidebar */}
 			<aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:flex-col">
-				{/* Navigate to the dashboard through the brand link */}
+				{/* Navigate to the dashboard through the brand link. */}
 				<Link
 					to="/"
 					aria-label="PlanBoard dashboard"
@@ -129,9 +129,9 @@ export default function AppLayout() {
 				{/* Sticky application header */}
 				<header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm md:px-6 lg:px-8">
 					{/* Mobile navigation trigger */}
-					<MobileNav />
+					<MobileNav onNavigateComplete={focusMainContent} />
 
-					{/* Navigate to the dashboard from the mobile header */}
+					{/* Navigate to the dashboard from the mobile header. */}
 					<Link
 						to="/"
 						aria-label="PlanBoard dashboard"

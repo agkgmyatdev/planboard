@@ -15,7 +15,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { Button } from "@/components/ui/button";
+
 import TextField from "@/components/TextField";
+import FormErrorAlert from "@/components/FormErrorAlert";
+import ResourceStatus from "@/components/ResourceStatus";
 
 import { auth } from "@/lib/firebase";
 import { createApiError, isApiError } from "@/lib/api/api-error";
@@ -372,6 +375,17 @@ export default function DeleteAccountDialog({ user }) {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 
+					{/* Announce account verification and deletion progress. */}
+					<ResourceStatus
+						message={
+							phase === "verifying"
+								? "Verifying your identity..."
+								: phase === "deleting"
+									? "Deleting your account..."
+									: ""
+						}
+					/>
+
 					<form
 						onSubmit={handleSubmit}
 						noValidate
@@ -485,14 +499,11 @@ export default function DeleteAccountDialog({ user }) {
 							</p>
 						)}
 
-						{/* Display sanitized form-level errors */}
-						{errors.root && (
-							<p
-								role="alert"
-								className="text-sm text-destructive">
-								{errors.root.message}
-							</p>
-						)}
+						{/* Announce sanitized account deletion failures. */}
+						<FormErrorAlert
+							message={errors.root?.message}
+							isPending={busy}
+						/>
 
 						<AlertDialogFooter>
 							{/* Prevent cancellation during an active request */}
