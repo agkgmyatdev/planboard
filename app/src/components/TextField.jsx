@@ -16,6 +16,7 @@ export default function TextField({
 	readOnly,
 	className,
 	required = false,
+	announceError = true,
 	"aria-describedby": describedBy,
 	"aria-invalid": invalid,
 	...inputProps
@@ -110,11 +111,11 @@ export default function TextField({
 				)}
 			</div>
 
-			{/* Keep the live region mounted for dynamic errors. */}
+			{/* Preserve error descriptions without redundant announcements. */}
 			<p
 				id={errorId}
-				aria-live="polite"
-				aria-atomic="true"
+				aria-live={announceError ? "polite" : undefined}
+				aria-atomic={announceError ? true : undefined}
 				className={error ? "text-sm text-destructive" : "sr-only"}>
 				{error ?? ""}
 			</p>

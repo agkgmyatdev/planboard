@@ -10,8 +10,8 @@ import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
 import { registerSchema } from "@/features/auth/auth-schemas";
-
 import { register, loginWithGoogle } from "@/features/auth/auth-actions";
+import AuthValidationFeedback from "@/features/auth/AuthValidationFeedback";
 
 export default function RegisterPage() {
 	// Initialize programmatic navigation.
@@ -91,6 +91,7 @@ export default function RegisterPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Register"
 			title="Create your account"
 			description="Get started with your PlanBoard workspace."
 			footer={
@@ -103,6 +104,11 @@ export default function RegisterPage() {
 					</Link>
 				</span>
 			}>
+			<AuthValidationFeedback
+				errors={errors}
+				isPending={isPending}
+			/>
+
 			<form
 				onSubmit={onSubmit}
 				noValidate
@@ -117,6 +123,7 @@ export default function RegisterPage() {
 					placeholder="Full name"
 					autoComplete="name"
 					disabled={isPending}
+					announceError={false}
 					error={errors.name?.message}
 					{...form.register("name")}
 				/>
@@ -130,6 +137,7 @@ export default function RegisterPage() {
 					placeholder="you@example.com"
 					autoComplete="email"
 					disabled={isPending}
+					announceError={false}
 					error={errors.email?.message}
 					{...form.register("email")}
 				/>
@@ -145,6 +153,7 @@ export default function RegisterPage() {
 						autoComplete="new-password"
 						aria-describedby="register-password-hint"
 						disabled={isPending}
+						announceError={false}
 						error={errors.password?.message}
 						{...form.register("password")}
 					/>

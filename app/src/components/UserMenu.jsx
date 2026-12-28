@@ -9,6 +9,7 @@ import {
 	MonitorIcon,
 	SignOutIcon,
 	GearSixIcon,
+	UserIcon,
 } from "@phosphor-icons/react";
 
 import { logout } from "@/features/auth/auth-actions";
@@ -42,13 +43,6 @@ export default function UserMenu({ user }) {
 	// Resolve the user's display name.
 	const displayName = user.name?.trim() || "PlanBoard user";
 
-	// Generate initials for the profile avatar.
-	const initials = displayName
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((word) => word.charAt(0).toUpperCase())
-		.join("");
-
 	// Serialize sign-out with other authentication operations.
 	function handleLogout(event) {
 		event.preventDefault();
@@ -68,17 +62,23 @@ export default function UserMenu({ user }) {
 					type="button"
 					variant="ghost"
 					className="h-11 gap-2 px-2"
-					aria-label="Open account menu">
-					{/* Display the profile photo or initials */}
-					<Avatar className="size-8">
+					aria-label={`${displayName}, open account menu`}>
+					{/* Decorative profile photo or fallback icon */}
+					<Avatar
+						className="size-8"
+						aria-hidden="true">
 						<AvatarImage
 							src={getSafeAvatarUrl(user.avatarUrl)}
 							alt=""
 							referrerPolicy="no-referrer"
 						/>
 
-						<AvatarFallback className="bg-muted text-xs font-semibold">
-							{initials}
+						<AvatarFallback className="bg-muted">
+							<UserIcon
+								weight="bold"
+								className="size-4 text-muted-foreground"
+								aria-hidden="true"
+							/>
 						</AvatarFallback>
 					</Avatar>
 
@@ -87,7 +87,7 @@ export default function UserMenu({ user }) {
 						{displayName}
 					</span>
 
-					{/* Dropdown menu indicator */}
+					{/* Decorative dropdown menu indicator */}
 					<CaretDownIcon
 						aria-hidden="true"
 						className="size-4 text-muted-foreground"

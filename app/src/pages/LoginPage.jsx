@@ -11,6 +11,7 @@ import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
 import { loginSchema } from "@/features/auth/auth-schemas";
+import AuthValidationFeedback from "@/features/auth/AuthValidationFeedback";
 
 import {
 	login,
@@ -122,6 +123,7 @@ export default function LoginPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Login"
 			title="Welcome back"
 			description="Log in to your PlanBoard account."
 			footer={
@@ -134,6 +136,11 @@ export default function LoginPage() {
 					</Link>
 				</span>
 			}>
+			<AuthValidationFeedback
+				errors={errors}
+				isPending={isPending}
+			/>
+
 			<form
 				onSubmit={onSubmit}
 				noValidate
@@ -148,6 +155,7 @@ export default function LoginPage() {
 					placeholder="you@example.com"
 					autoComplete="email"
 					disabled={isPending}
+					announceError={false}
 					error={errors.email?.message}
 					{...form.register("email")}
 				/>
@@ -162,6 +170,7 @@ export default function LoginPage() {
 						placeholder="Enter your password"
 						autoComplete="current-password"
 						disabled={isPending}
+						announceError={false}
 						error={errors.password?.message}
 						{...form.register("password")}
 					/>

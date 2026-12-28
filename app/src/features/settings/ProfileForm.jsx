@@ -5,6 +5,9 @@ import { SpinnerIcon } from "@phosphor-icons/react";
 import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
+import FormErrorAlert from "@/components/FormErrorAlert";
+import ResourceStatus from "@/components/ResourceStatus";
+
 import { Button } from "@/components/ui/button";
 
 import { profileFormSchema } from "./settings-schemas";
@@ -31,6 +34,12 @@ export default function ProfileForm({ user }) {
 
 	// Prevent duplicate submissions while saving.
 	const isPending = mutation.isPending || isSubmitting;
+
+	// Allow an explicit retry after a form-level server error.
+	const canRetry = errors.root?.type === "server" && !errors.name;
+
+	// Preserve validation and pending-state protection.
+	const canSave = isDirty && (isValid || canRetry) && !isPending;
 
 	// Submit the validated profile information.
 	const onSubmit = form.handleSubmit(async (values) => {
@@ -61,68 +70,70 @@ export default function ProfileForm({ user }) {
 	});
 
 	return (
-		<form
-			onSubmit={onSubmit}
-			noValidate
-			aria-busy={isPending}
-			className="flex flex-col gap-5">
-			{/* Editable display name */}
-			<div className="space-y-2">
-				<TextField
-					id="profile-name"
-					label="Full name"
-					type="text"
-					required
-					aria-describedby="profile-name-hint"
-					autoComplete="name"
-					placeholder="Enter your full name"
-					readOnly={isPending}
-					error={errors.name?.message}
-					{...form.register("name")}
+		<>
+			{/* Announce profile updates outside the busy form. */}
+			<ResourceStatus message={isPending ? "Saving profile..." : ""} />
+
+			<form
+				onSubmit={onSubmit}
+				noValidate
+				aria-busy={isPending}
+				className="flex flex-col gap-5">
+				{/* Editable display name */}
+				<div className="space-y-2">
+					<TextField
+						id="profile-name"
+						label="Full name"
+						type="text"
+						required
+						aria-describedby="profile-name-hint"
+						autoComplete="name"
+						placeholder="Enter your full name"
+						readOnly={isPending}
+						error={errors.name?.message}
+						{...form.register("name")}
+					/>
+
+					{/* Associate profile guidance with the input. */}
+					<p
+						id="profile-name-hint"
+						className="text-xs text-muted-foreground">
+						This name will appear on your PlanBoard profile.
+					</p>
+				</div>
+
+				{/* Announce sanitized profile update failures. */}
+				<FormErrorAlert
+					message={errors.root?.message}
+					isPending={isPending}
 				/>
 
-				{/* Associate profile guidance with the input. */}
-				<p
-					id="profile-name-hint"
-					className="text-xs text-muted-foreground">
-					This name will appear on your PlanBoard profile.
-				</p>
-			</div>
+				{/* Profile form actions */}
+				<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+					{/* Restore the last saved values. */}
+					<Button
+						type="button"
+						variant="outline"
+						disabled={!isDirty || isPending}
+						onClick={() => form.reset()}>
+						Reset
+					</Button>
 
-			{/* Display sanitized form-level errors */}
-			{errors.root && (
-				<p
-					role="alert"
-					className="text-sm text-destructive">
-					{errors.root.message}
-				</p>
-			)}
+					{/* Save or explicitly retry validated changes. */}
+					<Button
+						type="submit"
+						disabled={!canSave}>
+						{isPending && (
+							<SpinnerIcon
+								aria-hidden="true"
+								className="size-4 animate-spin"
+							/>
+						)}
 
-			{/* Profile form actions */}
-			<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-				{/* Restore the last saved values */}
-				<Button
-					type="button"
-					variant="outline"
-					disabled={!isDirty || isPending}
-					onClick={() => form.reset()}>
-					Reset
-				</Button>
-
-				{/* Save validated profile changes */}
-				<Button
-					type="submit"
-					disabled={!isDirty || !isValid || isPending}>
-					{isPending && (
-						<SpinnerIcon
-							aria-hidden="true"
-							className="size-4 animate-spin"
-						/>
-					)}
-
-					{isPending ? "Saving..." : "Save changes"}
-				</Button>
-			</div>
-		</form>
+						{isPending ? "Saving..." : "Save changes"}
+					</Button>
+				</div>
+			</form>
+		</>
 	);
 }

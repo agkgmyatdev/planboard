@@ -23,6 +23,7 @@ import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
 import SelectField from "@/components/SelectField";
+import FormErrorAlert from "@/components/FormErrorAlert";
 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -184,7 +185,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 			<Collapsible
 				open={showAdvanced}
 				onOpenChange={setAdvancedOpen}>
-				{/* Display toggle only in create mode */}
+				{/* Display toggle only in create mode. */}
 				{!isEdit && (
 					<CollapsibleTrigger asChild>
 						<Button
@@ -208,7 +209,7 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 					</CollapsibleTrigger>
 				)}
 
-				{/* Show selected values when collapsed */}
+				{/* Show selected values when collapsed. */}
 				{!showAdvanced && (
 					<div className="flex flex-wrap gap-2 pt-2">
 						<Badge
@@ -315,14 +316,12 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 				</CollapsibleContent>
 			</Collapsible>
 
-			{/* Display sanitized server errors */}
-			{errors.root && (
-				<div
-					role="alert"
-					className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-					{errors.root.message}
-				</div>
-			)}
+			{/* Announce sanitized server errors through a persistent alert. */}
+			<FormErrorAlert
+				message={errors.root?.message}
+				isPending={isSaving}
+				className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+			/>
 
 			{/* Responsive form actions */}
 			<div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

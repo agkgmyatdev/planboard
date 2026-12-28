@@ -227,12 +227,17 @@ test("saves only the normalized name and persists the updated profile", async ({
 		}),
 	).toBeDisabled();
 
-	// Confirm the header uses the updated profile.
-	await expect(
-		page.getByRole("button", {
-			name: "Open account menu",
-		}),
-	).toContainText(updatedName);
+	// Verify the updated visible and accessible account menu name.
+	const accountMenu = page.getByRole("button", {
+		name: `${updatedName}, open account menu`,
+		exact: true,
+	});
+
+	await expect(accountMenu).toContainText(updatedName);
+
+	await expect(accountMenu).toHaveAccessibleName(
+		`${updatedName}, open account menu`,
+	);
 
 	// Verify that only the supported name field is sent.
 	expect(profileWrites(workspace)).toEqual([
@@ -255,9 +260,11 @@ test("saves only the normalized name and persists the updated profile", async ({
 
 	await expect(page).toHaveURL("/");
 
+	// Open the menu using the updated accessible name.
 	await page
 		.getByRole("button", {
-			name: "Open account menu",
+			name: `${updatedName}, open account menu`,
+			exact: true,
 		})
 		.click();
 
@@ -275,6 +282,13 @@ test("saves only the normalized name and persists the updated profile", async ({
 	await page.reload();
 
 	await expect(form.getByLabel("Full name")).toHaveValue(updatedName);
+
+	await expect(
+		page.getByRole("button", {
+			name: `${updatedName}, open account menu`,
+			exact: true,
+		}),
+	).toBeVisible();
 
 	expect(profileWrites(workspace)).toHaveLength(1);
 });

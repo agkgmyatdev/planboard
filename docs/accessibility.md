@@ -1,114 +1,196 @@
-# Accessibility
+# PlanBoard Accessibility
 
 ## Overview
 
-PlanBoard aims to provide an accessible and inclusive
-experience across desktop and mobile web browsers.
+PlanBoard aims to provide an accessible, inclusive,
+and consistent web application experience across
+desktop and mobile devices.
 
-Accessibility improvements must preserve usability,
-security, application behavior, and visual consistency.
+Accessibility improvements are designed to preserve
+application functionality, security, performance,
+and visual consistency.
 
 ## Accessibility Target
 
-PlanBoard targets WCAG 2.2 Level AA.
+PlanBoard targets the Web Content Accessibility
+Guidelines (WCAG) 2.2 Level AA.
 
 This target does not represent formal certification
 or verified full conformance.
 
-## Implemented Accessibility Features
+## Accessibility Features
 
 ### Navigation
 
-- Semantic navigation landmarks.
+- Semantic HTML landmarks.
 - Accessible navigation labels.
-- Active route indicators.
+- Logical heading hierarchy.
+- Descriptive browser page titles.
 - Skip-to-content navigation.
 - Visible keyboard focus indicators.
 - Route focus management.
-- Page change announcements.
-- Accessible error page landmarks.
-- Semantic heading hierarchy.
+- Accessible mobile navigation.
+- Focus restoration after menu dismissal.
 
-### Forms
+### Authentication and Forms
 
-- Associated input labels.
-- Accessible validation messages.
+- Associated form labels.
+- Accessible field descriptions.
 - Invalid field indicators.
 - Accessible password visibility controls.
-- Accessible authentication forms.
-- Accessible profile and security forms.
-- Accessible project and task forms.
-- Accessible account deletion confirmation.
+- Keyboard form submission.
+- Accessible validation feedback.
+- Reduced duplicate validation announcements.
+- Accessible server error messages.
+
+### Projects and Tasks
+
+- Accessible project and task actions.
+- Keyboard-accessible filters.
+- Expandable project and task groups.
+- Accessible completion indicators.
+- Text-based task status and priority labels.
+- Accessible loading and empty states.
+- Pending mutation announcements.
+- Mutation failure feedback.
+- Successful mutation feedback.
 
 ### Dialogs
 
-- Accessible dialog titles and descriptions.
-- Keyboard focus management.
-- Focus restoration after dialog dismissal.
+- Accessible dialog and alert dialog roles.
+- Associated dialog titles and descriptions.
+- Initial focus management.
+- Keyboard focus trapping.
+- Focus restoration after dismissal.
+- Safe initial focus for destructive confirmations.
 - Pending mutation dismissal protection.
-- Accessible confirmation dialogs.
-- Accessible mutation feedback.
+- Scrollable content at enlarged text sizes.
 
-### Application Feedback
+### Dashboard
 
-- Accessible loading states.
-- Accessible error states.
-- Accessible empty states.
-- Resource status announcements.
-- Dashboard status announcements.
-- Pending mutation announcements.
-- Mutation failure announcements.
-- Success notifications.
+- Semantic heading hierarchy.
+- Meaningful statistics labels.
+- Text-based chart summaries.
+- Accessible project progress indicators.
+- Text-based deadline information.
+- Non-animated task status charts.
+
+### Account Settings
+
+- Accessible account menu names.
+- Decorative profile avatar indicators.
+- Accessible appearance controls.
+- Accessible profile forms.
+- Accessible password change forms.
+- Accessible account deletion confirmation.
 
 ### Visual Accessibility
 
-- Light and dark theme support.
-- Semantic task status colors.
-- Visible focus indicators.
-- Text-based task status information.
-- Reduced-motion support for selected animations.
-- Non-animated dashboard chart rendering.
+- Light and dark themes.
+- Improved semantic text contrast.
+- Improved destructive action contrast.
+- Improved input boundary contrast.
+- Responsive layouts.
+- Enlarged text support.
+- Reduced-motion preference support.
+- Forced-colors focus improvements.
 
-## Automated Verification
+## Automated Accessibility Testing
 
-Run the frontend checks from the repository root:
+PlanBoard uses Playwright and axe-core to detect
+automated accessibility violations.
 
-    npm --prefix app run lint
-    npm --prefix app test
-    npm --prefix app run build
+The accessibility test suite covers WCAG Level A
+and Level AA rules.
 
-A valid frontend environment configuration is required
-for the production build.
+### Test Coverage
 
-### Verification Baseline
+| Category               | Tests |
+| ---------------------- | ----: |
+| Public pages           |    16 |
+| Private pages          |    16 |
+| Form validation states |    12 |
+| Workspace dialogs      |    28 |
+| Mobile navigation      |     2 |
+| Total                  |    74 |
 
-Date: December 27, 2026
+### Browser Configuration
 
-| Check                     | Result  |
-| ------------------------- | ------- |
-| Frontend tests            | 138/138 |
-| Failed tests              | 0       |
-| ESLint                    | Passed  |
-| Frontend production build | Passed  |
+- Browser: Chromium.
+- Desktop viewport: 1280 × 800 CSS pixels.
+- Mobile viewport: 320 × 640 CSS pixels.
+- Color schemes: Light and dark.
+- Reduced-motion preference enabled for axe scans.
+- Isolated authentication and API fixtures.
+- Disposable project and task data.
 
-The baseline was verified using a temporary copy
-of the frontend and placeholder build configuration.
+The browser tests do not require production
+authentication credentials or production data.
+
+### Run Accessibility Tests
+
+From the repository root:
+
+    npm --prefix app run test:e2e -- e2e/accessibility-axe.spec.js
+
+Generate an HTML report:
+
+    npm --prefix app run test:e2e -- e2e/accessibility-axe.spec.js --reporter=list,html
+
+Open the generated report:
+
+    cd app
+    npx playwright show-report
+
+## Accessibility Audit History
+
+### Initial Detailed Audit
+
+The initial detailed accessibility audit identified
+issues affecting:
+
+- Dialog reflow at enlarged text sizes.
+- Light-theme completion text contrast.
+- Amber status and priority text contrast.
+- Destructive action text contrast.
+- Dark-theme input boundary contrast.
+- Account menu accessible names.
+- Public route browser titles.
+- Mobile navigation focus management.
+- Reduced-motion preferences.
+- Validation and mutation announcements.
+
+### Remediation
+
+Accessibility remediation was implemented in the
+following areas:
+
+| Area                      | Implementation |
+| ------------------------- | -------------- |
+| Dialog reflow             | Improved       |
+| Completion colors         | Improved       |
+| Amber semantic colors     | Improved       |
+| Destructive action colors | Improved       |
+| Input boundaries          | Improved       |
+| Account menu names        | Improved       |
+| Page titles               | Improved       |
+| Mobile focus management   | Improved       |
+| Reduced motion            | Improved       |
+| Validation announcements  | Improved       |
+| Dialog announcements      | Improved       |
+| Mutation announcements    | Improved       |
+| Forced-colors focus       | Improved       |
+
+Implementation status does not independently
+establish WCAG conformance.
 
 ## Lighthouse Accessibility Audit
 
-### Audit Environment
+Audit date: December 27, 2026.
 
-- Date: December 27, 2026.
-- Browser: Google Chrome.
-- Application: Local development frontend.
-- Audit mode: Navigation.
-- Category: Accessibility.
-- Devices: Desktop and simulated mobile.
+Browser: Google Chrome.
 
-The following results were reported during
-local browser verification.
-
-### Final Page Results
+### Page Results
 
 | Page            | Desktop | Mobile |
 | --------------- | ------: | -----: |
@@ -121,196 +203,190 @@ local browser verification.
 | Settings        |     100 |    100 |
 | Average         |     100 |    100 |
 
-### Audit Summary
+These are historical local audit results for the
+tested browser configuration and page states.
 
-- Total page audits: 14.
-- Perfect accessibility scores: 14.
-- Average desktop score: 100.
-- Average mobile score: 100.
+A Lighthouse accessibility score of 100 does not
+establish full WCAG conformance.
 
-These results apply to the tested page states
-and browser configuration.
+### Dialog Snapshot Results
 
-A Lighthouse score of 100 does not establish
-full WCAG 2.2 Level AA conformance.
+| Dialog         | Desktop | Mobile |
+| -------------- | ------: | -----: |
+| Create Project |   23/23 |  23/23 |
+| Edit Project   |   23/23 |  23/23 |
+| Delete Project |   21/21 |  21/21 |
+| Create Task    |   23/23 |  23/23 |
+| Edit Task      |   23/23 |  23/23 |
+| Delete Task    |   21/21 |  21/21 |
+| Delete Account |   23/23 |  23/23 |
 
-### Resolved Accessibility Issues
+The dialog snapshot results represent passed
+automated checks, rather than percentage scores.
 
-The dashboard and settings pages initially received
-accessibility scores of 98 because their heading
-hierarchies skipped heading levels.
+## Axe-Core Audit Results
 
-The shared CardTitle component was updated to support
-semantic HTML heading elements.
+Audit date: December 28, 2026.
 
-Section titles now use level-two headings, while
-subsection titles preserve their level-three headings.
+Verified baseline commit: 6e5b73b.
 
-Both pages received scores of 100 after the fix.
+| Metric                        |                    Result |
+| ----------------------------- | ------------------------: |
+| Total tests                   |                        74 |
+| Passed tests                  |                        74 |
+| Failed tests                  |                         0 |
+| Pass rate                     |                      100% |
+| Reported automated violations |                         0 |
+| Duration                      | Approximately 2.8 minutes |
 
-Related commit:
+### Results by Category
 
-    96013f1 fix(a11y): correct dashboard and settings heading hierarchy
+| Category          | Passed |
+| ----------------- | -----: |
+| Public pages      |  16/16 |
+| Private pages     |  16/16 |
+| Form validation   |  12/12 |
+| Workspace dialogs |  28/28 |
+| Mobile navigation |    2/2 |
 
-## Dialog Accessibility Audit
+### Findings Requiring Manual Review
 
-The following dialog states require
-confirmed Snapshot audit results:
+The automated report contained manual-review
+attachments in 34 test cases.
 
-| Dialog         | Desktop | Mobile  |
-| -------------- | ------- | ------- |
-| Create Project | Pending | Pending |
-| Edit Project   | Pending | Pending |
-| Delete Project | Pending | Pending |
-| Create Task    | Pending | Pending |
-| Edit Task      | Pending | Pending |
-| Delete Task    | Pending | Pending |
-| Delete Account | Pending | Pending |
+| Rule              | Affected scans |
+| ----------------- | -------------: |
+| aria-hidden-focus |             30 |
+| color-contrast    |              8 |
 
-Preliminary Snapshot results were reported,
-but their interpretation as accessibility scores
-or passed-audit counts has not been confirmed.
+Some scans contained both rules.
 
-Dialog verification must not be marked as passed
-until the actual audit reports are reviewed.
+These findings were not automated test failures.
 
-## Manual Accessibility Audit
+Manual verification is required to determine
+whether the reported elements present actual
+accessibility barriers.
 
-Use a disposable test account and non-production data.
+### Additional Remediation
 
-### Keyboard Navigation
+Subsequent accessibility improvements were recorded
+in commit c3917bf:
 
-- [ ] Skip-to-content link is keyboard accessible.
-- [ ] Keyboard focus remains visible.
-- [ ] Tab order follows a logical sequence.
-- [ ] Interactive controls work without a mouse.
-- [ ] Dropdown menus support keyboard navigation.
-- [ ] Dialogs maintain focus while open.
-- [ ] Dialogs restore focus when closed.
-- [ ] Route changes move focus appropriately.
+- Mobile navigation focus.
+- Project save announcements.
+- Forced-colors focus indicators.
 
-### Authentication
+The final regression results for this later commit
+must be recorded separately from the verified
+74-test baseline.
 
-- [ ] Login fields have accessible names.
-- [ ] Registration fields have accessible names.
-- [ ] Password visibility controls are accessible.
-- [ ] Validation errors are associated with fields.
-- [ ] Password reset feedback is announced.
+## Manual Keyboard Testing
 
-### Projects
+PlanBoard has received successful manual keyboard
+verification results during development.
 
-- [ ] Project creation works using a keyboard.
-- [ ] Project editing works using a keyboard.
-- [ ] Project deletion confirmation is accessible.
-- [ ] Pending and failed mutations provide feedback.
-- [ ] Focus remains meaningful after deletion.
+Previously reported passing areas include:
 
-### Tasks
+- Application layout.
+- Login.
+- Registration.
+- Password recovery.
+- Dashboard.
+- Projects.
+- Tasks.
+- Settings.
+- Dialog focus trapping.
+- Dialog focus restoration.
 
-- [ ] Task creation works using a keyboard.
-- [ ] Task editing works using a keyboard.
-- [ ] Task completion controls have accessible names.
-- [ ] Task filters are keyboard accessible.
-- [ ] Task groups can be expanded using a keyboard.
-- [ ] Task deletion confirmation is accessible.
-- [ ] Pending and failed mutations provide feedback.
+Repeat affected keyboard checks after significant
+changes to navigation, forms, or dialogs.
 
-### Dashboard
+## Screen Reader Testing
 
-- [ ] Dashboard headings follow a logical hierarchy.
-- [ ] Statistics have meaningful labels.
-- [ ] Chart information has an equivalent text summary.
-- [ ] Deadline information is understandable without color.
-- [ ] Loading and error feedback is announced.
+### Test Environment
 
-### Settings
+- Operating system: Ubuntu.
+- Screen reader: Orca.
+- Browser: Google Chrome or Chromium.
 
-- [ ] Profile forms are keyboard accessible.
-- [ ] Theme controls have accessible names.
-- [ ] Password change errors are announced.
-- [ ] Account deletion confirmation is accessible.
+### Verification Scope
 
-### Screen Reader
+- Navigation landmarks.
+- Browser page titles.
+- Form labels and descriptions.
+- Password visibility controls.
+- Form validation messages.
+- Dialog titles and descriptions.
+- Pending resource operations.
+- Failed mutations.
+- Successful mutations.
+- Focus restoration.
 
-Recommended Linux screen reader:
+Historical manual screen reader verification
+reported passing results across the main
+application sections.
 
-- Orca on Ubuntu.
+However, complete speech-output verification
+for every updated dialog and mutation state
+has not been independently established.
 
-Verification checklist:
+## Release Verification
 
-- [ ] Page titles are meaningful.
-- [ ] Navigation landmarks are announced.
-- [ ] Form labels are announced correctly.
-- [ ] Validation errors are announced.
-- [ ] Dialog titles and descriptions are announced.
-- [ ] Loading messages are announced.
-- [ ] Pending mutations are announced.
-- [ ] Mutation failures are announced.
-- [ ] Success feedback is announced without duplication.
+Before production deployment:
 
-### Visual Accessibility
-
-- [ ] Light theme text contrast is sufficient.
-- [ ] Dark theme text contrast is sufficient.
-- [ ] Interactive controls are visually distinguishable.
-- [ ] Keyboard focus is clearly visible.
-- [ ] Status information does not rely on color alone.
-- [ ] Content remains usable at 200% zoom.
-- [ ] Content remains usable at 320 CSS pixels.
-- [ ] Reduced-motion preferences are respected.
-
-### Browser Audit
-
-- [x] Login page accessibility audit.
-- [x] Registration page accessibility audit.
-- [x] Forgot password page accessibility audit.
-- [x] Dashboard accessibility audit.
-- [x] Projects page accessibility audit.
-- [x] Tasks page accessibility audit.
-- [x] Settings page accessibility audit.
-- [ ] Open dialog accessibility audit.
-
-## Verification Status
-
-| Verification                 | Status  |
-| ---------------------------- | ------- |
-| Accessibility implementation | Done    |
-| Frontend automated tests     | Passed  |
-| ESLint                       | Passed  |
-| Production build             | Passed  |
-| Desktop Lighthouse audit     | Passed  |
-| Mobile Lighthouse audit      | Passed  |
-| Dialog accessibility audit   | Pending |
-| Manual keyboard verification | Pending |
-| Screen reader verification   | Pending |
-| Full visual verification     | Pending |
+- Run frontend lint checks.
+- Run frontend unit tests.
+- Run the complete browser test suite.
+- Run the axe-core accessibility suite.
+- Review unresolved manual findings.
+- Verify updated screen reader announcements.
+- Verify the deployed application.
+- Document remaining accessibility limitations.
 
 ## Known Limitations
 
-- Automated accessibility scanning is not yet
-  integrated into the test suite.
-- Dialog Snapshot audit results require confirmation.
-- Manual keyboard verification remains pending.
-- Screen reader verification remains pending.
-- Full visual accessibility verification remains pending.
-- WCAG 2.2 Level AA conformance has not been established.
+- Automated accessibility testing cannot detect
+  every WCAG violation.
+- Manual-review findings require human evaluation.
+- Cross-browser and assistive-technology coverage
+  remains limited.
+- Production authentication flows require
+  separate accessibility verification.
+- Full WCAG 2.2 Level AA conformance has not
+  been established.
 
-## Release Requirements
+## Ongoing Maintenance
 
-Before a production release:
+Accessibility is an ongoing development
+responsibility.
 
-1. Run all frontend checks.
-2. Complete the outstanding accessibility checks.
-3. Resolve identified accessibility defects.
-4. Repeat affected accessibility checks.
-5. Document unresolved limitations.
+New features and component changes should preserve:
 
-Accessibility improvements should continue throughout
-development, testing, and future maintenance.
+- Keyboard accessibility.
+- Accessible names and descriptions.
+- Semantic structure.
+- Visible focus.
+- Appropriate color contrast.
+- Accessible application feedback.
+- Responsive and enlarged text layouts.
+
+Accessibility regression tests must remain enabled
+and should be extended when new functionality
+introduces additional interactive states.
 
 ## References
 
-- https://www.w3.org/TR/WCAG22/
-- https://www.w3.org/WAI/test-evaluate/
-- https://developer.chrome.com/docs/lighthouse/
-- https://help.gnome.org/orca/
+- WCAG 2.2:
+  https://www.w3.org/TR/WCAG22/
+
+- W3C Accessibility Evaluation:
+  https://www.w3.org/WAI/test-evaluate/
+
+- Playwright Accessibility Testing:
+  https://playwright.dev/docs/accessibility-testing
+
+- Lighthouse:
+  https://developer.chrome.com/docs/lighthouse/
+
+- Orca:
+  https://help.gnome.org/orca/

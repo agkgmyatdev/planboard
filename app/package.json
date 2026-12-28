@@ -37,6 +37,7 @@
         "zod": "^4.6.7"
     },
     "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
         "@eslint/js": "^10.0.1",
         "@playwright/test": "^1.66.1",
         "@types/node": "^26.6.12",
@@ -48,5 +49,6 @@
         "eslint-plugin-react-refresh": "^0.5.8",
         "globals": "^17.15.1",
         "vite": "^8.4.6"
-    }
+    },
+    "license": "MIT"
 }
