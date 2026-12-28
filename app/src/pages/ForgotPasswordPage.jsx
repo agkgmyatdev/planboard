@@ -12,6 +12,7 @@ import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
 import { resetPassword } from "@/features/auth/auth-actions";
 import { forgotPasswordSchema } from "@/features/auth/auth-schemas";
+import AuthValidationFeedback from "@/features/auth/AuthValidationFeedback";
 
 export default function ForgotPasswordPage() {
 	// Track the shared authentication operation.
@@ -57,6 +58,7 @@ export default function ForgotPasswordPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Forgot Password"
 			title="Reset your password"
 			description="Enter your email to receive a password reset link."
 			footer={
@@ -66,6 +68,11 @@ export default function ForgotPasswordPage() {
 					Back to log in
 				</Link>
 			}>
+			<AuthValidationFeedback
+				errors={errors}
+				isPending={isPending}
+			/>
+
 			{/* Show a generic reset confirmation */}
 			{isSent ? (
 				<div
@@ -96,14 +103,16 @@ export default function ForgotPasswordPage() {
 					noValidate
 					aria-busy={isPending}
 					className="flex flex-col gap-5">
-					{/* Account email address */}
+					{/* Required account email address */}
 					<TextField
 						id="email"
 						label="Email"
 						type="email"
+						required
 						placeholder="you@example.com"
 						autoComplete="email"
 						disabled={isPending}
+						announceError={false}
 						error={errors.email?.message}
 						{...form.register("email")}
 					/>

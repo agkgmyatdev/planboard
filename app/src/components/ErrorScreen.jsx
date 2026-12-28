@@ -1,8 +1,8 @@
 import { useId } from "react";
-
 import { WarningCircleIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
+import { usePageTitle } from "@/lib/use-page-title";
 
 // Display a shared, theme-aware error screen.
 export default function ErrorScreen({
@@ -11,14 +11,21 @@ export default function ErrorScreen({
 	fullScreen = true,
 	children,
 }) {
+	// Set the title only when the error owns the full page.
+	usePageTitle(fullScreen ? title : null);
+
 	// Associate the screen with its accessible heading.
 	const headingId = useId();
 
+	// Use a main landmark only outside the workspace layout.
+	const Container = fullScreen ? "main" : "section";
+
 	return (
-		<section
+		<Container
 			aria-labelledby={headingId}
 			className={cn(
 				"grid place-items-center px-6 py-12",
+
 				fullScreen ? "min-h-svh bg-background" : "min-h-[50vh]",
 			)}>
 			<div className="w-full max-w-sm space-y-6 text-center">
@@ -50,6 +57,6 @@ export default function ErrorScreen({
 					{children}
 				</div>
 			</div>
-		</section>
+		</Container>
 	);
 }

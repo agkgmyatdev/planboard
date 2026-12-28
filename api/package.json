@@ -14,7 +14,7 @@
     },
     "keywords": [],
     "author": "",
-    "license": "ISC",
+    "license": "MIT",
     "type": "module",
     "dependencies": {
         "@prisma/adapter-pg": "^7.10.1",
@@ -36,7 +36,7 @@
         "@types/pg": "^8.23.1",
         "prisma": "^7.10.1",
         "tsx": "^4.23.16",
-        "typescript": "^7.0.2"
+        "typescript": "^7.1.2"
     },
     "overrides": {
         "@prisma/config": {

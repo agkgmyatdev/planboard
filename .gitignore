@@ -53,6 +53,9 @@ lerna-debug.log*
 playwright-report/
 test-results/
 
+# Playwright authentication state
+/e2e/.auth/
+
 # Deployment artifacts
 .vercel/
 .netlify/

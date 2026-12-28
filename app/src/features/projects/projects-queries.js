@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useSession } from "@/features/auth/use-session";
-
 import { useScopedMutation } from "@/features/auth/use-scoped-mutation";
 
 import { projectKeys, taskKeys } from "@/lib/user-query-keys";
@@ -45,13 +44,7 @@ export function useCreateProject() {
 	return useScopedMutation({
 		mutationFn: createProject,
 
-		onSuccess: (_project, _values, uid) => {
-			toast.success("Project created successfully");
-
-			return refresh(uid);
-		},
-
-		onError: () => toast.error("Could not create project"),
+		onSuccess: (_project, _values, uid) => refresh(uid),
 	});
 }
 
@@ -62,13 +55,7 @@ export function useUpdateProject() {
 	return useScopedMutation({
 		mutationFn: updateProject,
 
-		onSuccess: (_project, _values, uid) => {
-			toast.success("Project updated successfully");
-
-			return refresh(uid);
-		},
-
-		onError: () => toast.error("Could not update project"),
+		onSuccess: (_project, _values, uid) => refresh(uid),
 	});
 }
 
@@ -82,6 +69,7 @@ export function useDeleteProject() {
 		mutationFn: deleteProject,
 
 		onSuccess: async (_data, _id, uid) => {
+			// Announce the successful deletion.
 			toast.success("Project deleted successfully");
 
 			// Refresh only the affected user's projects and tasks.
@@ -93,7 +81,5 @@ export function useDeleteProject() {
 				}),
 			]);
 		},
-
-		onError: () => toast.error("Could not delete project"),
 	});
 }

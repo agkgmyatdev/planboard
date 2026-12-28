@@ -1,5 +1,5 @@
 // Identify application errors without trusting arbitrary properties.
-export class ApiError extends Error {
+class ApiError extends Error {
 	constructor(status, message, fieldErrors = {}) {
 		super(message);
 

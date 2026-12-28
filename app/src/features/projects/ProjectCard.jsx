@@ -8,6 +8,8 @@ import {
 	TrashIcon,
 } from "@phosphor-icons/react";
 
+import { DEFAULT_PROJECT_COLOR, getProjectColor } from "./project-colors";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -28,20 +30,22 @@ import {
 
 import { cn } from "@/lib/utils";
 
-// Display an expandable project card
+// Display an expandable project card.
 export default function ProjectCard({ project, stats, onEdit, onDelete }) {
-	// Store the action until the dropdown has closed
+	// Preserve the action button for dialog focus restoration.
+	const actionsRef = useRef(null);
+
+	// Store the action until the dropdown has closed.
 	const pendingAction = useRef(null);
 
-	// Format the project creation date
+	// Format the project creation date.
 	const createdOn = new Date(project.createdAt).toLocaleDateString();
 
-	// Resolve the configured project color
-	const projectColor = /^#[0-9a-fA-F]{6}$/.test(project.color ?? "")
-		? project.color
-		: "#6366f1";
+	// Resolve the configured project color.
+	const projectColor =
+		getProjectColor(project.color) ?? DEFAULT_PROJECT_COLOR;
 
-	// Determine whether all project tasks are completed
+	// Determine whether all project tasks are completed.
 	const isComplete =
 		stats != null &&
 		stats.totalTasks > 0 &&
@@ -103,6 +107,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 						<DropdownMenu modal={false}>
 							<DropdownMenuTrigger asChild>
 								<Button
+									ref={actionsRef}
 									type="button"
 									variant="ghost"
 									size="icon"
@@ -119,12 +124,15 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 								align="end"
 								className="w-40"
 								onCloseAutoFocus={(event) => {
+									// Read and clear the selected action.
 									const action = pendingAction.current;
 
 									pendingAction.current = null;
 
+									// Transfer focus to the requested dialog.
 									if (action) {
 										event.preventDefault();
+
 										action();
 									}
 								}}>
@@ -132,7 +140,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 								<DropdownMenuItem
 									onSelect={() => {
 										pendingAction.current = () =>
-											onEdit(project);
+											onEdit(project, actionsRef.current);
 									}}>
 									<PencilSimpleIcon aria-hidden="true" />
 									Edit project
@@ -145,7 +153,10 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 									variant="destructive"
 									onSelect={() => {
 										pendingAction.current = () =>
-											onDelete(project);
+											onDelete(
+												project,
+												actionsRef.current,
+											);
 									}}>
 									<TrashIcon aria-hidden="true" />
 									Delete project
@@ -169,8 +180,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 							<span
 								className={cn(
 									"text-sm font-semibold tabular-nums",
-									isComplete &&
-										"text-emerald-600 dark:text-emerald-400",
+									isComplete && "text-task-done",
 								)}>
 								{stats.percentage}%
 							</span>
@@ -191,7 +201,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 						{isComplete && (
 							<p
 								role="status"
-								className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+								className="text-xs font-medium text-task-done">
 								All tasks completed
 							</p>
 						)}
@@ -231,7 +241,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 										Completed
 									</p>
 
-									<p className="mt-1 text-xl font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+									<p className="mt-1 text-xl font-semibold text-task-done tabular-nums">
 										{stats.completedTasks}
 									</p>
 								</div>

@@ -7,6 +7,8 @@ import { PROJECT_COLORS, projectFormSchema } from "./project-config";
 import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
+import FormErrorAlert from "@/components/FormErrorAlert";
+
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -22,7 +24,13 @@ const COLOR_LABELS = {
 };
 
 // Shared form for creating and editing projects.
-export default function ProjectForm({ project, onSave, onDone, isPending }) {
+export default function ProjectForm({
+	project,
+	onSave,
+	onSaved,
+	onCancel,
+	isPending,
+}) {
 	const isEdit = Boolean(project);
 
 	// Initialize validated form values.
@@ -53,7 +61,8 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 
 		try {
 			await onSave(body);
-			onDone();
+
+			onSaved();
 		} catch (error) {
 			// Restrict API errors to project form fields.
 			applyApiError(error, form.setError, [
@@ -76,10 +85,12 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 			noValidate
 			aria-busy={isSaving}
 			className="flex min-w-0 flex-col gap-5">
-			{/* Project name */}
+			{/* Required project name */}
 			<TextField
 				id="project-name"
 				label="Project name"
+				type="text"
+				required
 				placeholder="Enter project name"
 				autoComplete="off"
 				error={errors.name?.message}
@@ -110,18 +121,27 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 					{...form.register("description")}
 				/>
 
-				{errors.description && (
-					<p
-						id="project-description-error"
-						className="text-sm text-destructive">
-						{errors.description.message}
-					</p>
-				)}
+				{/* Keep validation messages in a mounted live region. */}
+				<p
+					id="project-description-error"
+					aria-live="polite"
+					aria-atomic="true"
+					className={
+						errors.description
+							? "text-sm text-destructive"
+							: "sr-only"
+					}>
+					{errors.description?.message ?? ""}
+				</p>
 			</div>
 
 			{/* Accessible project color picker */}
 			<fieldset
 				className="min-w-0 space-y-3"
+				aria-invalid={errors.color ? true : undefined}
+				aria-describedby={
+					errors.color ? "project-color-error" : undefined
+				}
 				disabled={isSaving}>
 				<legend className="text-sm font-medium">Project color</legend>
 
@@ -141,9 +161,9 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 							className={cn(
 								"flex size-11 items-center justify-center rounded-full",
 								"ring-offset-2 ring-offset-background transition-shadow",
-								"focus-visible:outline-2 focus-visible:outline-ring",
 								"disabled:opacity-50",
 								color === option && "ring-2 ring-foreground",
+								"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 							)}
 							style={{ backgroundColor: option }}>
 							{/* Indicate the selected color */}
@@ -160,21 +180,24 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 					))}
 				</div>
 
-				{errors.color && (
-					<p className="text-sm text-destructive">
-						{errors.color.message}
-					</p>
-				)}
+				{/* Associate color validation with the group. */}
+				<p
+					id="project-color-error"
+					aria-live="polite"
+					aria-atomic="true"
+					className={
+						errors.color ? "text-sm text-destructive" : "sr-only"
+					}>
+					{errors.color?.message ?? ""}
+				</p>
 			</fieldset>
 
-			{/* Display sanitized server errors */}
-			{errors.root && (
-				<p
-					role="alert"
-					className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-					{errors.root.message}
-				</p>
-			)}
+			{/* Announce sanitized server errors through a persistent alert. */}
+			<FormErrorAlert
+				message={errors.root?.message}
+				isPending={isSaving}
+				className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+			/>
 
 			{/* Responsive form actions */}
 			<div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
@@ -182,7 +205,7 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 					type="button"
 					variant="outline"
 					className="min-h-11"
-					onClick={onDone}
+					onClick={onCancel}
 					disabled={isSaving}>
 					Cancel
 				</Button>

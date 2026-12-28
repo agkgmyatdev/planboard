@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-
-import { onIdTokenChanged } from "firebase/auth";
-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { onIdTokenChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
 import { AuthContext } from "./auth-context";
 import { sessionOptions } from "./session";
+
 import {
 	clearPreviousSessionQueries,
 	clearPrivateMutations,
+	sessionKey,
 } from "./session-cache";
-
 import { mutationSession } from "./session-scope";
 
 // Synchronize Firebase authentication with the application profile.
@@ -32,6 +31,7 @@ export default function AuthProvider({ children }) {
 
 			const next = {
 				user: nextUser,
+
 				emailVerified: nextUser?.emailVerified === true,
 			};
 
@@ -57,7 +57,7 @@ export default function AuthProvider({ children }) {
 			// Remove obsolete query data.
 			clearPreviousSessionQueries(
 				queryClient,
-				next.emailVerified ? nextUser.uid : null,
+				next.emailVerified ? sessionKey(nextUser) : null,
 			);
 
 			// Expose the new authentication state.
@@ -98,11 +98,17 @@ export default function AuthProvider({ children }) {
 	const value = useMemo(
 		() => ({
 			firebaseUid,
+
 			sessionId,
+
 			user,
+
 			isAuthReady,
+
 			isLoading,
+
 			error,
+
 			retrySession: refetch,
 		}),
 		[firebaseUid, sessionId, user, isAuthReady, isLoading, error, refetch],

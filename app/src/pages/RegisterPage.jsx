@@ -10,8 +10,8 @@ import GoogleSignInButton from "@/features/auth/GoogleSignInButton";
 import { applyAuthError } from "@/features/auth/auth-errors";
 import { useAuthOperation } from "@/features/auth/use-auth-operation";
 import { registerSchema } from "@/features/auth/auth-schemas";
-
 import { register, loginWithGoogle } from "@/features/auth/auth-actions";
+import AuthValidationFeedback from "@/features/auth/AuthValidationFeedback";
 
 export default function RegisterPage() {
 	// Initialize programmatic navigation.
@@ -91,6 +91,7 @@ export default function RegisterPage() {
 
 	return (
 		<AuthCard
+			pageTitle="Register"
 			title="Create your account"
 			description="Get started with your PlanBoard workspace."
 			footer={
@@ -103,52 +104,66 @@ export default function RegisterPage() {
 					</Link>
 				</span>
 			}>
+			<AuthValidationFeedback
+				errors={errors}
+				isPending={isPending}
+			/>
+
 			<form
 				onSubmit={onSubmit}
 				noValidate
 				aria-busy={isPending}
 				className="flex flex-col gap-5">
-				{/* User display name */}
+				{/* Required user display name */}
 				<TextField
 					id="name"
 					label="Name"
 					type="text"
+					required
 					placeholder="Full name"
 					autoComplete="name"
 					disabled={isPending}
+					announceError={false}
 					error={errors.name?.message}
 					{...form.register("name")}
 				/>
 
-				{/* Email address */}
+				{/* Required email address */}
 				<TextField
 					id="email"
 					label="Email"
 					type="email"
+					required
 					placeholder="you@example.com"
 					autoComplete="email"
 					disabled={isPending}
+					announceError={false}
 					error={errors.email?.message}
 					{...form.register("email")}
 				/>
 
-				{/* New account password */}
+				{/* Required new account password */}
 				<div className="space-y-2">
 					<TextField
 						id="password"
 						label="Password"
 						type="password"
+						required
 						placeholder="Create a password"
 						autoComplete="new-password"
+						aria-describedby="register-password-hint"
 						disabled={isPending}
+						announceError={false}
 						error={errors.password?.message}
 						{...form.register("password")}
 					/>
 
-					{/* Provide clear password guidance */}
-					<p className="text-xs leading-relaxed text-muted-foreground">
-						Use at least 12 characters and choose a password you
-						don't use elsewhere.
+					{/* Associate password requirements with the input. */}
+					<p
+						id="register-password-hint"
+						className="text-xs leading-relaxed text-muted-foreground">
+						Use 12–128 characters and choose a password you don't
+						use elsewhere.
 					</p>
 				</div>
 

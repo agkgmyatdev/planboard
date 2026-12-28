@@ -28,16 +28,6 @@ async function verifyFirebaseIdentity(req: Request): Promise<DecodedIdToken> {
 		// Verify the ID token and check for token revocation.
 		decodedToken = await firebaseAdminAuth.verifyIdToken(token, true);
 	} catch (error) {
-		// Log only the Firebase error code during development.
-		if (
-			env.NODE_ENV === "development" &&
-			typeof error === "object" &&
-			error !== null &&
-			"code" in error
-		) {
-			console.error("Firebase verification error:", error.code);
-		}
-
 		// Handle invalid, expired, or revoked tokens.
 		if (isFirebaseAuthError(error)) {
 			throw createHttpError(401, "Invalid or expired session");
