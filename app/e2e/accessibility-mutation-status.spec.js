@@ -17,25 +17,6 @@ async function expectSuccessNotification(page, message) {
 	).toBeVisible();
 }
 
-// Verify pending feedback outside aria-busy content.
-async function expectPendingStatus(page, message) {
-	const status = page.getByRole("status").filter({
-		hasText: message,
-	});
-
-	await expect(status).toHaveText(message);
-
-	await expect
-		.poll(() =>
-			status.evaluate(
-				(element) => element.closest('[aria-busy="true"]') === null,
-			),
-		)
-		.toBe(true);
-
-	return status;
-}
-
 // Verify failed requests and explicit recovery.
 async function verifyMutationFeedback({
 	page,
@@ -45,6 +26,7 @@ async function verifyMutationFeedback({
 	submit,
 	pendingMessage,
 	successMessage,
+	successFeedback,
 }) {
 	// Control the failed API response.
 	let release;
@@ -62,6 +44,10 @@ async function verifyMutationFeedback({
 
 	// Confirm that the error region exists before submission.
 	const alert = scope.getByRole("alert");
+	const pendingStatus = page
+		.getByRole("status")
+		.or(page.locator('[aria-live="polite"][aria-atomic="true"]'))
+		.filter({ hasText: pendingMessage });
 
 	await expect(alert).toHaveText("");
 
@@ -70,7 +56,14 @@ async function verifyMutationFeedback({
 
 		await expect.poll(() => fault.attempts.length).toBe(1);
 
-		await expectPendingStatus(page, pendingMessage);
+		await expect(pendingStatus).toHaveText(pendingMessage);
+		await expect
+			.poll(() =>
+				pendingStatus.evaluate(
+					(element) => element.closest('[aria-busy="true"]') === null,
+				),
+			)
+			.toBe(true);
 
 		// Never announce success before server confirmation.
 		await expect(
@@ -95,18 +88,20 @@ async function verifyMutationFeedback({
 	).toHaveCount(0);
 
 	// Verify that the pending announcement is cleared.
-	await expect(
-		page.getByRole("status").filter({
-			hasText: pendingMessage,
-		}),
-	).toHaveCount(0);
+	await expect(pendingStatus).toHaveCount(0);
 
 	// Allow only an explicit retry.
 	fault.recover();
 
 	await submit();
 
-	await expectSuccessNotification(page, successMessage);
+	if (successFeedback) {
+		await expect(successFeedback).toBeVisible();
+		await expect(successFeedback).toHaveText(successMessage);
+		await expect(successFeedback).toHaveAttribute("aria-live", "polite");
+	} else {
+		await expectSuccessNotification(page, successMessage);
+	}
 
 	expect(fault.attempts).toHaveLength(1);
 }
@@ -129,8 +124,14 @@ test("announces project creation progress failure and success", async ({
 		name: "New project",
 	});
 
+	const liveRegion = dialog.locator('[data-slot="project-save-progress"]');
+	await expect(liveRegion).toHaveText("");
+	await expect(liveRegion).toHaveAttribute("aria-live", "polite");
+	await expect(liveRegion).toHaveAttribute("aria-atomic", "true");
+
 	await dialog.getByLabel("Project name").fill("Accessibility project");
 
+	const result = page.locator('[data-slot="project-save-result"]');
 	await verifyMutationFeedback({
 		page,
 		pathname: "/api/projects",
@@ -147,9 +148,12 @@ test("announces project creation progress failure and success", async ({
 
 		pendingMessage: "Saving project...",
 		successMessage: "Project created successfully",
+		successFeedback: result,
 	});
 
 	await expect(dialog).toBeHidden();
+
+	await expect(page.getByRole("button", { name: "New project" })).toBeFocused();
 
 	await expect(
 		page.getByText("Accessibility project", {

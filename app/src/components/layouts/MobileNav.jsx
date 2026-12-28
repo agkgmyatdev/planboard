@@ -98,7 +98,7 @@ export default function MobileNav({ onNavigateComplete }) {
 			<SheetContent
 				side="left"
 				onCloseAutoFocus={handleCloseAutoFocus}
-				className="w-72 max-w-[85vw] border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+				className="w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
 				{/* Mobile sidebar header */}
 				<SheetHeader className="border-b border-sidebar-border px-5 py-4 pr-14">
 					{/* Navigate to the dashboard. */}

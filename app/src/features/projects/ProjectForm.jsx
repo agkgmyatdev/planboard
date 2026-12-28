@@ -24,7 +24,13 @@ const COLOR_LABELS = {
 };
 
 // Shared form for creating and editing projects.
-export default function ProjectForm({ project, onSave, onDone, isPending }) {
+export default function ProjectForm({
+	project,
+	onSave,
+	onSaved,
+	onCancel,
+	isPending,
+}) {
 	const isEdit = Boolean(project);
 
 	// Initialize validated form values.
@@ -56,7 +62,7 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 		try {
 			await onSave(body);
 
-			onDone();
+			onSaved();
 		} catch (error) {
 			// Restrict API errors to project form fields.
 			applyApiError(error, form.setError, [
@@ -199,7 +205,7 @@ export default function ProjectForm({ project, onSave, onDone, isPending }) {
 					type="button"
 					variant="outline"
 					className="min-h-11"
-					onClick={onDone}
+					onClick={onCancel}
 					disabled={isSaving}>
 					Cancel
 				</Button>

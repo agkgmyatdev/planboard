@@ -393,6 +393,7 @@ test("locks pending project submission and prevents dialog dismissal", async ({
 	});
 
 	const dialog = await openCreateProject(page, "Pending project");
+	const saveProgress = dialog.locator('[data-slot="project-save-progress"]');
 
 	try {
 		await dialog
@@ -405,9 +406,7 @@ test("locks pending project submission and prevents dialog dismissal", async ({
 		await expect.poll(() => fault.attempts.length).toBe(1);
 
 		// Wait for the dialog's mutation pending state.
-		await expect(dialog.getByRole("status")).toHaveText(
-			"Saving project...",
-		);
+		await expect(saveProgress).toHaveText("Saving project...");
 
 		// Disable submission while the request is pending.
 		await expect(
@@ -431,9 +430,7 @@ test("locks pending project submission and prevents dialog dismissal", async ({
 		await expect(dialog).toHaveAttribute("data-state", "open");
 
 		// Confirm the mutation remains pending.
-		await expect(dialog.getByRole("status")).toHaveText(
-			"Saving project...",
-		);
+		await expect(saveProgress).toHaveText("Saving project...");
 	} finally {
 		// Always release the pending response.
 		release();

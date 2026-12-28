@@ -283,6 +283,14 @@ export default function ProjectsView() {
 				</Button>
 			</div>
 
+		{/* Show save feedback near the project action. */}
+		<ProjectFormDialog
+			open={formOpen}
+			project={editing}
+			onOpenChange={setFormOpen}
+			onCloseAutoFocus={restoreFocus}
+		/>
+
 			{/* Controlled search and filter panel */}
 			<div className="rounded-xl border bg-card p-4">
 				<ProjectFilters
@@ -322,14 +330,6 @@ export default function ProjectsView() {
 
 			{/* Render loading, error, empty, or project list */}
 			{renderContent()}
-
-			{/* Shared dialog for creating and editing projects */}
-			<ProjectFormDialog
-				open={formOpen}
-				project={editing}
-				onOpenChange={setFormOpen}
-				onCloseAutoFocus={restoreFocus}
-			/>
 
 			{/* Confirm project deletion */}
 			<DeleteProjectDialog

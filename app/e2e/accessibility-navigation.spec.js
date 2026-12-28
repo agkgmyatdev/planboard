@@ -1,5 +1,21 @@
 import { test, expect } from "./fixtures/workspace.js";
 
+test("shows an outline on keyboard focus in forced colors", async ({ page }) => {
+	await page.emulateMedia({ forcedColors: "active" });
+	await page.goto("/login");
+
+	const login = page.getByRole("button", { name: "Log in", exact: true });
+	await expect(login).toHaveCSS("outline-style", "none");
+
+	await page.getByRole("link", { name: "Forgot password?" }).focus();
+	await page.keyboard.press("Tab");
+
+	await expect(login).toBeFocused();
+	await expect(login).toHaveCSS("outline-style", "solid");
+	await expect(login).toHaveCSS("outline-width", "2px");
+	await expect(login).toHaveCSS("outline-offset", "2px");
+});
+
 // Define desktop and mobile test viewports.
 const viewports = [
 	{

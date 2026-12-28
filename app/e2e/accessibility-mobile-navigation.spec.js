@@ -6,6 +6,36 @@ const mobileViewport = {
 	height: 812,
 };
 
+test("scrolls the focused drawer link into view with enlarged text", async ({
+	page,
+	workspace,
+}) => {
+	await page.setViewportSize({ width: 320, height: 300 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await workspace.signIn("/projects");
+	await page.evaluate(() => {
+		document.documentElement.style.fontSize = "200%";
+	});
+
+	const trigger = page.getByRole("button", { name: "Open menu" });
+	await trigger.press("Enter");
+
+	const drawer = page.getByRole("dialog");
+	await expect(drawer).toBeVisible();
+	await drawer.getByRole("link", { name: "PlanBoard dashboard" }).focus();
+
+	for (const name of ["Dashboard", "Projects", "Tasks"]) {
+		await page.keyboard.press("Tab");
+		const link = drawer.getByRole("link", { name, exact: true });
+		await expect(link).toBeFocused();
+		await expect(link).toBeInViewport({ ratio: 0.75 });
+	}
+
+	await page.keyboard.press("Escape");
+	await expect(drawer).toBeHidden();
+	await expect(trigger).toBeFocused();
+});
+
 // Verify that mobile navigation focuses the destination content.
 test("focuses main content after mobile navigation", async ({
 	page,
