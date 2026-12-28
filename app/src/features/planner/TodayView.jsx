@@ -1,6 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 
-import { ClockIcon, SunIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import {
+	ClockIcon,
+	SunIcon,
+	CheckCircleIcon,
+	PlusIcon,
+} from "@phosphor-icons/react";
+
+import { Button } from "@/components/ui/button";
 
 import ResourceStatus from "@/components/ResourceStatus";
 
@@ -47,7 +54,7 @@ export default function TodayView() {
 	// Synchronize the current local calendar day.
 	const now = useTaskDay();
 
-	// Manage the task edit dialog.
+	// Manage create and edit dialog state.
 	const [editing, setEditing] = useState(null);
 
 	const [formOpen, setFormOpen] = useState(false);
@@ -108,6 +115,15 @@ export default function TodayView() {
 		needsProjects,
 	);
 
+	// Open the task dialog in create mode.
+	function openCreate(event) {
+		rememberOpener(event.currentTarget);
+
+		setEditing(null);
+
+		setFormOpen(true);
+	}
+
 	// Open the existing task edit dialog.
 	const openEdit = useCallback(
 		(task, opener) => {
@@ -141,18 +157,27 @@ export default function TodayView() {
 
 	return (
 		<section className="flex min-w-0 flex-col gap-6">
-			{/* Display the daily planner heading. */}
-			<div className="space-y-1">
-				<h1
-					ref={fallbackRef}
-					tabIndex={-1}
-					className="text-2xl font-semibold tracking-tight">
-					Today
-				</h1>
+			{/* Page heading and primary task action. */}
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div className="space-y-1">
+					<h1 className="text-2xl font-semibold tracking-tight">
+						Today
+					</h1>
 
-				<p className="text-sm text-muted-foreground">
-					{dateFormatter.format(now)}
-				</p>
+					<p className="text-sm text-muted-foreground">
+						{dateFormatter.format(now)}
+					</p>
+				</div>
+
+				{/* Create a task with today's date preselected. */}
+				<Button
+					ref={fallbackRef}
+					type="button"
+					onClick={openCreate}
+					className="min-h-11 w-full sm:w-auto">
+					<PlusIcon aria-hidden="true" />
+					New task
+				</Button>
 			</div>
 
 			{/* Announce task resource transitions. */}
@@ -229,8 +254,15 @@ export default function TodayView() {
 				<ResourceEmptyState
 					icon={CheckCircleIcon}
 					title="Nothing scheduled for today"
-					description="You have no overdue or scheduled tasks for today."
-				/>
+					description="You have no overdue or scheduled tasks for today.">
+					<Button
+						type="button"
+						onClick={openCreate}
+						className="min-h-11">
+						<PlusIcon aria-hidden="true" />
+						New task
+					</Button>
+				</ResourceEmptyState>
 			)}
 
 			{/* Display the daily planner task sections. */}
@@ -270,10 +302,11 @@ export default function TodayView() {
 				</div>
 			)}
 
-			{/* Reuse the existing task edit dialog. */}
+			{/* Shared dialog for creating and editing tasks. */}
 			<TaskFormDialog
 				open={formOpen}
 				task={editing}
+				defaultToToday
 				onOpenChange={handleFormOpenChange}
 				onCloseAutoFocus={restoreFocus}
 			/>
