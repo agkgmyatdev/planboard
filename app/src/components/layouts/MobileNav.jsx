@@ -12,6 +12,7 @@ import {
 } from "../ui/sheet";
 
 import { Button } from "../ui/button";
+
 import BrandIcon from "../BrandIcon";
 import SidebarNav from "./SidebarNav";
 
@@ -83,44 +84,49 @@ export default function MobileNav({ onNavigateComplete }) {
 		<Sheet
 			open={open}
 			onOpenChange={handleOpenChange}>
-			{/* Mobile menu trigger */}
+			{/* Mobile menu trigger. */}
 			<SheetTrigger asChild>
 				<Button
+					type="button"
 					variant="ghost"
 					size="icon"
-					className="size-11 md:hidden"
+					className="size-11 shrink-0 rounded-lg md:hidden"
 					aria-label="Open menu">
-					<ListIcon aria-hidden="true" />
+					<ListIcon
+						aria-hidden="true"
+						className="size-5"
+					/>
 				</Button>
 			</SheetTrigger>
 
-			{/* Mobile navigation drawer */}
+			{/* Compact mobile navigation drawer. */}
 			<SheetContent
 				side="left"
 				onCloseAutoFocus={handleCloseAutoFocus}
-				className="w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
-				{/* Mobile sidebar header */}
-				<SheetHeader className="border-b border-sidebar-border px-5 py-4 pr-14">
+				className="gap-0 overflow-y-auto overscroll-contain border-sidebar-border bg-sidebar p-0 text-sidebar-foreground shadow-none data-[side=left]:w-72 max-w-[85vw] data-[side=left]:sm:max-w-[85vw]">
+				{/* Compact mobile sidebar header. */}
+				<SheetHeader className="shrink-0 gap-1 border-b border-sidebar-border px-3 py-3 pr-14">
 					{/* Navigate to the dashboard. */}
 					<SheetTitle className="text-lg font-semibold tracking-tight">
 						<Link
 							to="/"
 							aria-label="PlanBoard dashboard"
 							onClick={handleNavigate}
-							className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-							<BrandIcon className="size-9" />
+							className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+							{/* Display the existing PlanBoard logo. */}
+							<BrandIcon className="size-8" />
 
-							<span>PlanBoard</span>
+							<span className="min-w-0 truncate">PlanBoard</span>
 						</Link>
 					</SheetTitle>
 
-					{/* Accessible navigation description */}
+					{/* Accessible navigation description. */}
 					<SheetDescription className="sr-only">
 						Main navigation
 					</SheetDescription>
 				</SheetHeader>
 
-				{/* Navigate using the shared sidebar links. */}
+				{/* Render shared workspace navigation links. */}
 				<SidebarNav onNavigate={handleNavigate} />
 			</SheetContent>
 		</Sheet>
