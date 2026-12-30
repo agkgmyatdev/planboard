@@ -24,7 +24,7 @@ test("scrolls the focused drawer link into view with enlarged text", async ({
 	await expect(drawer).toBeVisible();
 	await drawer.getByRole("link", { name: "PlanBoard dashboard" }).focus();
 
-	for (const name of ["Dashboard", "Projects", "Tasks"]) {
+	for (const name of ["Dashboard", "Today", "Projects", "Tasks"]) {
 		await page.keyboard.press("Tab");
 		const link = drawer.getByRole("link", { name, exact: true });
 		await expect(link).toBeFocused();

@@ -65,6 +65,10 @@ const privateRoutes = [
 		heading: /PlanBoard Tester/,
 	},
 	{
+		path: "/today",
+		heading: "Today",
+	},
+	{
 		path: "/projects",
 		heading: "Projects",
 	},
@@ -119,6 +123,29 @@ const dialogs = [
 		action: "Delete task",
 		role: "alertdialog",
 		title: "Delete task?",
+	},
+	{
+		path: "/today",
+		trigger: "New task",
+		role: "dialog",
+		title: "New task",
+		label: "New task on /today",
+	},
+	{
+		path: "/today",
+		resource: "Review keyboard navigation",
+		action: "Edit task",
+		role: "dialog",
+		title: "Edit task",
+		label: "Edit task on /today",
+	},
+	{
+		path: "/today",
+		resource: "Review keyboard navigation",
+		action: "Delete task",
+		role: "alertdialog",
+		title: "Delete task?",
+		label: "Delete task on /today",
 	},
 	{
 		path: "/settings",
@@ -232,6 +259,21 @@ async function expectPageHeading(page, heading) {
 
 // Wait for populated workspace content instead of loading states.
 async function openWorkspace(page, workspace, path) {
+	// Cover all planner groups without changing fixtures for other pages.
+	if (path === "/today") {
+		workspace.tasks = workspace.tasks.map((task) => {
+			if (task.title === taskTitle) {
+				return { ...task, dueDate: "2026-01-15T00:00:00.000Z" };
+			}
+
+			if (task.title === "Review screen reader support") {
+				return { ...task, dueDate: "2026-01-14T00:00:00.000Z" };
+			}
+
+			return task;
+		});
+	}
+
 	await workspace.signIn(path);
 
 	const route = privateRoutes.find((item) => item.path === path);
@@ -263,6 +305,21 @@ async function openWorkspace(page, workspace, path) {
 					exact: true,
 				}),
 			).toBeVisible();
+
+			break;
+
+		case "/today":
+			for (const name of ["Overdue", "Due Today", "Completed · Due today"]) {
+				await expect(
+					page.getByRole("list", { name, exact: true }),
+				).toBeVisible();
+			}
+
+			await expect(
+				page.getByRole("progressbar", {
+					name: "Tasks due today completion",
+				}),
+			).toHaveAttribute("aria-valuenow", "50");
 
 			break;
 
@@ -438,7 +495,7 @@ for (const viewport of viewports) {
 
 			// Scan all open workspace dialogs.
 			for (const definition of dialogs) {
-				test(`dialog ${definition.title}`, async ({
+				test(`dialog ${definition.label ?? definition.title}`, async ({
 					page,
 					workspace,
 				}) => {
@@ -456,6 +513,46 @@ for (const viewport of viewports) {
 					await expect(dialog).toBeHidden();
 				});
 			}
+
+			// Scan the open rescheduling menu with both available actions.
+			test("rescheduling menu on /today", async ({ page, workspace }) => {
+				await openWorkspace(page, workspace, "/today");
+
+				await expectTheme(page, theme);
+
+				const trigger = page.getByRole("button", {
+					name: "Actions for Review screen reader support",
+					exact: true,
+				});
+
+				await trigger.click();
+				const menu = page.getByRole("menu");
+
+				for (const name of ["Move to today", "Move to tomorrow"]) {
+					await expect(
+						menu.getByRole("menuitem", { name, exact: true }),
+					).toBeVisible();
+				}
+
+				await expectNoAccessibilityViolations(page);
+
+				await page.keyboard.press("Escape");
+				await expect(menu).toBeHidden();
+				await expect(trigger).toBeFocused();
+			});
+
+			// Scan the empty planner separately from its populated state.
+			test("empty planner on /today", async ({ page, workspace }) => {
+				workspace.tasks = [];
+
+				await workspace.signIn("/today");
+				await expectPageHeading(page, "Today");
+				await expect(
+					page.getByText("Nothing scheduled for today", { exact: true }),
+				).toBeVisible();
+				await expectTheme(page, theme);
+				await expectNoAccessibilityViolations(page);
+			});
 
 			// Scan the mobile navigation drawer.
 			if (viewport.name === "mobile") {

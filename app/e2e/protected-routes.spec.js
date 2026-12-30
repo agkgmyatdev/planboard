@@ -36,6 +36,7 @@ async function expectReturnDestination(page, pathname, search = "") {
 test.describe("Protected routes", () => {
 	const routes = [
 		{ name: "dashboard", pathname: "/" },
+		{ name: "today", pathname: "/today" },
 		{ name: "projects", pathname: "/projects" },
 		{ name: "tasks", pathname: "/tasks" },
 		{ name: "settings", pathname: "/settings" },
