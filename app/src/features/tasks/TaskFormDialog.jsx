@@ -17,6 +17,7 @@ export default function TaskFormDialog({
 	open,
 	onOpenChange,
 	task,
+	defaultToToday = false,
 	onCloseAutoFocus,
 }) {
 	// Initialize task mutations.
@@ -63,7 +64,7 @@ export default function TaskFormDialog({
 				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={preventPendingDismissal}
 				onInteractOutside={preventPendingDismissal}>
-				{/* Dialog heading */}
+				{/* Dialog heading. */}
 				<DialogHeader className="pr-8">
 					<DialogTitle className="text-xl font-semibold tracking-tight">
 						{task ? "Edit task" : "New task"}
@@ -79,11 +80,12 @@ export default function TaskFormDialog({
 				{/* Announce saving outside the busy form. */}
 				<ResourceStatus message={isPending ? "Saving task..." : ""} />
 
-				{/* Mount a fresh form whenever the dialog opens */}
+				{/* Mount a fresh form whenever the dialog opens. */}
 				{open && (
 					<TaskForm
 						key={task?.id ?? "new"}
 						task={task}
+						defaultToToday={defaultToToday}
 						onSave={saveTask}
 						onDone={() => onOpenChange(false)}
 						isPending={isPending}

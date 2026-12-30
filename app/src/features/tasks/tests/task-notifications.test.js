@@ -64,3 +64,33 @@ test("does not expose task titles in notifications", () => {
 		"Task updated successfully",
 	);
 });
+
+// Verify confirmed task rescheduling.
+test("announces confirmed task rescheduling", () => {
+    assert.equal(
+        getTaskUpdateSuccessMessage(
+            {
+                dueDate: "2026-12-30T00:00:00.000Z",
+            },
+            {
+                dueDate: "2026-12-30",
+            },
+        ),
+        "Task rescheduled successfully",
+    );
+});
+
+// Avoid announcing an unconfirmed deadline update.
+test("uses general feedback for mismatched deadlines", () => {
+    assert.equal(
+        getTaskUpdateSuccessMessage(
+            {
+                dueDate: "2026-12-29T00:00:00.000Z",
+            },
+            {
+                dueDate: "2026-12-30",
+            },
+        ),
+        "Task updated successfully",
+    );
+});
