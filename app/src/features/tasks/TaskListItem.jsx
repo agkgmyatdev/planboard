@@ -3,6 +3,7 @@ import { memo, useId, useRef } from "react";
 import {
 	CalendarBlankIcon,
 	DotsThreeIcon,
+	FolderSimpleIcon,
 	PencilSimpleIcon,
 	TrashIcon,
 } from "@phosphor-icons/react";
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { cn } from "@/lib/utils";
+import { getLocalDateInputValue } from "@/lib/date-utils";
 
 import { useUpdateTask } from "./tasks-queries";
 
@@ -46,10 +48,25 @@ const DUE_DATE_STYLES = {
 	upcoming: "border-transparent bg-task-todo/10 text-task-todo",
 };
 
-// Render an interactive task item inside a project group.
-function TaskListItem({ task, now, onEdit, onDelete }) {
+// Render an interactive task item.
+function TaskListItem({
+	task,
+	now,
+	projectName,
+	projectColor,
+	onEdit,
+	rescheduleFocusRef,
+	enableRescheduling = false,
+	onDelete,
+}) {
 	// Create a mutation for updating the current task.
 	const mutation = useUpdateTask();
+
+	// Identify the current rescheduling mutation.
+	const isRescheduling = Object.hasOwn(
+		mutation.variables?.values ?? {},
+		"dueDate",
+	);
 
 	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
@@ -69,9 +86,13 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 	// Identify overdue tasks for destructive styling.
 	const overdue = dueDateInfo.type === "overdue";
 
-	// Resolve human-readable task labels.
-	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
+	// Determine available quick rescheduling actions.
+	const canMoveToToday = enableRescheduling && overdue;
 
+	const canMoveToTomorrow =
+		enableRescheduling && (overdue || dueDateInfo.type === "today");
+
+	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
 	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
 
 	// Update task status when the checkbox changes.
@@ -97,10 +118,52 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 		});
 	}
 
+	// Reschedule an incomplete task to today or tomorrow.
+	function handleReschedule(offset) {
+		// Prevent invalid or duplicate updates.
+		if (mutation.isPending || isDone || ![0, 1].includes(offset)) {
+			return;
+		}
+
+		// Resolve the current local calendar day.
+		const currentDate = new Date();
+
+		const deadline = getTaskDueDateInfo(task, currentDate);
+
+		// Allow overdue tasks and postponing tasks due today.
+		if (
+			deadline.type !== "overdue" &&
+			!(deadline.type === "today" && offset === 1)
+		) {
+			return;
+		}
+
+		// Calculate the new deadline.
+		const dueDate = getLocalDateInputValue(currentDate, offset);
+
+		// Update only the task deadline.
+		mutation.mutate({
+			id: task.id,
+			values: {
+				dueDate,
+			},
+		});
+	}
+
+	// Reschedule after the dropdown closes.
+	function queueReschedule(offset) {
+		pendingAction.current = () => {
+			// Preserve keyboard focus before moving the task.
+			rescheduleFocusRef?.current?.focus();
+
+			handleReschedule(offset);
+		};
+	}
+
 	return (
 		<li className="flex min-w-0 flex-col gap-2 px-4 py-3 transition-colors hover:bg-muted/40">
 			<div className="flex min-w-0 items-start gap-3">
-				{/* Controlled checkbox for task completion */}
+				{/* Controlled checkbox for task completion. */}
 				<label
 					htmlFor={checkboxId}
 					className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
@@ -115,9 +178,9 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 					/>
 				</label>
 
-				{/* Main task information */}
+				{/* Main task information. */}
 				<div className="min-w-0 flex-1 space-y-2 py-1">
-					{/* Task title */}
+					{/* Display the task title. */}
 					<p
 						className={cn(
 							"wrap-break-word text-sm font-medium leading-relaxed",
@@ -126,16 +189,34 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 						{task.title}
 					</p>
 
-					{/* Display a short description when available */}
+					{/* Display a short description when available. */}
 					{task.description && (
 						<p className="line-clamp-2 wrap-break-word text-xs text-muted-foreground">
 							{task.description}
 						</p>
 					)}
 
-					{/* Responsive task metadata */}
+					{/* Display optional project information. */}
+					{projectName && (
+						<div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+							<FolderSimpleIcon
+								weight="duotone"
+								className="size-4 shrink-0"
+								style={{
+									color: projectColor,
+								}}
+								aria-hidden="true"
+							/>
+
+							<span className="min-w-0 wrap-break-word">
+								{projectName}
+							</span>
+						</div>
+					)}
+
+					{/* Responsive task metadata. */}
 					<div className="flex flex-wrap items-center gap-2">
-						{/* Task status */}
+						{/* Display the task status. */}
 						<Badge
 							variant="outline"
 							className={cn(
@@ -145,7 +226,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{statusLabel}
 						</Badge>
 
-						{/* Task priority */}
+						{/* Display the task priority. */}
 						<Badge
 							variant="outline"
 							className={cn(
@@ -155,7 +236,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{priorityLabel}
 						</Badge>
 
-						{/* Display the task deadline */}
+						{/* Display the task deadline. */}
 						<span
 							className={cn(
 								"flex items-center gap-1 text-xs",
@@ -171,7 +252,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							{formatDueDate(task.dueDate)}
 						</span>
 
-						{/* Display smart deadline information */}
+						{/* Display smart deadline information. */}
 						{dueDateInfo.daysUntilDue !== null && (
 							<Badge
 								variant="outline"
@@ -184,7 +265,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 					</div>
 				</div>
 
-				{/* Task edit and delete actions */}
+				{/* Task edit and delete actions. */}
 				<DropdownMenu modal={false}>
 					<DropdownMenuTrigger asChild>
 						<Button
@@ -204,7 +285,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 
 					<DropdownMenuContent
 						align="end"
-						className="w-40"
+						className={enableRescheduling ? "w-48" : "w-40"}
 						onCloseAutoFocus={(event) => {
 							// Read and clear the selected action.
 							const action = pendingAction.current;
@@ -218,7 +299,7 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 								action();
 							}
 						}}>
-						{/* Open the existing edit dialog */}
+						{/* Open the existing edit dialog. */}
 						<DropdownMenuItem
 							onSelect={() => {
 								pendingAction.current = () =>
@@ -228,9 +309,32 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 							Edit task
 						</DropdownMenuItem>
 
+						{/* Display available rescheduling actions. */}
+						{(canMoveToToday || canMoveToTomorrow) && (
+							<>
+								<DropdownMenuSeparator />
+
+								{canMoveToToday && (
+									<DropdownMenuItem
+										onSelect={() => queueReschedule(0)}>
+										<CalendarBlankIcon aria-hidden="true" />
+										Move to today
+									</DropdownMenuItem>
+								)}
+
+								{canMoveToTomorrow && (
+									<DropdownMenuItem
+										onSelect={() => queueReschedule(1)}>
+										<CalendarBlankIcon aria-hidden="true" />
+										Move to tomorrow
+									</DropdownMenuItem>
+								)}
+							</>
+						)}
+
 						<DropdownMenuSeparator />
 
-						{/* Open the delete confirmation dialog */}
+						{/* Open the delete confirmation dialog. */}
 						<DropdownMenuItem
 							variant="destructive"
 							onSelect={() => {
@@ -247,10 +351,14 @@ function TaskListItem({ task, now, onEdit, onDelete }) {
 			{/* Keep mutation announcements outside the busy checkbox. */}
 			<MutationFeedback
 				isPending={mutation.isPending}
-				pendingMessage="Updating task..."
+				pendingMessage={
+					isRescheduling ? "Rescheduling task..." : "Updating task..."
+				}
 				errorMessage={
 					mutation.isError
-						? "Could not update task status. Please try again."
+						? isRescheduling
+							? "Could not reschedule task. Please try again."
+							: "Could not update task status. Please try again."
 						: ""
 				}
 				showPending

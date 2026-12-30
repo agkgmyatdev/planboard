@@ -80,18 +80,44 @@ export function getTaskDueDateInfo(task, now = new Date()) {
 	};
 }
 
-// Prepare default values for create and edit forms
-export function getTaskFormValues(task) {
-	if (!task) return { ...TASK_FORM_DEFAULT };
+// Prepare default values for create and edit forms.
+export function getTaskFormValues(
+    task,
+    {
+        defaultToToday = false,
+        now = new Date(),
+    } = {},
+) {
+    // Initialize values for a new task.
+    if (!task) {
+        // Convert the local calendar day into a date input value.
+        const dueDate = defaultToToday
+            ? toDateInputValue(
+                  new Date(
+                      Date.UTC(
+                          now.getFullYear(),
+                          now.getMonth(),
+                          now.getDate(),
+                      ),
+                  ),
+              )
+            : TASK_FORM_DEFAULT.dueDate;
 
-	return {
-		title: task.title,
-		description: task.description ?? "",
-		status: task.status,
-		priority: task.priority,
-		dueDate: toDateInputValue(task.dueDate),
-		projectId: task.projectId ?? NO_PROJECT,
-	};
+        return {
+            ...TASK_FORM_DEFAULT,
+            dueDate,
+        };
+    }
+
+    // Preserve the original values when editing a task.
+    return {
+        title: task.title,
+        description: task.description ?? "",
+        status: task.status,
+        priority: task.priority,
+        dueDate: toDateInputValue(task.dueDate),
+        projectId: task.projectId ?? NO_PROJECT,
+    };
 }
 
 // Convert validated form values into an API payload

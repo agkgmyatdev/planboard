@@ -6,6 +6,7 @@ import {
 	formatDueDate,
 	getDaysUntilDue,
 	syncCalendarSnapshot,
+	getLocalDateInputValue,
 } from "../date-utils.js";
 
 // Test 1: Preserve UTC deadline dates.
@@ -96,4 +97,50 @@ test("refreshes snapshots after timezone offset changes", () => {
 	const previous = syncCalendarSnapshot(null, first);
 
 	assert.notStrictEqual(syncCalendarSnapshot(previous, second), previous);
+});
+
+// Test 7: Return today's local calendar date.
+test("returns today's local calendar date", () => {
+    const now = new Date(2026, 11, 30, 23, 59);
+
+    assert.equal(
+        getLocalDateInputValue(now),
+        "2026-12-30",
+    );
+});
+
+// Test 8: Return tomorrow's local calendar date.
+test("returns tomorrow's local calendar date", () => {
+    const now = new Date(2026, 11, 30, 12);
+
+    assert.equal(
+        getLocalDateInputValue(now, 1),
+        "2026-12-31",
+    );
+});
+
+// Test 9: Handle month and year boundaries.
+test("handles month and year boundaries", () => {
+    assert.equal(
+        getLocalDateInputValue(new Date(2026, 0, 31), 1),
+        "2026-02-01",
+    );
+
+    assert.equal(
+        getLocalDateInputValue(new Date(2026, 11, 31), 1),
+        "2027-01-01",
+    );
+});
+
+// Test 10: Handle daylight saving transitions.
+test("handles daylight saving transitions", () => {
+    assert.equal(
+        getLocalDateInputValue(new Date(2026, 2, 8), 1),
+        "2026-03-09",
+    );
+
+    assert.equal(
+        getLocalDateInputValue(new Date(2026, 10, 1), 1),
+        "2026-11-02",
+    );
 });

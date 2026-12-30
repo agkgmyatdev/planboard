@@ -1,5 +1,11 @@
-// Allow only existing private workspace routes as return destinations.
-const privatePaths = new Set(["/", "/projects", "/tasks", "/settings"]);
+// Allow only existing private workspace routes.
+const privatePaths = new Set([
+	"/",
+	"/today",
+	"/projects",
+	"/tasks",
+	"/settings",
+]);
 
 // Resolve a safe post-login destination from navigation state.
 export function resolveReturnTo(from) {

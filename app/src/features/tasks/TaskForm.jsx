@@ -37,7 +37,14 @@ import {
 } from "@/components/ui/collapsible";
 
 // Shared form for creating and editing tasks.
-export default function TaskForm({ task, onSave, onDone, isPending }) {
+// Shared form for creating and editing tasks.
+export default function TaskForm({
+	task,
+	defaultToToday = false,
+	onSave,
+	onDone,
+	isPending,
+}) {
 	const isEdit = Boolean(task);
 
 	// Manage advanced option visibility.
@@ -47,7 +54,9 @@ export default function TaskForm({ task, onSave, onDone, isPending }) {
 	const form = useForm({
 		resolver: zodResolver(taskFormSchema),
 
-		defaultValues: getTaskFormValues(task),
+		defaultValues: getTaskFormValues(task, {
+			defaultToToday,
+		}),
 
 		// Preserve advanced values when their fields unmount.
 		shouldUnregister: false,

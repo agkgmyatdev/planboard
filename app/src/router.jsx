@@ -38,7 +38,14 @@ export const router = createBrowserRouter([
 							() => import("./features/dashboard/DashboardView"),
 						),
 					},
-
+					// Today planner.
+					{
+						path: "/today",
+						errorElement: <RouteErrorBoundary fullScreen={false} />,
+						lazy: lazyPage(
+							() => import("./features/planner/TodayView"),
+						),
+					},
 					// Projects.
 					{
 						path: "/projects",
@@ -47,7 +54,6 @@ export const router = createBrowserRouter([
 							() => import("./features/projects/ProjectsView"),
 						),
 					},
-
 					// Tasks.
 					{
 						path: "/tasks",
@@ -56,7 +62,6 @@ export const router = createBrowserRouter([
 							() => import("./features/tasks/TasksView"),
 						),
 					},
-
 					// Account settings.
 					{
 						path: "/settings",
@@ -81,13 +86,11 @@ export const router = createBrowserRouter([
 				path: "/login",
 				lazy: lazyPage(() => import("./pages/LoginPage")),
 			},
-
 			// Registration.
 			{
 				path: "/register",
 				lazy: lazyPage(() => import("./pages/RegisterPage")),
 			},
-
 			// Password recovery.
 			{
 				path: "/forgot-password",
@@ -95,7 +98,6 @@ export const router = createBrowserRouter([
 			},
 		],
 	},
-
 	// Handle unknown routes.
 	{
 		path: "*",
