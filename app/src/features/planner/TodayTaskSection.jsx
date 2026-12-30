@@ -22,6 +22,7 @@ function TodayTaskSection({
 	projectsLoading = false,
 	variant = "default",
 	onEdit,
+	rescheduleFocusRef,
 	onDelete,
 }) {
 	// Generate an accessible section heading ID.
@@ -80,6 +81,7 @@ function TodayTaskSection({
 							projectName={projectName}
 							projectColor={projectColor}
 							onEdit={onEdit}
+							rescheduleFocusRef={rescheduleFocusRef}
 							onDelete={onDelete}
 						/>
 					);

@@ -1,6 +1,22 @@
 // A calendar day expressed in milliseconds at UTC midnight.
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Convert a local calendar day into a date input value.
+export function getLocalDateInputValue(
+    now = new Date(),
+    offset = 0,
+) {
+    return toDateInputValue(
+        new Date(
+            Date.UTC(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate() + offset,
+            ),
+        ),
+    );
+}
+
 // Reuse a formatter so task deadlines retain their UTC calendar date.
 const dueDateFormatter = new Intl.DateTimeFormat("en", {
 	day: "numeric",

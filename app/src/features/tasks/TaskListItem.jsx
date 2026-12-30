@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { cn } from "@/lib/utils";
+import { getLocalDateInputValue } from "@/lib/date-utils";
 
 import { useUpdateTask } from "./tasks-queries";
 
@@ -54,10 +55,17 @@ function TaskListItem({
 	projectName,
 	projectColor,
 	onEdit,
+	rescheduleFocusRef,
 	onDelete,
 }) {
 	// Create a mutation for updating the current task.
 	const mutation = useUpdateTask();
+
+	// Identify the current rescheduling mutation.
+	const isRescheduling = Object.hasOwn(
+		mutation.variables?.values ?? {},
+		"dueDate",
+	);
 
 	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
@@ -77,9 +85,14 @@ function TaskListItem({
 	// Identify overdue tasks for destructive styling.
 	const overdue = dueDateInfo.type === "overdue";
 
-	// Resolve human-readable task labels.
-	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
+	// Determine available quick rescheduling actions.
+	const canMoveToToday = Boolean(rescheduleFocusRef && overdue);
 
+	const canMoveToTomorrow = Boolean(
+		rescheduleFocusRef && (overdue || dueDateInfo.type === "today"),
+	);
+
+	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
 	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
 
 	// Update task status when the checkbox changes.
@@ -103,6 +116,48 @@ function TaskListItem({
 				status: nextStatus,
 			},
 		});
+	}
+
+	// Reschedule an incomplete task to today or tomorrow.
+	function handleReschedule(offset) {
+		// Prevent invalid or duplicate updates.
+		if (mutation.isPending || isDone || ![0, 1].includes(offset)) {
+			return;
+		}
+
+		// Resolve the current local calendar day.
+		const currentDate = new Date();
+
+		const deadline = getTaskDueDateInfo(task, currentDate);
+
+		// Allow overdue tasks and postponing tasks due today.
+		if (
+			deadline.type !== "overdue" &&
+			!(deadline.type === "today" && offset === 1)
+		) {
+			return;
+		}
+
+		// Calculate the new deadline.
+		const dueDate = getLocalDateInputValue(currentDate, offset);
+
+		// Update only the task deadline.
+		mutation.mutate({
+			id: task.id,
+			values: {
+				dueDate,
+			},
+		});
+	}
+
+	// Reschedule after the dropdown closes.
+	function queueReschedule(offset) {
+		pendingAction.current = () => {
+			// Preserve keyboard focus before moving the task.
+			rescheduleFocusRef?.current?.focus();
+
+			handleReschedule(offset);
+		};
 	}
 
 	return (
@@ -230,7 +285,7 @@ function TaskListItem({
 
 					<DropdownMenuContent
 						align="end"
-						className="w-40"
+						className={rescheduleFocusRef ? "w-48" : "w-40"}
 						onCloseAutoFocus={(event) => {
 							// Read and clear the selected action.
 							const action = pendingAction.current;
@@ -254,6 +309,29 @@ function TaskListItem({
 							Edit task
 						</DropdownMenuItem>
 
+						{/* Display available rescheduling actions. */}
+						{(canMoveToToday || canMoveToTomorrow) && (
+							<>
+								<DropdownMenuSeparator />
+
+								{canMoveToToday && (
+									<DropdownMenuItem
+										onSelect={() => queueReschedule(0)}>
+										<CalendarBlankIcon aria-hidden="true" />
+										Move to today
+									</DropdownMenuItem>
+								)}
+
+								{canMoveToTomorrow && (
+									<DropdownMenuItem
+										onSelect={() => queueReschedule(1)}>
+										<CalendarBlankIcon aria-hidden="true" />
+										Move to tomorrow
+									</DropdownMenuItem>
+								)}
+							</>
+						)}
+
 						<DropdownMenuSeparator />
 
 						{/* Open the delete confirmation dialog. */}
@@ -273,10 +351,14 @@ function TaskListItem({
 			{/* Keep mutation announcements outside the busy checkbox. */}
 			<MutationFeedback
 				isPending={mutation.isPending}
-				pendingMessage="Updating task..."
+				pendingMessage={
+					isRescheduling ? "Rescheduling task..." : "Updating task..."
+				}
 				errorMessage={
 					mutation.isError
-						? "Could not update task status. Please try again."
+						? isRescheduling
+							? "Could not reschedule task. Please try again."
+							: "Could not update task status. Please try again."
 						: ""
 				}
 				showPending

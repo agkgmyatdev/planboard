@@ -280,6 +280,7 @@ export default function TodayView() {
 						projectMap={projectMap}
 						projectsLoading={projectsLoading}
 						onEdit={openEdit}
+						rescheduleFocusRef={fallbackRef}
 						onDelete={openDelete}
 					/>
 
@@ -290,6 +291,7 @@ export default function TodayView() {
 						projectMap={projectMap}
 						projectsLoading={projectsLoading}
 						onEdit={openEdit}
+						rescheduleFocusRef={fallbackRef}
 						onDelete={openDelete}
 					/>
 
