@@ -5,10 +5,9 @@ import { useSession } from "@/features/auth/use-session";
 import { usePageTitle } from "@/lib/use-page-title";
 
 import BrandIcon from "../BrandIcon";
-import UserMenu from "../UserMenu";
 
 import SidebarNav from "./SidebarNav";
-import MobileNav from "./MobileNav";
+import WorkspaceHeader from "./WorkspaceHeader";
 
 import { navItems } from "./nav-items";
 
@@ -128,33 +127,12 @@ export default function AppLayout() {
 
 			{/* Main application container. */}
 			<div className="flex min-w-0 flex-col">
-				{/* Compact sticky workspace header. */}
-				<header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
-					{/* Mobile navigation trigger. */}
-					<MobileNav onNavigateComplete={focusMainContent} />
-
-					{/* Navigate to the dashboard from the mobile header. */}
-					<Link
-						to="/"
-						aria-label="PlanBoard dashboard"
-						className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden">
-						<BrandIcon className="size-8" />
-
-						<span className="truncate font-semibold tracking-tight">
-							PlanBoard
-						</span>
-					</Link>
-
-					{/* Display the current workspace page. */}
-					<span className="hidden text-sm font-semibold md:inline">
-						{pageTitle}
-					</span>
-
-					{/* Authenticated user menu. */}
-					<div className="ml-auto flex shrink-0 items-center">
-						<UserMenu user={user} />
-					</div>
-				</header>
+				{/* Shared responsive workspace header. */}
+				<WorkspaceHeader
+					user={user}
+					pageTitle={pageTitle}
+					onNavigateComplete={focusMainContent}
+				/>
 
 				{/* Responsive workspace content. */}
 				<main
