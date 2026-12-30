@@ -33,6 +33,7 @@ import DashboardStatCard from "../dashboard/DashboardStatCard";
 import { getTodayTaskGroups } from "./planner-utils";
 
 import TodayTaskSection from "./TodayTaskSection";
+import TodayProgress from "./TodayProgress";
 
 // Format the current local calendar date.
 const dateFormatter = new Intl.DateTimeFormat("en", {
@@ -248,6 +249,9 @@ export default function TodayView() {
 					/>
 				</div>
 			)}
+
+			{/* Display daily completion progress. */}
+			<TodayProgress groups={groups} />
 
 			{/* Display the empty daily planner state. */}
 			{groups && totalTasks === 0 && (
