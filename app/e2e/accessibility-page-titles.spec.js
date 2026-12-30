@@ -80,6 +80,13 @@ test("updates browser titles during authentication page navigation", async ({
 	await expect(page).toHaveTitle("Login | PlanBoard");
 });
 
+// Verify the daily planner browser title.
+test("sets the correct daily planner title", async ({ page, workspace }) => {
+	await workspace.signIn("/today");
+
+	await expect(page).toHaveTitle("Today | PlanBoard");
+});
+
 // Verify title changes across authentication boundaries.
 test("updates browser titles after login and logout", async ({
 	page,

@@ -56,6 +56,7 @@ function TaskListItem({
 	projectColor,
 	onEdit,
 	rescheduleFocusRef,
+	enableRescheduling = false,
 	onDelete,
 }) {
 	// Create a mutation for updating the current task.
@@ -86,11 +87,10 @@ function TaskListItem({
 	const overdue = dueDateInfo.type === "overdue";
 
 	// Determine available quick rescheduling actions.
-	const canMoveToToday = Boolean(rescheduleFocusRef && overdue);
+	const canMoveToToday = enableRescheduling && overdue;
 
-	const canMoveToTomorrow = Boolean(
-		rescheduleFocusRef && (overdue || dueDateInfo.type === "today"),
-	);
+	const canMoveToTomorrow =
+		enableRescheduling && (overdue || dueDateInfo.type === "today");
 
 	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
 	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
@@ -285,7 +285,7 @@ function TaskListItem({
 
 					<DropdownMenuContent
 						align="end"
-						className={rescheduleFocusRef ? "w-48" : "w-40"}
+						className={enableRescheduling ? "w-48" : "w-40"}
 						onCloseAutoFocus={(event) => {
 							// Read and clear the selected action.
 							const action = pendingAction.current;

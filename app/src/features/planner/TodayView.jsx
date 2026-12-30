@@ -281,6 +281,7 @@ export default function TodayView() {
 						projectsLoading={projectsLoading}
 						onEdit={openEdit}
 						rescheduleFocusRef={fallbackRef}
+						enableRescheduling
 						onDelete={openDelete}
 					/>
 
@@ -292,6 +293,7 @@ export default function TodayView() {
 						projectsLoading={projectsLoading}
 						onEdit={openEdit}
 						rescheduleFocusRef={fallbackRef}
+						enableRescheduling
 						onDelete={openDelete}
 					/>
 
