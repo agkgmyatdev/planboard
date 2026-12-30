@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 [![Continuous Integration](https://github.com/agkgmyatdev/planboard/actions/workflows/ci.yml/badge.svg)](https://github.com/agkgmyatdev/planboard/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 
 **Plan smarter. Achieve more.**
 
@@ -36,6 +36,14 @@ manage daily tasks, track deadlines, and improve productivity.
 - Track deadlines
 - Complete and reopen tasks
 - Search, filter, and sort tasks
+
+### Daily Planner
+
+- View overdue and due-today tasks
+- Track daily task completion progress
+- Create tasks with today's deadline
+- Quickly reschedule tasks to today or tomorrow
+- Manage daily priorities from a dedicated workspace
 
 ### Authentication
 
@@ -442,11 +450,13 @@ and hosting behavior must be verified before release.
 
 ## Project Status
 
-PlanBoard is currently preparing its initial stable release.
+PlanBoard has completed its initial stable release.
 
-Target version: **v1.0.0**
+Latest stable release: **v1.0.0**
 
-Status: **Pre-release validation**
+Upcoming version: **v1.1.0 — Daily Planner Update**
+
+Status: **Release candidate validation**
 
 See [CHANGELOG.md](CHANGELOG.md) for notable changes.
 

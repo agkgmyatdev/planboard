@@ -7,6 +7,37 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- Dedicated Today Planner page.
+- Overdue, due today, and completed task grouping.
+- Quick task creation with today's deadline.
+- Daily task completion progress tracking.
+- Quick rescheduling to today or tomorrow.
+- Rescheduling success and error feedback.
+
+### Fixed
+
+- Preserved the Today route after authentication.
+- Separated rescheduling visibility from focus restoration.
+
+### Accessibility
+
+- Accessible daily planner task sections.
+- Keyboard focus restoration after rescheduling.
+- Updated mobile navigation keyboard order.
+- Descriptive Today page browser title.
+
+### Testing
+
+- Daily planner unit tests.
+- Calendar date regression tests.
+- Rescheduling notification tests.
+- Seven daily planner end-to-end test cases.
+- Twenty-four daily planner accessibility test cases.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added
@@ -110,5 +141,6 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Production deployment runbook.
 - Production rollback and recovery guide.
 
-[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/agkgmyatdev/planboard/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/agkgmyatdev/planboard/releases/tag/v1.0.0
