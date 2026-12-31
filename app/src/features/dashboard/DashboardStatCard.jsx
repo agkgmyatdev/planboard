@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/utils";
 
-// Define semantic colors for dashboard statistic cards.
+// Define semantic colors for workspace statistic cards.
 const STAT_VARIANTS = {
 	default: {
 		icon: "bg-muted text-muted-foreground",
@@ -21,6 +21,11 @@ const STAT_VARIANTS = {
 		value: "text-task-todo",
 	},
 
+	warning: {
+		icon: "bg-task-in-progress/10 text-task-in-progress",
+		value: "text-task-in-progress",
+	},
+
 	success: {
 		icon: "bg-task-done/10 text-task-done",
 		value: "text-task-done",
@@ -32,7 +37,7 @@ const STAT_VARIANTS = {
 	},
 };
 
-// Display a compact reusable dashboard statistic.
+// Display a compact reusable workspace statistic.
 export default function DashboardStatCard({
 	label,
 	value,

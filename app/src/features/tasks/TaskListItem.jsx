@@ -1,29 +1,17 @@
-import { memo, useId, useRef } from "react";
+import { memo, useId } from "react";
 
-import {
-	CalendarBlankIcon,
-	DotsThreeIcon,
-	FolderSimpleIcon,
-	PencilSimpleIcon,
-	TrashIcon,
-} from "@phosphor-icons/react";
+import { CalendarBlankIcon, FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 import MutationFeedback from "@/components/MutationFeedback";
 
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 import { cn } from "@/lib/utils";
+
 import { getLocalDateInputValue } from "@/lib/date-utils";
+
+import { focusFirstAvailable } from "@/lib/use-dialog-focus";
 
 import { useUpdateTask } from "./tasks-queries";
 
@@ -40,11 +28,16 @@ import {
 	STATUS_OPTIONS,
 } from "./task-config";
 
+import TaskActionsMenu from "./TaskActionsMenu";
+
 // Semantic styles for deadline indicators.
 const DUE_DATE_STYLES = {
 	overdue: "border-transparent bg-task-overdue/10 text-task-overdue",
+
 	today: "border-transparent bg-task-in-progress/10 text-task-in-progress",
+
 	tomorrow: "border-transparent bg-task-todo/10 text-task-todo",
+
 	upcoming: "border-transparent bg-task-todo/10 text-task-todo",
 };
 
@@ -71,12 +64,6 @@ function TaskListItem({
 	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
 
-	// Preserve the action button for dialog focus restoration.
-	const actionsRef = useRef(null);
-
-	// Store an action until the dropdown closes.
-	const pendingAction = useRef(null);
-
 	// Determine whether the task is completed.
 	const isDone = task.status === "DONE";
 
@@ -87,12 +74,16 @@ function TaskListItem({
 	const overdue = dueDateInfo.type === "overdue";
 
 	// Determine available quick rescheduling actions.
-	const canMoveToToday = enableRescheduling && overdue;
+	const canMoveToToday = enableRescheduling && !isDone && overdue;
 
 	const canMoveToTomorrow =
-		enableRescheduling && (overdue || dueDateInfo.type === "today");
+		enableRescheduling &&
+		!isDone &&
+		(overdue || dueDateInfo.type === "today");
 
+	// Resolve readable status and priority labels.
 	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
+
 	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
 
 	// Update task status when the checkbox changes.
@@ -112,6 +103,7 @@ function TaskListItem({
 		// Send only the changed status to the API.
 		mutation.mutate({
 			id: task.id,
+
 			values: {
 				status: nextStatus,
 			},
@@ -119,45 +111,52 @@ function TaskListItem({
 	}
 
 	// Reschedule an incomplete task to today or tomorrow.
-	function handleReschedule(offset) {
-		// Prevent invalid or duplicate updates.
-		if (mutation.isPending || isDone || ![0, 1].includes(offset)) {
+	function handleReschedule(offset, opener) {
+		// Prevent unsupported or duplicate updates.
+		if (
+			!enableRescheduling ||
+			mutation.isPending ||
+			isDone ||
+			![0, 1].includes(offset)
+		) {
+			// Restore focus if the requested action is unavailable.
+			focusFirstAvailable(opener, rescheduleFocusRef?.current);
+
 			return;
 		}
 
 		// Resolve the current local calendar day.
 		const currentDate = new Date();
 
+		// Recheck the deadline before submitting the mutation.
 		const deadline = getTaskDueDateInfo(task, currentDate);
 
-		// Allow overdue tasks and postponing tasks due today.
-		if (
-			deadline.type !== "overdue" &&
-			!(deadline.type === "today" && offset === 1)
-		) {
+		// Determine whether the selected destination is allowed.
+		const canReschedule =
+			deadline.type === "overdue" ||
+			(deadline.type === "today" && offset === 1);
+
+		// Reject outdated rescheduling actions.
+		if (!canReschedule) {
+			focusFirstAvailable(opener, rescheduleFocusRef?.current);
+
 			return;
 		}
 
-		// Calculate the new deadline.
+		// Calculate the new local calendar deadline.
 		const dueDate = getLocalDateInputValue(currentDate, offset);
+
+		// Preserve keyboard focus before moving the task.
+		focusFirstAvailable(rescheduleFocusRef?.current, opener);
 
 		// Update only the task deadline.
 		mutation.mutate({
 			id: task.id,
+
 			values: {
 				dueDate,
 			},
 		});
-	}
-
-	// Reschedule after the dropdown closes.
-	function queueReschedule(offset) {
-		pendingAction.current = () => {
-			// Preserve keyboard focus before moving the task.
-			rescheduleFocusRef?.current?.focus();
-
-			handleReschedule(offset);
-		};
 	}
 
 	return (
@@ -184,6 +183,7 @@ function TaskListItem({
 					<p
 						className={cn(
 							"wrap-break-word text-sm font-medium leading-relaxed",
+
 							isDone && "text-muted-foreground line-through",
 						)}>
 						{task.title}
@@ -214,13 +214,14 @@ function TaskListItem({
 						</div>
 					)}
 
-					{/* Responsive task metadata. */}
+					{/* Display responsive task metadata. */}
 					<div className="flex flex-wrap items-center gap-2">
 						{/* Display the task status. */}
 						<Badge
 							variant="outline"
 							className={cn(
 								"border-transparent",
+
 								STATUS_STYLES[task.status],
 							)}>
 							{statusLabel}
@@ -231,15 +232,17 @@ function TaskListItem({
 							variant="outline"
 							className={cn(
 								"border-transparent",
+
 								PRIORITY_STYLES[task.priority],
 							)}>
 							{priorityLabel}
 						</Badge>
 
-						{/* Display the task deadline. */}
+						{/* Display the stored task deadline. */}
 						<span
 							className={cn(
 								"flex items-center gap-1 text-xs",
+
 								overdue
 									? "text-task-overdue"
 									: "text-muted-foreground",
@@ -265,87 +268,17 @@ function TaskListItem({
 					</div>
 				</div>
 
-				{/* Task edit and delete actions. */}
-				<DropdownMenu modal={false}>
-					<DropdownMenuTrigger asChild>
-						<Button
-							ref={actionsRef}
-							type="button"
-							variant="ghost"
-							size="icon"
-							className="size-11 shrink-0"
-							disabled={mutation.isPending}
-							aria-label={`Actions for ${task.title}`}>
-							<DotsThreeIcon
-								weight="bold"
-								aria-hidden="true"
-							/>
-						</Button>
-					</DropdownMenuTrigger>
-
-					<DropdownMenuContent
-						align="end"
-						className={enableRescheduling ? "w-48" : "w-40"}
-						onCloseAutoFocus={(event) => {
-							// Read and clear the selected action.
-							const action = pendingAction.current;
-
-							pendingAction.current = null;
-
-							// Transfer focus to the requested dialog.
-							if (action) {
-								event.preventDefault();
-
-								action();
-							}
-						}}>
-						{/* Open the existing edit dialog. */}
-						<DropdownMenuItem
-							onSelect={() => {
-								pendingAction.current = () =>
-									onEdit(task, actionsRef.current);
-							}}>
-							<PencilSimpleIcon aria-hidden="true" />
-							Edit task
-						</DropdownMenuItem>
-
-						{/* Display available rescheduling actions. */}
-						{(canMoveToToday || canMoveToTomorrow) && (
-							<>
-								<DropdownMenuSeparator />
-
-								{canMoveToToday && (
-									<DropdownMenuItem
-										onSelect={() => queueReschedule(0)}>
-										<CalendarBlankIcon aria-hidden="true" />
-										Move to today
-									</DropdownMenuItem>
-								)}
-
-								{canMoveToTomorrow && (
-									<DropdownMenuItem
-										onSelect={() => queueReschedule(1)}>
-										<CalendarBlankIcon aria-hidden="true" />
-										Move to tomorrow
-									</DropdownMenuItem>
-								)}
-							</>
-						)}
-
-						<DropdownMenuSeparator />
-
-						{/* Open the delete confirmation dialog. */}
-						<DropdownMenuItem
-							variant="destructive"
-							onSelect={() => {
-								pendingAction.current = () =>
-									onDelete(task, actionsRef.current);
-							}}>
-							<TrashIcon aria-hidden="true" />
-							Delete task
-						</DropdownMenuItem>
-					</DropdownMenuContent>
-				</DropdownMenu>
+				{/* Display reusable task management actions. */}
+				<TaskActionsMenu
+					taskTitle={task.title}
+					isPending={mutation.isPending}
+					enableRescheduling={enableRescheduling}
+					canMoveToToday={canMoveToToday}
+					canMoveToTomorrow={canMoveToTomorrow}
+					onEdit={(opener) => onEdit(task, opener)}
+					onReschedule={handleReschedule}
+					onDelete={(opener) => onDelete(task, opener)}
+				/>
 			</div>
 
 			{/* Keep mutation announcements outside the busy checkbox. */}
