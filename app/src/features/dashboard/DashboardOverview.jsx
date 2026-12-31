@@ -31,17 +31,49 @@ export default function DashboardOverview({
 
 	const isTasksLoading = tasksQuery.isPending && !hasTaskData;
 
-	// Announce resource transitions once without repeating every card.
+	// Announce resource transitions once.
 	const statusMessage = getDashboardStatus(projectsQuery, tasksQuery);
+
+	// Define the compact workspace statistics.
+	const statistics = [
+		{
+			label: "Total projects",
+			value: projectCount,
+			icon: FolderSimpleIcon,
+			isLoading: isProjectsLoading,
+			variant: "projects",
+		},
+		{
+			label: "Total tasks",
+			value: stats?.totalTasks,
+			icon: ListChecksIcon,
+			isLoading: isTasksLoading,
+			variant: "tasks",
+		},
+		{
+			label: "Completed tasks",
+			value: stats?.completedTasks,
+			icon: CheckCircleIcon,
+			isLoading: isTasksLoading,
+			variant: "success",
+		},
+		{
+			label: "Overdue tasks",
+			value: stats?.overdueTasks,
+			icon: ClockIcon,
+			isLoading: isTasksLoading,
+			variant: "destructive",
+		},
+	];
 
 	return (
 		<section
 			aria-label="Workspace overview"
-			className="space-y-4">
-			{/* Keep the dashboard live region outside busy statistic cards. */}
+			className="min-w-0 space-y-3">
+			{/* Keep resource announcements outside busy cards. */}
 			<ResourceStatus message={statusMessage} />
 
-			{/* Display project query errors */}
+			{/* Display project query errors. */}
 			{projectsQuery.isError && (
 				<ResourceRetryNotice
 					message={
@@ -54,7 +86,7 @@ export default function DashboardOverview({
 				/>
 			)}
 
-			{/* Display task query errors */}
+			{/* Display task query errors. */}
 			{tasksQuery.isError && (
 				<ResourceRetryNotice
 					message={
@@ -67,43 +99,14 @@ export default function DashboardOverview({
 				/>
 			)}
 
-			{/* Responsive dashboard statistics grid */}
-			<div className="grid min-w-0 grid-cols-1 gap-4 @xs:grid-cols-2 @4xl:grid-cols-4">
-				{/* Total projects */}
-				<DashboardStatCard
-					label="Total projects"
-					value={projectCount}
-					icon={FolderSimpleIcon}
-					isLoading={isProjectsLoading}
-					variant="projects"
-				/>
-
-				{/* Total tasks */}
-				<DashboardStatCard
-					label="Total tasks"
-					value={stats?.totalTasks}
-					icon={ListChecksIcon}
-					isLoading={isTasksLoading}
-					variant="tasks"
-				/>
-
-				{/* Completed tasks */}
-				<DashboardStatCard
-					label="Completed tasks"
-					value={stats?.completedTasks}
-					icon={CheckCircleIcon}
-					isLoading={isTasksLoading}
-					variant="success"
-				/>
-
-				{/* Display overdue tasks using a consistent red color */}
-				<DashboardStatCard
-					label="Overdue tasks"
-					value={stats?.overdueTasks}
-					icon={ClockIcon}
-					isLoading={isTasksLoading}
-					variant="destructive"
-				/>
+			{/* Render responsive compact statistic cards. */}
+			<div className="grid min-w-0 grid-cols-1 gap-3 @xs:grid-cols-2 @4xl:grid-cols-4">
+				{statistics.map((stat) => (
+					<DashboardStatCard
+						key={stat.label}
+						{...stat}
+					/>
+				))}
 			</div>
 		</section>
 	);

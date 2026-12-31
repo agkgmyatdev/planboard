@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/utils";
 
-// Define semantic colors for dashboard statistic cards
+// Define semantic colors for dashboard statistic cards.
 const STAT_VARIANTS = {
 	default: {
 		icon: "bg-muted text-muted-foreground",
@@ -32,7 +32,7 @@ const STAT_VARIANTS = {
 	},
 };
 
-// Display a reusable dashboard statistic
+// Display a compact reusable dashboard statistic.
 export default function DashboardStatCard({
 	label,
 	value,
@@ -40,56 +40,57 @@ export default function DashboardStatCard({
 	isLoading = false,
 	variant = "default",
 }) {
-	// Resolve the requested variant with a safe fallback
+	// Resolve the requested variant with a safe fallback.
 	const styles = STAT_VARIANTS[variant] ?? STAT_VARIANTS.default;
 
 	return (
 		<Card
 			size="sm"
 			aria-busy={isLoading}
-			className="min-w-0 gap-4 border shadow-none ring-0">
-			{/* Display the statistic label and icon */}
-			<CardHeader className="flex flex-row items-center justify-between gap-3">
-				<CardTitle className="text-sm font-medium text-muted-foreground">
+			className="min-w-0 gap-2 rounded-lg border border-border bg-card py-3 shadow-none ring-0">
+			{/* Display the statistic label and icon. */}
+			<CardHeader className="flex flex-row items-center justify-between gap-2 px-3">
+				<CardTitle className="min-w-0 wrap-break-word text-sm font-medium text-muted-foreground">
 					{label}
 				</CardTitle>
 
-				{/* Display the configured statistic icon */}
+				{/* Display the configured statistic icon. */}
 				{Icon && (
 					<div
 						className={cn(
-							"flex size-10 shrink-0 items-center justify-center rounded-lg",
+							"flex size-8 shrink-0 items-center justify-center rounded-md",
 							styles.icon,
 						)}>
 						<Icon
-							className="size-5"
+							className="size-[18px]"
 							aria-hidden="true"
 						/>
 					</div>
 				)}
 			</CardHeader>
 
-			{/* Display the statistic value or loading state */}
-			<CardContent>
+			{/* Display the statistic value or loading state. */}
+			<CardContent className="px-3">
 				{isLoading ? (
 					<>
-						{/* Announce loading to assistive technology */}
+						{/* Preserve the accessible loading description. */}
 						<span className="sr-only">
 							Loading {label.toLowerCase()}...
 						</span>
 
-						{/* Display a placeholder while loading */}
-						<Skeleton className="h-9 w-20 rounded-md" />
+						{/* Match the approximate statistic text height. */}
+						<Skeleton className="h-8 w-16 max-w-full rounded-md sm:h-9" />
 					</>
 				) : (
 					<p
 						className={cn(
-							"text-3xl font-semibold tracking-tight tabular-nums",
+							"wrap-break-word text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl",
+
 							value == null
 								? "text-muted-foreground"
 								: styles.value,
 						)}>
-						{/* Preserve zero and distinguish unavailable data */}
+						{/* Preserve zero and distinguish unavailable data. */}
 						{value ?? (
 							<>
 								<span aria-hidden="true">—</span>
