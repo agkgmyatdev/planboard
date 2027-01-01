@@ -16,13 +16,30 @@ manage daily tasks, track deadlines, and improve productivity.
 
 **[Open PlanBoard](https://planboard.from-mm.dev)** · [Release history](CHANGELOG.md) · [Report an issue](https://github.com/agkgmyatdev/planboard/issues)
 
-## What’s New in v1.2.0
+## What's New in v1.2.0
 
 The Compact Professional Workspace update preserves the original PlanBoard
 brand while redesigning authentication, navigation, Dashboard, Today, Projects,
-Tasks, and Settings. It includes consistent light/dark surfaces, simplified
-filters, shared Fuchsia total-task indicators, improved dialogs and resource
-states, and expanded browser regression coverage.
+Tasks, and Settings.
+
+It includes consistent light and dark theme surfaces, simplified filters,
+shared Fuchsia total-task indicators, improved dialogs and resource states,
+and expanded browser regression coverage.
+
+## Upcoming v1.2.1
+
+The Authentication Compatibility Update improves authentication
+for users opening PlanBoard through embedded social media browsers.
+
+- Facebook, Instagram, and Messenger in-app browser detection.
+- External browser compatibility guidance.
+- Copy PlanBoard link action with manual copying fallback.
+- Improved Firebase authentication error messages.
+- Google sign-in and reauthentication compatibility protection.
+- Additional unit and browser regression tests.
+
+The patch is under release preparation. Production availability
+and live device verification are separate release checks.
 
 ## Features
 
@@ -67,6 +84,7 @@ states, and expanded browser regression coverage.
 - Password recovery
 - Protected application routes
 - Secure session management
+- Embedded browser compatibility guidance in the upcoming v1.2.1 patch
 
 ### Account Settings
 
@@ -86,23 +104,53 @@ states, and expanded browser regression coverage.
 - API failure recovery
 - Offline notifications
 
+## Browser Compatibility
+
+PlanBoard is designed for modern web browsers, including Chrome,
+Safari, Firefox, and Microsoft Edge.
+
+Google authentication may not function correctly inside embedded
+browsers used by Facebook, Instagram, and Messenger because of
+browser storage and OAuth restrictions.
+
+If Google authentication fails inside an embedded browser:
+
+1. Open the browser menu.
+2. Select Open in browser or Open in Safari, when available.
+3. Alternatively, copy the public PlanBoard address.
+4. Open the address in Safari or Chrome.
+5. Start Google authentication again.
+
+Public application address:
+
+https://planboard.from-mm.dev
+
+The upcoming v1.2.1 patch introduces browser detection and
+compatibility guidance for commonly detected embedded browsers.
+
+Browser detection is heuristic and does not guarantee detection
+of every embedded browsing environment.
+
+Email and password authentication is not intentionally restricted
+by the Google popup compatibility policy.
+
 ## Tech Stack
 
 ### Frontend
 
-| Technology      | Purpose                       |
-| --------------- | ----------------------------- |
-| React           | User interface                |
-| Vite            | Development and build tooling |
-| React Router    | Client-side routing           |
-| TanStack Query  | Server state management       |
-| React Hook Form | Form management               |
-| Zod             | Schema validation             |
-| Tailwind CSS    | Styling                       |
-| shadcn/ui       | UI components                 |
-| Recharts        | Data visualization            |
-| Firebase        | Authentication                |
-| Playwright      | End-to-end testing            |
+| Technology      | Purpose                        |
+| --------------- | ------------------------------ |
+| React           | User interface                 |
+| Vite            | Development and build tooling  |
+| React Router    | Client-side routing            |
+| TanStack Query  | Server state management        |
+| React Hook Form | Form management                |
+| Zod             | Schema validation              |
+| Tailwind CSS    | Styling                        |
+| shadcn/ui       | UI components                  |
+| Recharts        | Data visualization             |
+| Firebase        | Authentication                 |
+| Playwright      | End-to-end testing             |
 | axe-core        | Automated accessibility checks |
 | next-themes     | Theme preferences              |
 | Phosphor Icons  | Interface icons                |
@@ -125,14 +173,14 @@ states, and expanded browser regression coverage.
 
 ### Infrastructure
 
-| Service        | Purpose                     |
-| -------------- | --------------------------- |
-| GitHub         | Source control              |
-| GitHub Actions | Continuous integration      |
-| Render         | Backend hosting target  |
-| Vercel         | Frontend hosting target |
-| Neon           | PostgreSQL database         |
-| Firebase       | Authentication              |
+| Service        | Purpose                |
+| -------------- | ---------------------- |
+| GitHub         | Source control         |
+| GitHub Actions | Continuous integration |
+| Render         | Backend hosting        |
+| Vercel         | Frontend hosting       |
+| Neon           | PostgreSQL database    |
+| Firebase       | Authentication         |
 
 ## Project Structure
 
@@ -351,6 +399,15 @@ VITE_API_URL=https://api.example.com npm --prefix app run build
 Replace the placeholder API URL with the actual HTTPS API
 origin when preparing a deployment build.
 
+For local HTTP development configuration, run:
+
+```bash
+npm --prefix app run build -- --mode development
+```
+
+The development-mode build does not validate production
+environment configuration.
+
 ### End-to-End Tests
 
 Install the required browser:
@@ -369,27 +426,66 @@ Run browser tests:
 npm --prefix app run test:e2e
 ```
 
-For local HTTP development configuration, run a build with
-`npm --prefix app run build -- --mode development`. This does not validate
-the production environment. Playwright uses a dedicated local Vite server
-on port 4173 with mocked Firebase and API requests; stop other Vite
-processes for this project before running the suite.
+Playwright uses a dedicated local Vite server on port 4173
+with mocked Firebase and API requests.
+
+Stop other Vite processes using the test port before
+running the suite.
+
+### Authentication Compatibility Tests
+
+Run the browser detection and Google popup policy tests:
+
+```bash
+cd app
+
+node --test \
+  src/lib/tests/in-app-browser.test.js \
+  src/features/auth/tests/google-popup-policy.test.js
+
+cd ..
+```
+
+Run embedded browser regression tests:
+
+```bash
+npm --prefix app run test:e2e -- e2e/in-app-browser.spec.js
+```
+
+The regression suite covers:
+
+- Facebook, Instagram, and Messenger browser detection.
+- Google popup policy and Firebase error sanitization.
+- Login and registration compatibility notices.
+- Standard browser authentication controls.
+- Clipboard success and failure handling.
+- Email and password validation preservation.
+
+Embedded browser user agents are simulated using Chromium.
+
+These tests do not replace verification on actual iOS
+and Android devices or live Google OAuth authentication.
 
 ### Recorded v1.2.0 Testing Baseline
 
-| Category | Result |
-| --- | --- |
-| ESLint | Passed |
-| Frontend unit tests | 166/166 passed |
-| Chromium E2E tests | 317/317 passed |
-| Total frontend tests | 483 passed, 0 failed |
-| Development-mode build | Passed |
+| Category               | Result               |
+| ---------------------- | -------------------- |
+| ESLint                 | Passed               |
+| Frontend unit tests    | 166/166 passed       |
+| Chromium E2E tests     | 317/317 passed       |
+| Total frontend tests   | 483 passed, 0 failed |
+| Development-mode build | Passed               |
 
 The January 1, 2027 release preparation recorded these results on
 the UI/UX V2 feature branch, with lint, unit tests, and a build repeated
-after merging into develop. The E2E run took approximately 11.8 minutes
-with one worker. CI results and live production verification are separate
-release checks.
+after merging into develop.
+
+The E2E run took approximately 11.8 minutes with one worker.
+
+These figures are the historical v1.2.0 testing baseline,
+not the final v1.2.1 test results.
+
+CI results and live production verification are separate release checks.
 
 Mocked E2E tests do not replace live authentication,
 database integration, or deployed-environment verification.
@@ -434,11 +530,39 @@ PlanBoard includes the following security controls:
 - Identity-scoped frontend query caches
 - Session-aware mutation handling
 - Recent authentication for sensitive operations
+- Sanitized authentication error handling
+
+The browser compatibility policy is a client-side usability
+measure. It does not replace Firebase identity verification,
+backend authorization, or recent authentication requirements.
 
 Never commit credentials, private keys, authentication
 tokens, or real environment files.
 
 See the [Security Policy](SECURITY.md) for more information.
+
+## Accessibility
+
+PlanBoard aims to provide an accessible experience through:
+
+- Semantic headings and navigation
+- Keyboard-accessible interactive controls
+- Visible focus indicators
+- Accessible form validation
+- Dialog focus trapping and restoration
+- Screen-reader-friendly status announcements
+- Reduced-motion support
+- Responsive layouts
+- Light and dark theme contrast improvements
+
+The upcoming authentication compatibility notice also supports
+accessible clipboard feedback and manual copying.
+
+Automated accessibility tests do not independently establish
+full WCAG conformance.
+
+See the [Accessibility Guide](docs/accessibility.md)
+for additional information.
 
 ## Documentation
 
@@ -468,16 +592,31 @@ See the [Security Policy](SECURITY.md) for more information.
 | `docs/*`    | Documentation updates      |
 | `chore/*`   | Maintenance tasks          |
 
-Changes flow through pull requests: feature/fix/docs branch → develop → staging → main.
-Wait for **API Quality Checks** and **App Quality Checks** before merging.
+Changes flow through pull requests:
+
+```text
+feature/fix/docs/chore branch
+            |
+            v
+         develop
+            |
+            v
+         staging
+            |
+            v
+           main
+```
+
+Wait for **API Quality Checks** and **App Quality Checks**
+before merging.
+
 Do not push directly to protected branches or bypass their rules.
 
-Commit messages follow the Conventional Commits
-specification.
+Commit messages follow the Conventional Commits specification.
 
 ## Deployment
 
-Production hosting configuration (see the deployment runbook):
+Production hosting configuration:
 
 - Frontend: Vercel
 - Backend: Render
@@ -487,23 +626,42 @@ Production hosting configuration (see the deployment runbook):
 Production configuration, credentials, database migrations,
 and hosting behavior must be verified before release.
 
+See the [Deployment Guide](docs/deployment.md)
+for additional instructions.
+
 ## Project Status
 
-Latest repository release tag: **[v1.2.0 — Compact Professional Workspace](https://github.com/agkgmyatdev/planboard/releases/tag/v1.2.0)** (January 1, 2027).
+Latest repository release tag:
 
-Public application: [planboard.from-mm.dev](https://planboard.from-mm.dev).
+**[v1.2.0 — Compact Professional Workspace](https://github.com/agkgmyatdev/planboard/releases/tag/v1.2.0)**
 
-| Release | Highlights |
-| --- | --- |
-| v1.0.0 | Initial project and task management platform |
-| v1.1.0 | Daily Planner |
-| v1.2.0 | UI/UX V2 and expanded frontend regression tests |
+Released January 1, 2027.
 
-The app and API package manifests at the v1.2.0 tag still declare
-version 1.1.0. The Git tag identifies the product release; align package
-metadata in a subsequent reviewed change without rewriting published tags.
+Public application:
 
-Deployment status and live smoke-test results must be verified independently.
+[planboard.from-mm.dev](https://planboard.from-mm.dev)
+
+| Release | Highlights                                      | Status      |
+| ------- | ----------------------------------------------- | ----------- |
+| v1.0.0  | Initial project and task management platform    | Released    |
+| v1.1.0  | Daily Planner                                   | Released    |
+| v1.2.0  | UI/UX V2 and expanded frontend regression tests | Released    |
+| v1.2.1  | Authentication compatibility update             | Preparation |
+
+### Package Versions
+
+| Package       | Version |
+| ------------- | ------- |
+| planboard-app | 1.2.1   |
+| planboard-api | 1.2.1   |
+
+Frontend and backend package metadata has been aligned
+to the upcoming v1.2.1 product release.
+
+Previously published Git tags remain unchanged.
+
+Deployment status and live smoke-test results must be verified
+independently.
 
 See [CHANGELOG.md](CHANGELOG.md) for notable changes.
 
