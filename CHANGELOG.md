@@ -7,8 +7,54 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- In-app browser detection for Facebook, Instagram, and Messenger.
+- Accessible browser compatibility notice for authentication pages.
+- Copy PlanBoard link action with manual copying fallback.
+- Browser compatibility policy for Google authentication.
+- Unit tests for browser detection and Google popup policy.
+- Playwright regression tests for embedded browser authentication.
+
+### Fixed
+
+- Prevent Google sign-in from starting in detected embedded browsers.
+- Improve authentication guidance when browser storage is unavailable.
+- Provide clearer feedback when authentication popups are blocked.
+- Protect Google reauthentication for password setup and account deletion.
+- Preserve email and password authentication in embedded browsers.
+
+### Changed
+
+- Align frontend and backend package versions to 1.2.1.
+- Standardize Firebase browser compatibility error messages.
+
+### Security
+
+- Preserve Firebase identity verification requirements.
+- Preserve recent authentication requirements for sensitive operations.
+- Continue sanitizing authentication errors without exposing private details.
+- Copy only the public PlanBoard URL without authentication parameters.
+
+### Accessibility
+
+- Accessible browser compatibility notice with a descriptive heading.
+- Screen-reader-friendly clipboard status announcements.
+- Manual copying fallback when clipboard access is unavailable.
+- Preserve keyboard navigation and authentication form accessibility.
+
+### Testing
+
+- Add Facebook, Instagram, and Messenger browser detection tests.
+- Add Google popup compatibility policy tests.
+- Add Firebase error sanitization regression tests.
+- Add login and registration browser compatibility tests.
+- Add clipboard success and failure regression tests.
+- Preserve existing authentication and account security coverage.
+
 ### Documentation
 
+- Document embedded browser authentication limitations.
 - Refresh project and frontend guides, release workflow, and recorded testing baselines for v1.2.0.
 
 ## [1.2.0] - 2027-01-01
