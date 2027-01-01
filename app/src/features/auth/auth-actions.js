@@ -15,9 +15,10 @@ import { toast } from "sonner";
 import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { queryClient } from "@/lib/query-client";
+import { assertGooglePopupAvailable } from "./google-popup-policy";
+
 import { sessionOptions } from "./session";
 import { withVerifiedSession } from "./session-scope";
-
 // Load the same identity-scoped profile used by AuthProvider.
 async function startSession(user) {
   // Validate the verified identity even when the profile is cached.
@@ -70,16 +71,19 @@ export async function login(values) {
 	}
 }
 
-// Authenticate a user with their Google account
+// Authenticate a user with their Google account.
 export async function loginWithGoogle() {
-	// Open the Google authentication popup
+	// Require a supported browser before opening Google authentication.
+	assertGooglePopupAvailable();
+
+	// Open the Google authentication popup.
 	const credential = await signInWithPopup(auth, googleProvider);
 
-	// Retrieve the authenticated Firebase user
+	// Retrieve the authenticated Firebase user.
 	const user = credential.user;
 
 	try {
-		// Require a verified email address
+		// Require a verified email address.
 		if (!user.emailVerified) {
 			throw createApiError(
 				403,
@@ -87,15 +91,15 @@ export async function loginWithGoogle() {
 			);
 		}
 
-		// Synchronize the Google user with PlanBoard
+		// Synchronize the Google user with PlanBoard.
 		await startSession(user);
 	} catch (error) {
-		// Clear the incomplete authentication session
+		// Clear the incomplete authentication session.
 		if (auth.currentUser === user) {
 			await logout();
 		}
 
-		// Forward the authentication error to the UI
+		// Forward the authentication error to the UI.
 		throw error;
 	}
 }
