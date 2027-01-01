@@ -8,8 +8,6 @@ import {
 	TrashIcon,
 } from "@phosphor-icons/react";
 
-import { DEFAULT_PROJECT_COLOR, getProjectColor } from "./project-colors";
-
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -30,12 +28,44 @@ import {
 
 import { cn } from "@/lib/utils";
 
-// Display an expandable project card.
+import { DEFAULT_PROJECT_COLOR, getProjectColor } from "./project-colors";
+
+import { getProjectStatus } from "./project-utils";
+
+// Define theme-aware styles for derived project statuses.
+const PROJECT_STATUS_STYLES = {
+	empty: {
+		label: "No tasks",
+		className: "bg-muted text-muted-foreground",
+	},
+
+	"not-started": {
+		label: "Not started",
+		className: "bg-task-todo/10 text-task-todo",
+	},
+
+	"in-progress": {
+		label: "In progress",
+		className: "bg-task-in-progress/10 text-task-in-progress",
+	},
+
+	completed: {
+		label: "All tasks completed",
+		className: "bg-task-done/10 text-task-done",
+	},
+
+	unknown: {
+		label: "Unavailable",
+		className: "bg-muted text-muted-foreground",
+	},
+};
+
+// Display a compact, expandable project card.
 export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 	// Preserve the action button for dialog focus restoration.
 	const actionsRef = useRef(null);
 
-	// Store the action until the dropdown has closed.
+	// Store the requested action until the dropdown closes.
 	const pendingAction = useRef(null);
 
 	// Format the project creation date.
@@ -45,65 +75,58 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 	const projectColor =
 		getProjectColor(project.color) ?? DEFAULT_PROJECT_COLOR;
 
-	// Determine whether all project tasks are completed.
-	const isComplete =
-		stats != null &&
-		stats.totalTasks > 0 &&
-		stats.completedTasks === stats.totalTasks;
+	// Resolve the project status using shared business logic.
+	const status = getProjectStatus(stats);
+
+	const statusStyle = PROJECT_STATUS_STYLES[status];
+
+	const isComplete = status === "completed";
 
 	return (
-		<Card className="min-w-0 gap-0 border py-0 shadow-none ring-0">
-			{/* Keep project details collapsed initially */}
+		<Card
+			size="sm"
+			className="@container min-w-0 gap-0 rounded-lg border border-border bg-card py-0 shadow-none ring-0">
+			{/* Keep additional project details collapsed initially. */}
 			<Collapsible>
-				{/* Project heading and actions */}
+				{/* Display the project heading and actions. */}
 				<div className="flex min-w-0 items-center">
 					<h2 className="min-w-0 flex-1">
 						<CollapsibleTrigger asChild>
 							<button
 								type="button"
-								className="group flex w-full min-w-0 items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-								{/* Display the configured project color */}
+								className="group/project flex min-h-16 w-full min-w-0 items-center gap-2.5 p-3 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+								{/* Display the configured project icon. */}
 								<span
-									className="flex size-11 shrink-0 items-center justify-center rounded-lg"
+									className="flex size-9 shrink-0 items-center justify-center rounded-md"
 									style={{
 										backgroundColor: `${projectColor}20`,
 									}}>
 									<FolderSimpleIcon
 										weight="duotone"
 										color={projectColor}
-										className="size-6"
+										className="size-5"
 										aria-hidden="true"
 									/>
 								</span>
 
-								{/* Project name and task count */}
-								<span className="min-w-0 flex-1 space-y-1">
-									<span className="block wrap-break-word text-base font-semibold tracking-tight">
+								{/* Display the project name. */}
+								<span className="min-w-0 flex-1">
+									<span className="block wrap-break-word text-sm font-semibold tracking-tight sm:text-base">
 										{project.name}
-									</span>
-
-									<span className="block text-xs text-muted-foreground">
-										{stats
-											? `${stats.totalTasks} ${
-													stats.totalTasks === 1
-														? "task"
-														: "tasks"
-												}`
-											: `Created ${createdOn}`}
 									</span>
 								</span>
 
-								{/* Rotate the indicator when expanded */}
+								{/* Indicate the current expansion state. */}
 								<CaretDownIcon
-									className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+									className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]/project:rotate-180"
 									aria-hidden="true"
 								/>
 							</button>
 						</CollapsibleTrigger>
 					</h2>
 
-					{/* Project actions dropdown */}
-					<div className="shrink-0 pr-3">
+					{/* Display the project actions dropdown. */}
+					<div className="shrink-0 pr-2">
 						<DropdownMenu modal={false}>
 							<DropdownMenuTrigger asChild>
 								<Button
@@ -111,10 +134,11 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 									type="button"
 									variant="ghost"
 									size="icon"
-									className="size-11"
+									className="size-11 rounded-md text-muted-foreground hover:text-foreground"
 									aria-label={`Actions for ${project.name}`}>
 									<DotsThreeIcon
 										weight="bold"
+										className="size-5"
 										aria-hidden="true"
 									/>
 								</Button>
@@ -136,7 +160,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 										action();
 									}
 								}}>
-								{/* Open the project edit dialog */}
+								{/* Open the project edit dialog. */}
 								<DropdownMenuItem
 									onSelect={() => {
 										pendingAction.current = () =>
@@ -148,7 +172,7 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 
 								<DropdownMenuSeparator />
 
-								{/* Open the delete confirmation dialog */}
+								{/* Open the project deletion dialog. */}
 								<DropdownMenuItem
 									variant="destructive"
 									onSelect={() => {
@@ -166,53 +190,57 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 					</div>
 				</div>
 
-				{/* Keep completion progress visible when collapsed */}
-				{stats && (
-					<div className="space-y-2 px-4 pb-4">
-						{/* Display completion count and percentage */}
-						<div className="flex items-center justify-between gap-2">
-							<p className="text-xs text-muted-foreground">
+				{/* Keep project status and progress visible when collapsed. */}
+				<div className="min-w-0 space-y-2 px-3 pb-3">
+					<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+						{/* Display the derived project status. */}
+						<span
+							role="status"
+							className={cn(
+								"inline-flex max-w-full items-center rounded-md px-2 py-1 text-xs font-medium wrap-break-word",
+
+								statusStyle.className,
+							)}>
+							{statusStyle.label}
+						</span>
+
+						{/* Display the completed task count. */}
+						{stats && (
+							<span className="min-w-0 text-xs text-muted-foreground">
 								{stats.totalTasks === 0
 									? "No tasks yet"
 									: `${stats.completedTasks} of ${stats.totalTasks} tasks completed`}
-							</p>
+							</span>
+						)}
 
+						{/* Display the completion percentage. */}
+						{stats && (
 							<span
 								className={cn(
-									"text-sm font-semibold tabular-nums",
+									"ml-auto shrink-0 text-sm font-semibold tabular-nums",
+
 									isComplete && "text-task-done",
 								)}>
 								{stats.percentage}%
 							</span>
-						</div>
+						)}
+					</div>
 
-						{/* Display the current project completion progress */}
+					{/* Display progress only when statistics are available. */}
+					{stats && (
 						<Progress
 							value={stats.percentage}
 							aria-label={`${project.name} completion progress`}
-							className={cn(
-								"h-2 w-full",
-								isComplete &&
-									"**:data-[slot=progress-indicator]:bg-emerald-600",
-							)}
+							className="h-1.5 w-full **:data-[slot=progress-indicator]:bg-task-done **:data-[slot=progress-indicator]:transition-none"
 						/>
+					)}
+				</div>
 
-						{/* Notify the user when all tasks are completed */}
-						{isComplete && (
-							<p
-								role="status"
-								className="text-xs font-medium text-task-done">
-								All tasks completed
-							</p>
-						)}
-					</div>
-				)}
-
-				{/* Display additional project details when expanded */}
-				<CollapsibleContent className="border-t">
-					<div className="space-y-4 p-4">
-						{/* Project description */}
-						<div className="space-y-2">
+				{/* Display additional project details when expanded. */}
+				<CollapsibleContent className="border-t border-border">
+					<div className="min-w-0 space-y-4 bg-muted/20 p-3 sm:p-4">
+						{/* Display the project description. */}
+						<div className="min-w-0 space-y-1.5">
 							<h3 className="text-sm font-medium">Description</h3>
 
 							<p className="wrap-break-word whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
@@ -221,45 +249,45 @@ export default function ProjectCard({ project, stats, onEdit, onDelete }) {
 							</p>
 						</div>
 
-						{/* Display detailed task statistics */}
+						{/* Display detailed project task statistics. */}
 						{stats && (
-							<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-								{/* Total tasks */}
-								<div className="rounded-lg border bg-muted/30 p-3">
-									<p className="text-xs text-muted-foreground">
+							<dl className="grid min-w-0 grid-cols-2 gap-2 @sm:grid-cols-3">
+								{/* Total tasks. */}
+								<div className="min-w-0 rounded-md border border-border bg-card p-3">
+									<dt className="wrap-break-word text-xs text-muted-foreground">
 										Total tasks
-									</p>
+									</dt>
 
-									<p className="mt-1 text-xl font-semibold tabular-nums">
+									<dd className="mt-1 wrap-break-word text-lg font-semibold tabular-nums">
 										{stats.totalTasks}
-									</p>
+									</dd>
 								</div>
 
-								{/* Completed tasks */}
-								<div className="rounded-lg border bg-muted/30 p-3">
-									<p className="text-xs text-muted-foreground">
+								{/* Completed tasks. */}
+								<div className="min-w-0 rounded-md border border-border bg-card p-3">
+									<dt className="wrap-break-word text-xs text-muted-foreground">
 										Completed
-									</p>
+									</dt>
 
-									<p className="mt-1 text-xl font-semibold text-task-done tabular-nums">
+									<dd className="mt-1 wrap-break-word text-lg font-semibold text-task-done tabular-nums">
 										{stats.completedTasks}
-									</p>
+									</dd>
 								</div>
 
-								{/* Remaining tasks */}
-								<div className="rounded-lg border bg-muted/30 p-3">
-									<p className="text-xs text-muted-foreground">
+								{/* Remaining tasks. */}
+								<div className="min-w-0 rounded-md border border-border bg-card p-3">
+									<dt className="wrap-break-word text-xs text-muted-foreground">
 										Remaining
-									</p>
+									</dt>
 
-									<p className="mt-1 text-xl font-semibold tabular-nums">
+									<dd className="mt-1 wrap-break-word text-lg font-semibold tabular-nums">
 										{stats.remainingTasks}
-									</p>
+									</dd>
 								</div>
-							</div>
+							</dl>
 						)}
 
-						{/* Project creation date */}
+						{/* Display the project creation date. */}
 						<p className="text-xs text-muted-foreground">
 							Created {createdOn}
 						</p>

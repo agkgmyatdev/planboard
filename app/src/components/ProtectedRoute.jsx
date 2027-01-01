@@ -1,13 +1,20 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 
+import {
+	ArrowClockwiseIcon,
+	ShieldWarningIcon,
+	SignOutIcon,
+} from "@phosphor-icons/react";
+
 import { toast } from "sonner";
 
 import { useRouteAccess } from "@/features/auth/use-route-access";
 import { logout } from "@/features/auth/auth-actions";
-import PageLoader from "./PageLoader";
 
 import { Button } from "@/components/ui/button";
 
+import PageLoader from "./PageLoader";
+import ErrorScreen from "./ErrorScreen";
 
 // Allow only authenticated and verified application users.
 export default function ProtectedRoute() {
@@ -18,41 +25,46 @@ export default function ProtectedRoute() {
 	const location = useLocation();
 
 	// Wait for authentication and profile initialization.
-	if (access === "loading") return <PageLoader />;
+	if (access === "loading") {
+		return <PageLoader />;
+	}
 
 	// Fail closed when the profile cannot be verified.
 	if (access === "error") {
 		return (
-			<div className="grid min-h-svh place-items-center p-6">
-				<div className="max-w-sm space-y-4 text-center">
-					<h1 className="text-xl font-semibold">
-						Unable to load your account
-					</h1>
+			<ErrorScreen
+				icon={ShieldWarningIcon}
+				title="Unable to load your account"
+				description="Try again or sign in with your account.">
+				{/* Retry loading the authenticated profile. */}
+				<Button
+					type="button"
+					variant="outline"
+					onClick={() => void retrySession()}>
+					<ArrowClockwiseIcon
+						className="size-4 shrink-0"
+						aria-hidden="true"
+					/>
+					Try again
+				</Button>
 
-					<p className="text-sm text-muted-foreground">
-						Try again or sign in with your account.
-					</p>
-
-					<div className="flex justify-center gap-2">
-						<Button
-							variant="outline"
-							onClick={() => void retrySession()}>
-							Try again
-						</Button>
-
-						<Button
-							onClick={() =>
-								void logout().catch(() =>
-									toast.error(
-										"Could not sign out. Please try again.",
-									),
-								)
-							}>
-							Sign out
-						</Button>
-					</div>
-				</div>
-			</div>
+				{/* Allow the user to exit the failed session. */}
+				<Button
+					type="button"
+					onClick={() =>
+						void logout().catch(() =>
+							toast.error(
+								"Could not sign out. Please try again.",
+							),
+						)
+					}>
+					<SignOutIcon
+						className="size-4 shrink-0"
+						aria-hidden="true"
+					/>
+					Sign out
+				</Button>
+			</ErrorScreen>
 		);
 	}
 

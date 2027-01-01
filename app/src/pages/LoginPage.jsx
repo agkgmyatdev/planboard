@@ -131,22 +131,24 @@ export default function LoginPage() {
 					Don't have an account?{" "}
 					<Link
 						to="/register"
-						className="font-medium text-foreground underline-offset-4 hover:underline">
+						className="font-medium text-foreground underline underline-offset-4">
 						Register
 					</Link>
 				</span>
 			}>
+			{/* Announce validation feedback accessibly. */}
 			<AuthValidationFeedback
 				errors={errors}
 				isPending={isPending}
 			/>
 
+			{/* Compact login form. */}
 			<form
 				onSubmit={onSubmit}
 				noValidate
 				aria-busy={isPending}
-				className="flex flex-col gap-5">
-				{/* Required email address */}
+				className="flex flex-col gap-4">
+				{/* Required email address. */}
 				<TextField
 					id="email"
 					label="Email"
@@ -157,10 +159,11 @@ export default function LoginPage() {
 					disabled={isPending}
 					announceError={false}
 					error={errors.email?.message}
+					className="h-11 rounded-lg shadow-none"
 					{...form.register("email")}
 				/>
 
-				{/* Required account password */}
+				{/* Required account password. */}
 				<div className="space-y-2">
 					<TextField
 						id="password"
@@ -172,10 +175,11 @@ export default function LoginPage() {
 						disabled={isPending}
 						announceError={false}
 						error={errors.password?.message}
+						className="h-11 rounded-lg shadow-none"
 						{...form.register("password")}
 					/>
 
-					{/* Password recovery link */}
+					{/* Password recovery link. */}
 					<div className="flex justify-end">
 						{isPending ? (
 							<span className="text-sm text-muted-foreground">
@@ -184,14 +188,14 @@ export default function LoginPage() {
 						) : (
 							<Link
 								to="/forgot-password"
-								className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
+								className="text-sm font-medium text-foreground underline underline-offset-4">
 								Forgot password?
 							</Link>
 						)}
 					</div>
 				</div>
 
-				{/* Display sanitized authentication errors */}
+				{/* Display sanitized authentication errors. */}
 				{errors.root && (
 					<p
 						role="alert"
@@ -200,17 +204,17 @@ export default function LoginPage() {
 					</p>
 				)}
 
-				{/* Email authentication actions */}
+				{/* Email authentication actions. */}
 				<div className="flex flex-col gap-3">
 					<Button
 						type="submit"
 						size="lg"
-						className="h-11 w-full rounded-lg"
+						className="h-11 w-full rounded-lg font-semibold"
 						disabled={isPending}>
 						{pending === "login" ? "Logging in..." : "Log in"}
 					</Button>
 
-					{/* Verification email recovery */}
+					{/* Verification email recovery. */}
 					{showResendVerification && (
 						<Button
 							type="button"
@@ -226,18 +230,16 @@ export default function LoginPage() {
 					)}
 				</div>
 
-				{/* Separate authentication methods */}
+				{/* Separate authentication methods. */}
 				<div className="flex items-center gap-3">
 					<div className="h-px flex-1 bg-border" />
 
-					<span className="text-xs text-muted-foreground">
-						Or continue with
-					</span>
+					<span className="text-xs text-muted-foreground">or</span>
 
 					<div className="h-px flex-1 bg-border" />
 				</div>
 
-				{/* Google authentication */}
+				{/* Google authentication. */}
 				<GoogleSignInButton
 					onClick={handleGoogleSignIn}
 					isPending={pending === "google"}

@@ -99,22 +99,24 @@ export default function RegisterPage() {
 					Already have an account?{" "}
 					<Link
 						to="/login"
-						className="font-medium text-foreground underline-offset-4 hover:underline">
+						className="font-medium text-foreground underline underline-offset-4">
 						Log in
 					</Link>
 				</span>
 			}>
+			{/* Announce validation feedback accessibly. */}
 			<AuthValidationFeedback
 				errors={errors}
 				isPending={isPending}
 			/>
 
+			{/* Compact registration form. */}
 			<form
 				onSubmit={onSubmit}
 				noValidate
 				aria-busy={isPending}
-				className="flex flex-col gap-5">
-				{/* Required user display name */}
+				className="flex flex-col gap-4">
+				{/* Required user display name. */}
 				<TextField
 					id="name"
 					label="Name"
@@ -125,10 +127,11 @@ export default function RegisterPage() {
 					disabled={isPending}
 					announceError={false}
 					error={errors.name?.message}
+					className="h-11 rounded-lg shadow-none"
 					{...form.register("name")}
 				/>
 
-				{/* Required email address */}
+				{/* Required email address. */}
 				<TextField
 					id="email"
 					label="Email"
@@ -139,10 +142,11 @@ export default function RegisterPage() {
 					disabled={isPending}
 					announceError={false}
 					error={errors.email?.message}
+					className="h-11 rounded-lg shadow-none"
 					{...form.register("email")}
 				/>
 
-				{/* Required new account password */}
+				{/* Required new account password. */}
 				<div className="space-y-2">
 					<TextField
 						id="password"
@@ -155,6 +159,7 @@ export default function RegisterPage() {
 						disabled={isPending}
 						announceError={false}
 						error={errors.password?.message}
+						className="h-11 rounded-lg shadow-none"
 						{...form.register("password")}
 					/>
 
@@ -167,7 +172,7 @@ export default function RegisterPage() {
 					</p>
 				</div>
 
-				{/* Display general authentication errors */}
+				{/* Display general authentication errors. */}
 				{errors.root && (
 					<p
 						role="alert"
@@ -176,29 +181,27 @@ export default function RegisterPage() {
 					</p>
 				)}
 
-				{/* Create an email and password account */}
+				{/* Create an email and password account. */}
 				<Button
 					type="submit"
 					size="lg"
-					className="mt-1 h-11 w-full rounded-lg"
+					className="h-11 w-full rounded-lg font-semibold"
 					disabled={isPending}>
 					{pending === "register"
 						? "Creating account..."
 						: "Create account"}
 				</Button>
 
-				{/* Separate authentication methods */}
+				{/* Separate authentication methods. */}
 				<div className="flex items-center gap-3">
 					<div className="h-px flex-1 bg-border" />
 
-					<span className="text-xs text-muted-foreground">
-						Or continue with
-					</span>
+					<span className="text-xs text-muted-foreground">or</span>
 
 					<div className="h-px flex-1 bg-border" />
 				</div>
 
-				{/* Google authentication */}
+				{/* Google authentication. */}
 				<GoogleSignInButton
 					onClick={handleGoogleSignIn}
 					isPending={pending === "google"}

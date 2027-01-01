@@ -1,8 +1,10 @@
 import { useMemo } from "react";
+
 import { CaretDownIcon, FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+
 import {
 	Collapsible,
 	CollapsibleContent,
@@ -12,10 +14,12 @@ import {
 import { cn } from "@/lib/utils";
 
 import { getProjectColor } from "@/features/projects/project-colors";
+
 import { getProjectTaskStats } from "./task-utils";
+
 import TaskListItem from "./TaskListItem";
 
-// Display an expandable project task group.
+// Display a compact, expandable project task group.
 export default function TaskProjectGroup({
 	group,
 	visibleTasks = group.tasks,
@@ -23,107 +27,123 @@ export default function TaskProjectGroup({
 	onEdit,
 	onDelete,
 }) {
-	// Derive statistics from the full task group.
+	// Derive completion statistics from the full task group.
 	const { totalTasks, completedTasks, percentage } = useMemo(
 		() => getProjectTaskStats(group.tasks),
 		[group.tasks],
 	);
 
-	// Determine whether every task is completed.
+	// Determine whether every task has been completed.
 	const isComplete = totalTasks > 0 && completedTasks === totalTasks;
 
+	// Resolve the configured project color.
+	const projectColor = getProjectColor(group.project?.color);
+
+	// Determine how many tasks match the active filters.
+	const visibleTaskCount = visibleTasks.length;
+
+	const isFiltered = visibleTaskCount !== totalTasks;
+
 	return (
-		<Card className="min-w-0 gap-0 border py-0 shadow-none ring-0">
-			{/* Keep the project group expanded initially */}
+		<Card
+			size="sm"
+			className="min-w-0 gap-0 rounded-lg border border-border bg-card py-0 shadow-none ring-0">
+			{/* Keep project task groups expanded initially. */}
 			<Collapsible defaultOpen>
-				{/* Accessible project group heading */}
-				<h2>
+				{/* Display the accessible project group heading. */}
+				<h2 className="min-w-0">
 					<CollapsibleTrigger asChild>
 						<button
 							type="button"
-							className="group flex w-full min-w-0 items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-							{/* Project icon and configured color */}
-							<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">
+							className="group flex min-h-16 w-full min-w-0 items-center gap-2.5 p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+							{/* Display the configured project icon. */}
+							<span
+								className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted"
+								style={{
+									backgroundColor: projectColor
+										? `${projectColor}20`
+										: undefined,
+								}}>
 								<FolderSimpleIcon
 									weight="duotone"
-									className="size-6 text-muted-foreground"
+									className="size-5 text-muted-foreground"
 									style={{
-										color: getProjectColor(
-											group.project?.color,
-										),
+										color: projectColor,
 									}}
 									aria-hidden="true"
 								/>
 							</span>
 
-							{/* Project name and total task count */}
+							{/* Display project name and task count. */}
 							<span className="min-w-0 flex-1 space-y-1">
-								<span className="block wrap-break-word text-base font-semibold tracking-tight">
+								<span className="block wrap-break-word text-sm font-semibold tracking-tight sm:text-base">
 									{group.name}
 								</span>
 
 								<span className="block text-xs text-muted-foreground">
-									{totalTasks}{" "}
-									{totalTasks === 1 ? "task" : "tasks"}
+									{isFiltered
+										? `Showing ${visibleTaskCount} of ${totalTasks} tasks`
+										: `${totalTasks} ${
+												totalTasks === 1
+													? "task"
+													: "tasks"
+											}`}
 								</span>
 							</span>
 
-							{/* Rotate the indicator when expanded */}
+							{/* Preserve the existing expansion transition. */}
 							<CaretDownIcon
-								className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+								className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
 								aria-hidden="true"
 							/>
 						</button>
 					</CollapsibleTrigger>
 				</h2>
 
-				{/* Keep progress visible when the group is collapsed */}
-				<div className="space-y-2 px-4 pb-4">
-					{/* Completion count and percentage */}
-					<div className="flex items-center justify-between gap-2">
-						<p className="text-xs text-muted-foreground">
+				{/* Keep completion progress visible when collapsed. */}
+				<div className="min-w-0 space-y-2 px-3 pb-3">
+					{/* Display completion count and percentage. */}
+					<div className="flex min-w-0 items-center justify-between gap-2">
+						<p className="min-w-0 wrap-break-word text-xs text-muted-foreground">
 							{completedTasks} of {totalTasks} tasks completed
 						</p>
 
 						<span
 							className={cn(
-								"text-sm font-semibold tabular-nums",
+								"shrink-0 text-sm font-semibold tabular-nums",
+
 								isComplete && "text-task-done",
 							)}>
 							{percentage}%
 						</span>
 					</div>
 
-					{/* Reflect completion from the current task data */}
+					{/* Display completion progress for all project tasks. */}
 					<Progress
 						value={percentage}
 						aria-label={`${group.name} completion progress`}
-						className={cn(
-							"h-2 w-full",
-
-							isComplete &&
-								"**:data-[slot=progress-indicator]:bg-emerald-600",
-						)}
+						aria-valuetext={`${completedTasks} of ${totalTasks} tasks completed`}
+						className="h-1.5 w-full **:data-[slot=progress-indicator]:bg-task-done"
 					/>
 
-					{/* Show a message when every task is completed */}
+					{/* Display the fully completed project state. */}
 					{isComplete && (
 						<p
 							role="status"
-							className="text-xs font-medium text-task-done">
+							className="inline-flex max-w-full rounded-md bg-task-done/10 px-2 py-1 text-xs font-medium text-task-done">
 							All tasks completed
 						</p>
 					)}
 				</div>
 
-				{/* Display project tasks when expanded */}
+				{/* Preserve task components when the group is collapsed. */}
 				<CollapsibleContent
 					forceMount
-					className="border-t data-[state=closed]:hidden">
-					{/* Render the visible project tasks */}
+					className="border-t border-border data-[state=closed]:hidden">
+					{/* Display tasks matching the active filters. */}
 					<ul
 						aria-label={`${group.name} tasks`}
-						className="divide-y divide-border">
+						className="min-w-0 divide-y divide-border">
 						{visibleTasks.map((task) => (
 							<TaskListItem
 								key={task.id}
@@ -135,9 +155,9 @@ export default function TaskProjectGroup({
 						))}
 					</ul>
 
-					{/* Display an empty filtered state */}
-					{visibleTasks.length === 0 && (
-						<p className="p-4 text-center text-sm text-muted-foreground">
+					{/* Display an empty filtered group when necessary. */}
+					{visibleTaskCount === 0 && (
+						<p className="p-3 text-center text-sm text-muted-foreground">
 							No tasks match the current filters.
 						</p>
 					)}

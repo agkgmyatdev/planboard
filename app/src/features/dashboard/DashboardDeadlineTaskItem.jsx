@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { getProjectColor } from "@/features/projects/project-colors";
 import { useUpdateTask } from "@/features/tasks/tasks-queries";
 import { getOptionLabel } from "@/features/tasks/task-utils";
+
 import {
 	PRIORITY_STYLES,
 	PRIORITY_OPTIONS,
@@ -51,26 +52,28 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 	}
 
 	return (
-		<li className="flex min-w-0 items-start gap-3 py-3">
-			{/* Display the task completion checkbox */}
+		<li className="flex min-w-0 items-start gap-2.5 py-2.5">
+			{/* Display the task completion checkbox. */}
 			<Checkbox
 				checked={isDone}
 				onCheckedChange={handleCheckedChange}
 				disabled={mutation.isPending}
 				aria-busy={mutation.isPending}
 				aria-label={`Complete ${task.title}`}
-				className="mt-0.5 size-5 data-checked:border-task-done data-checked:bg-task-done data-checked:text-card dark:data-checked:bg-task-done"
+				className="mt-0.5 size-5 shadow-none data-checked:border-task-done data-checked:bg-task-done data-checked:text-card dark:data-checked:bg-task-done"
 			/>
 
-			{/* Display the main task information */}
-			<div className="min-w-0 flex-1 space-y-2">
-				<p className="wrap-break-word text-sm font-medium">
+			{/* Display compact task information. */}
+			<div className="min-w-0 flex-1 space-y-1.5">
+				{/* Display the task title. */}
+				<p className="wrap-break-word text-sm font-medium leading-relaxed">
 					{task.title}
 				</p>
 
-				{/* Display project and priority information */}
-				<div className="flex flex-wrap items-center gap-2">
-					<span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+				{/* Display project and priority information. */}
+				<div className="flex min-w-0 flex-wrap items-center gap-1.5">
+					{/* Display the associated project. */}
+					<span className="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground">
 						<FolderSimpleIcon
 							weight="duotone"
 							color={projectColor}
@@ -78,20 +81,23 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 							aria-hidden="true"
 						/>
 
-						<span className="wrap-break-word">{projectName}</span>
+						<span className="min-w-0 wrap-break-word">
+							{projectName}
+						</span>
 					</span>
 
+					{/* Display the task priority. */}
 					<Badge
 						variant="outline"
 						className={cn(
-							"border-transparent",
+							"rounded-md border-transparent",
 							PRIORITY_STYLES[task.priority],
 						)}>
 						{priorityLabel}
 					</Badge>
 				</div>
 
-				{/* Display the calculated deadline information */}
+				{/* Display the calculated deadline information. */}
 				<p
 					className={cn(
 						"text-xs font-medium",
@@ -105,7 +111,7 @@ export default function DashboardDeadlineTaskItem({ task, project, deadline }) {
 					{deadline.label}
 				</p>
 
-				{/* Keep mutation announcements outside the busy checkbox. */}
+				{/* Preserve mutation loading and error announcements. */}
 				<MutationFeedback
 					isPending={mutation.isPending}
 					pendingMessage="Completing task..."

@@ -51,6 +51,9 @@ export const test = base.extend({
 			// Preserve the initial profile independently for each test.
 			profile: { ...profile },
 
+			// Configure authentication providers independently for each test.
+			providerIds: ["password"],
+
 			// Track profile API requests.
 			profileRequests: [],
 
@@ -196,12 +199,19 @@ export const test = base.extend({
 
 							displayName: profile.name,
 
-							providerUserInfo: [
-								{
-									providerId: "password",
+							// Return the configured authentication providers.
+							providerUserInfo: workspace.providerIds.map(
+								(providerId) => ({
+									providerId,
+
 									email,
-								},
-							],
+
+									rawId:
+										providerId === "password"
+											? email
+											: "e2e-google-user",
+								}),
+							),
 						},
 					],
 				});

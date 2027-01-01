@@ -35,6 +35,8 @@ import {
 	sortProjects,
 } from "./project-utils";
 
+import ProjectsHeader from "./ProjectsHeader";
+import ProjectsOverview from "./ProjectsOverview";
 import ProjectCard from "./ProjectCard";
 import ProjectFilters from "./ProjectFilters";
 import ProjectFormDialog from "./ProjectFormDialog";
@@ -109,7 +111,7 @@ export default function ProjectsView() {
 		return sortProjects(filtered, effectiveFilters.sortBy, statsByProject);
 	}, [projects, effectiveFilters, statsByProject]);
 
-	// Derive resource announcements from the current query states.
+	// Derive resource announcements from query states.
 	const listStatus = getResourceListStatus(
 		projectsQuery,
 		"projects",
@@ -156,40 +158,40 @@ export default function ProjectsView() {
 
 	// Render content according to the current query state.
 	function renderContent() {
-		// Display decorative project card loading skeletons.
+		// Display compact project card loading skeletons.
 		if (projectsQuery.isPending) {
 			return (
 				<div
 					aria-hidden="true"
-					className="flex flex-col gap-4">
+					className="flex min-w-0 flex-col gap-3">
 					{Array.from({ length: 3 }, (_, index) => (
 						<div
 							key={index}
-							className="space-y-4 rounded-xl border bg-card p-4">
-							{/* Project header placeholder */}
-							<div className="flex items-center gap-3">
-								<Skeleton className="size-11 shrink-0 rounded-lg" />
+							className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 sm:p-4">
+							{/* Project header placeholder. */}
+							<div className="flex min-w-0 items-center gap-3">
+								<Skeleton className="size-9 shrink-0 rounded-md" />
 
-								<div className="flex-1 space-y-2">
+								<div className="min-w-0 flex-1 space-y-2">
 									<Skeleton className="h-4 w-1/2" />
 
 									<Skeleton className="h-3 w-1/3" />
 								</div>
 
-								<Skeleton className="size-5 rounded-sm" />
+								<Skeleton className="size-5 shrink-0 rounded-sm" />
 
-								<Skeleton className="size-8 rounded-md" />
+								<Skeleton className="size-8 shrink-0 rounded-md" />
 							</div>
 
-							{/* Completion information placeholder */}
-							<div className="flex items-center justify-between">
-								<Skeleton className="h-3 w-32" />
+							{/* Completion information placeholder. */}
+							<div className="flex min-w-0 items-center justify-between gap-3">
+								<Skeleton className="h-3 w-32 max-w-full" />
 
-								<Skeleton className="h-3 w-10" />
+								<Skeleton className="h-3 w-10 shrink-0" />
 							</div>
 
-							{/* Progress bar placeholder */}
-							<Skeleton className="h-2 w-full rounded-full" />
+							{/* Progress bar placeholder. */}
+							<Skeleton className="h-1.5 w-full rounded-full" />
 						</div>
 					))}
 				</div>
@@ -215,8 +217,10 @@ export default function ProjectsView() {
 					title="No projects yet"
 					description="Create your first project to organize related tasks.">
 					<Button
+						type="button"
+						aria-haspopup="dialog"
 						onClick={openCreate}
-						className="min-h-11">
+						className="min-h-11 rounded-lg">
 						<PlusIcon aria-hidden="true" />
 						New project
 					</Button>
@@ -234,9 +238,10 @@ export default function ProjectsView() {
 					filtered
 					descriptionClassName="">
 					<Button
+						type="button"
 						variant="outline"
 						onClick={resetFilters}
-						className="min-h-11">
+						className="min-h-11 rounded-lg">
 						Reset filters
 					</Button>
 				</ResourceEmptyState>
@@ -245,7 +250,9 @@ export default function ProjectsView() {
 
 		// Render the filtered and sorted project list.
 		return (
-			<div className="flex min-w-0 flex-col gap-4">
+			<section
+				aria-label="Project list"
+				className="flex min-w-0 flex-col gap-3">
 				{visibleProjects.map((project) => (
 					<ProjectCard
 						key={project.id}
@@ -255,44 +262,35 @@ export default function ProjectsView() {
 						onDelete={openDelete}
 					/>
 				))}
-			</div>
+			</section>
 		);
 	}
 
 	return (
-		<section className="flex min-w-0 flex-col gap-6">
-			{/* Page heading and primary project action */}
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div className="space-y-1">
-					<h1 className="text-2xl font-semibold tracking-tight">
-						Projects
-					</h1>
+		<section className="@container flex min-w-0 flex-col gap-5 sm:gap-6">
+			{/* Display the compact projects header. */}
+			<ProjectsHeader
+				onCreate={openCreate}
+				actionRef={fallbackRef}
+			/>
 
-					<p className="text-sm text-muted-foreground">
-						Organize and manage your projects.
-					</p>
-				</div>
+			{/* Show save feedback near the project action. */}
+			<ProjectFormDialog
+				open={formOpen}
+				project={editing}
+				onOpenChange={setFormOpen}
+				onCloseAutoFocus={restoreFocus}
+			/>
 
-				{/* Stable fallback for dialog focus restoration */}
-				<Button
-					ref={fallbackRef}
-					onClick={openCreate}
-					className="min-h-11 w-full sm:w-auto">
-					<PlusIcon aria-hidden="true" />
-					New project
-				</Button>
-			</div>
+			{/* Display the project overview statistics. */}
+			<ProjectsOverview
+				projectsQuery={projectsQuery}
+				tasksQuery={tasksQuery}
+				statsByProject={statsByProject}
+			/>
 
-		{/* Show save feedback near the project action. */}
-		<ProjectFormDialog
-			open={formOpen}
-			project={editing}
-			onOpenChange={setFormOpen}
-			onCloseAutoFocus={restoreFocus}
-		/>
-
-			{/* Controlled search and filter panel */}
-			<div className="rounded-xl border bg-card p-4">
+			{/* Display the controlled search and filter panel. */}
+			<div className="min-w-0 rounded-lg border border-border bg-card p-3 sm:p-4">
 				<ProjectFilters
 					filters={effectiveFilters}
 					onChange={setFilters}
@@ -300,7 +298,7 @@ export default function ProjectsView() {
 				/>
 			</div>
 
-			{/* Preserve cached projects when refresh fails */}
+			{/* Preserve cached projects when refresh fails. */}
 			{projectsQuery.isError && projectsQuery.data && (
 				<ResourceRetryNotice
 					message="Showing cached projects. Refresh failed."
@@ -312,7 +310,7 @@ export default function ProjectsView() {
 			{/* Keep the supporting resource announcement mounted. */}
 			<ResourceStatus {...dependencyStatus} />
 
-			{/* Handle task statistics fetching errors */}
+			{/* Handle task statistics fetching errors. */}
 			{projects.length > 0 && tasksQuery.isError && (
 				<ResourceRetryNotice
 					message={
@@ -328,10 +326,10 @@ export default function ProjectsView() {
 			{/* Keep the list announcement mounted across query transitions. */}
 			<ResourceStatus {...listStatus} />
 
-			{/* Render loading, error, empty, or project list */}
+			{/* Render loading, error, empty, or project list states. */}
 			{renderContent()}
 
-			{/* Confirm project deletion */}
+			{/* Confirm project deletion. */}
 			<DeleteProjectDialog
 				project={deleting}
 				onClose={() => setDeleting(null)}

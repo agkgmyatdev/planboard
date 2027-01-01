@@ -32,6 +32,25 @@ import {
 	DropdownMenuItem,
 } from "./ui/dropdown-menu";
 
+// Supported application appearance options.
+const appearanceOptions = [
+	{
+		value: "light",
+		label: "Light",
+		icon: SunIcon,
+	},
+	{
+		value: "dark",
+		label: "Dark",
+		icon: MoonIcon,
+	},
+	{
+		value: "system",
+		label: "System",
+		icon: MonitorIcon,
+	},
+];
+
 // Reusable authenticated user profile menu.
 export default function UserMenu({ user }) {
 	// Read and update the user's theme preference.
@@ -56,16 +75,16 @@ export default function UserMenu({ user }) {
 
 	return (
 		<DropdownMenu>
-			{/* User profile menu trigger */}
+			{/* Compact user profile menu trigger. */}
 			<DropdownMenuTrigger asChild>
 				<Button
 					type="button"
 					variant="ghost"
-					className="h-11 gap-2 px-2"
+					className="h-11 gap-2 rounded-lg px-2"
 					aria-label={`${displayName}, open account menu`}>
-					{/* Decorative profile photo or fallback icon */}
+					{/* Decorative profile photo or fallback icon. */}
 					<Avatar
-						className="size-8"
+						className="size-8 shrink-0"
 						aria-hidden="true">
 						<AvatarImage
 							src={getSafeAvatarUrl(user.avatarUrl)}
@@ -82,12 +101,12 @@ export default function UserMenu({ user }) {
 						</AvatarFallback>
 					</Avatar>
 
-					{/* Display the username on larger screens */}
+					{/* Display the username on larger screens. */}
 					<span className="hidden max-w-40 truncate font-medium lg:inline">
 						{displayName}
 					</span>
 
-					{/* Decorative dropdown menu indicator */}
+					{/* Decorative dropdown menu indicator. */}
 					<CaretDownIcon
 						aria-hidden="true"
 						className="size-4 text-muted-foreground"
@@ -95,14 +114,15 @@ export default function UserMenu({ user }) {
 				</Button>
 			</DropdownMenuTrigger>
 
-			{/* User profile dropdown */}
+			{/* Solid theme-aware user profile dropdown. */}
 			<DropdownMenuContent
 				align="end"
-				sideOffset={8}
-				className="w-64">
-				{/* Authenticated user information */}
+				sideOffset={6}
+				collisionPadding={12}
+				className="w-64 min-w-0 max-w-[var(--radix-dropdown-menu-content-available-width)] rounded-lg border border-border bg-popover p-1 shadow-sm ring-0 before:hidden">
+				{/* Authenticated user information. */}
 				<DropdownMenuLabel className="font-normal">
-					<div className="flex flex-col gap-1 px-1 py-1.5">
+					<div className="flex min-w-0 flex-col gap-1 px-1 py-2">
 						<p className="truncate text-sm font-semibold text-foreground">
 							{displayName}
 						</p>
@@ -115,8 +135,10 @@ export default function UserMenu({ user }) {
 
 				<DropdownMenuSeparator />
 
-				{/* Navigate to account settings */}
-				<DropdownMenuItem asChild>
+				{/* Navigate to account settings. */}
+				<DropdownMenuItem
+					asChild
+					className="min-h-10 rounded-md">
 					<Link to="/settings">
 						<GearSixIcon aria-hidden="true" />
 						Account Settings
@@ -125,36 +147,31 @@ export default function UserMenu({ user }) {
 
 				<DropdownMenuSeparator />
 
-				{/* Application appearance settings */}
+				{/* Application appearance settings. */}
 				<DropdownMenuLabel>Appearance</DropdownMenuLabel>
 
-				{/* Synchronize the selected theme preference */}
+				{/* Render the available theme preferences. */}
 				<DropdownMenuRadioGroup
+					aria-label="Appearance"
 					value={theme ?? "light"}
 					onValueChange={setTheme}>
-					{/* Light appearance */}
-					<DropdownMenuRadioItem value="light">
-						<SunIcon aria-hidden="true" />
-						Light
-					</DropdownMenuRadioItem>
+					{appearanceOptions.map((option) => (
+						<DropdownMenuRadioItem
+							key={option.value}
+							value={option.value}
+							className="min-h-10 rounded-md">
+							<option.icon aria-hidden="true" />
 
-					{/* Dark appearance */}
-					<DropdownMenuRadioItem value="dark">
-						<MoonIcon aria-hidden="true" />
-						Dark
-					</DropdownMenuRadioItem>
-
-					{/* Follow the operating system appearance */}
-					<DropdownMenuRadioItem value="system">
-						<MonitorIcon aria-hidden="true" />
-						System
-					</DropdownMenuRadioItem>
+							{option.label}
+						</DropdownMenuRadioItem>
+					))}
 				</DropdownMenuRadioGroup>
 
 				<DropdownMenuSeparator />
 
-				{/* Sign out from the authenticated account */}
+				{/* Sign out from the authenticated account. */}
 				<DropdownMenuItem
+					className="min-h-10 rounded-md"
 					disabled={operation.isPending}
 					onSelect={handleLogout}>
 					<SignOutIcon aria-hidden="true" />

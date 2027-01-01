@@ -254,3 +254,75 @@ test("clears advanced filters while the panel is collapsed", async ({
 
 	await expectTasks(page, titles);
 });
+
+test("removes an individual active filter while preserving other filters", async ({
+	page,
+}) => {
+	// Open the advanced task filters.
+	await openFilters(page);
+
+	// Apply two independent filters.
+	await selectFilter(page, "Status", "Todo");
+
+	await selectFilter(page, "Priority", "High");
+
+	// Verify the combined filter result.
+	await expectTasks(page, ["Draft copy"]);
+
+	// Collapse the advanced filter panel.
+	await page
+		.getByRole("button", {
+			name: /^Filters/,
+		})
+		.click();
+
+	// Locate the active filter chips.
+	const activeFilters = page.getByRole("group", {
+		name: "Active filters",
+		exact: true,
+	});
+
+	const statusFilter = activeFilters.getByRole("button", {
+		name: "Remove status filter: Todo",
+		exact: true,
+	});
+
+	const priorityFilter = activeFilters.getByRole("button", {
+		name: "Remove priority filter: High",
+		exact: true,
+	});
+
+	await expect(statusFilter).toBeVisible();
+
+	await expect(priorityFilter).toBeVisible();
+
+	// Remove only the priority filter.
+	await priorityFilter.click();
+
+	// Verify that the status filter is preserved.
+	await expect(priorityFilter).toHaveCount(0);
+
+	await expect(statusFilter).toBeVisible();
+
+	await expectTasks(page, [
+		"Draft copy",
+		"Research competitors",
+		"Organize notes",
+	]);
+
+	// Verify keyboard focus restoration.
+	await expect(
+		page.getByRole("searchbox", {
+			name: "Search tasks",
+			exact: true,
+		}),
+	).toBeFocused();
+
+	// Remove the remaining status filter.
+	await statusFilter.click();
+
+	// Verify that all tasks become visible again.
+	await expect(activeFilters).toHaveCount(0);
+
+	await expectTasks(page, titles);
+});
