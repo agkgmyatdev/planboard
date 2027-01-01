@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 
-// Reusable Google authentication button for login and registration
+// Reusable Google authentication button.
 export default function GoogleSignInButton({
 	onClick,
 	isPending = false,
@@ -12,9 +12,18 @@ export default function GoogleSignInButton({
 			variant="outline"
 			disabled={disabled || isPending}
 			aria-busy={isPending}
-			className="h-11 w-full gap-2.5 rounded-lg border-[#747775] bg-white px-3 text-[#1f1f1f] hover:bg-[#f8f9fa] hover:text-[#1f1f1f] dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#202124] dark:hover:text-[#e3e3e3]"
+			className="
+                h-11 w-full gap-2.5 rounded-lg px-3
+                font-medium shadow-none
+                border-[#747775] bg-white text-[#1f1f1f]
+                hover:bg-[#f8f9fa] hover:text-[#1f1f1f]
+                dark:border-[#8e918f]
+                dark:bg-[#131314] dark:text-[#e3e3e3]
+                dark:hover:bg-[#202124]
+                dark:hover:text-[#e3e3e3]
+            "
 			onClick={onClick}>
-			{/* Display the official Google logo independently of the button text */}
+			{/* Display the existing Google brand icon. */}
 			<img
 				src="/google-logo.png"
 				alt=""
@@ -23,7 +32,7 @@ export default function GoogleSignInButton({
 				className="size-5 shrink-0 object-contain"
 			/>
 
-			{/* Preserve a stable button layout during authentication */}
+			{/* Display the current authentication state. */}
 			<span>{isPending ? "Signing in..." : "Sign in with Google"}</span>
 		</Button>
 	);

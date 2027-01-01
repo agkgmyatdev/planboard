@@ -7,13 +7,8 @@ import {
 	CheckCircleIcon,
 } from "@phosphor-icons/react";
 
-import {
-	Card,
-	CardHeader,
-	CardTitle,
-	CardDescription,
-	CardContent,
-} from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { getDashboardDeadlineGroups } from "./dashboard-utils";
+
 import DashboardDeadlineTaskItem from "./DashboardDeadlineTaskItem";
 
 // Limit the number of tasks displayed in each group.
@@ -62,7 +58,7 @@ export default function DashboardTaskDeadlines({
 	// Track the initial loading state.
 	const isLoading = tasksQuery.isPending && !hasTaskData;
 
-	// Recalculate deadline groups only when tasks or the clock change.
+	// Recalculate deadline groups only when tasks or time change.
 	const groups = useMemo(
 		() =>
 			Array.isArray(tasks)
@@ -82,32 +78,40 @@ export default function DashboardTaskDeadlines({
 		[projects],
 	);
 
+	// Keep only groups containing deadline tasks.
+	const visibleGroups = groups
+		? DEADLINE_GROUPS.map((group) => ({
+				...group,
+				items: groups[group.key],
+			})).filter((group) => group.items.length > 0)
+		: [];
+
 	// Count all matching deadline tasks.
-	const totalDeadlineTasks = groups
-		? groups.overdue.length + groups.today.length + groups.upcoming.length
-		: 0;
+	const totalDeadlineTasks = visibleGroups.reduce(
+		(total, group) => total + group.items.length,
+		0,
+	);
 
 	return (
 		<Card
+			size="sm"
 			aria-busy={isLoading}
-			className="min-w-0 border shadow-none ring-0">
-			{/* Display the section heading and navigation */}
-			<CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-				<div className="space-y-1">
-					<CardTitle as="h2">Task deadlines</CardTitle>
+			className="min-w-0 gap-4 rounded-lg border border-border bg-card shadow-none ring-0">
+			{/* Display the section heading and navigation. */}
+			<CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+				<CardTitle
+					as="h2"
+					className="text-base font-semibold">
+					Task deadlines
+				</CardTitle>
 
-					<CardDescription>
-						Stay on top of your upcoming work.
-					</CardDescription>
-				</div>
-
-				{/* Navigate to the tasks page */}
+				{/* Navigate to the complete tasks page. */}
 				<Button
 					variant="ghost"
 					size="sm"
 					asChild>
 					<Link to="/tasks">
-						View all
+						View all tasks
 						<ArrowRightIcon aria-hidden="true" />
 					</Link>
 				</Button>
@@ -115,8 +119,8 @@ export default function DashboardTaskDeadlines({
 
 			<CardContent className="@container">
 				{isLoading ? (
-					// Display loading placeholders.
-					<div className="space-y-4">
+					/* Display task loading placeholders. */
+					<div className="space-y-3">
 						{Array.from({ length: 3 }, (_, index) => (
 							<div
 								key={index}
@@ -132,17 +136,17 @@ export default function DashboardTaskDeadlines({
 						))}
 					</div>
 				) : !hasTaskData ? (
-					// Display the unavailable state.
-					<p className="py-10 text-center text-sm text-muted-foreground">
+					/* Display the unavailable data state. */
+					<p className="py-8 text-center text-sm text-muted-foreground">
 						Task deadlines unavailable.
 					</p>
 				) : totalDeadlineTasks === 0 ? (
-					// Display the empty deadline state.
-					<div className="flex flex-col items-center gap-2 py-10 text-center">
+					/* Display the empty deadline state. */
+					<div className="flex flex-col items-center gap-2 py-8 text-center">
 						<CheckCircleIcon
-							className="size-9 text-task-done"
 							weight="duotone"
 							aria-hidden="true"
+							className="size-9 text-task-done"
 						/>
 
 						<p className="font-medium">You're all caught up!</p>
@@ -153,19 +157,18 @@ export default function DashboardTaskDeadlines({
 						</p>
 					</div>
 				) : (
-					// Display the responsive deadline groups.
-					<div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
-						{DEADLINE_GROUPS.map((group) => {
-							// Retrieve tasks for the current group.
-							const items = groups[group.key];
+					/* Adapt the grid to the available deadline groups. */
+					<div
+						className={cn(
+							"grid min-w-0 grid-cols-1 gap-4",
 
-							// Skip empty deadline groups.
-							if (items.length === 0) {
-								return null;
-							}
+							visibleGroups.length === 2 && "@2xl:grid-cols-2",
 
+							visibleGroups.length === 3 && "@3xl:grid-cols-3",
+						)}>
+						{visibleGroups.map((group) => {
 							// Limit the visible task collection.
-							const visibleItems = items.slice(
+							const visibleItems = group.items.slice(
 								0,
 								TASK_PREVIEW_LIMIT,
 							);
@@ -173,29 +176,33 @@ export default function DashboardTaskDeadlines({
 							return (
 								<section
 									key={group.key}
-									className="min-w-0">
-									{/* Display the group heading and count */}
-									<div className="flex items-center gap-2">
+									className="min-w-0 space-y-2">
+									{/* Display the group heading and count. */}
+									<div className="flex min-w-0 items-center gap-2">
 										<h3
 											className={cn(
-												"flex items-center gap-2 text-sm font-semibold",
+												"flex min-w-0 items-center gap-2 text-sm font-semibold",
 												group.color,
 											)}>
 											<CalendarBlankIcon
-												className="size-4"
+												className="size-4 shrink-0"
 												aria-hidden="true"
 											/>
 
 											{group.label}
 										</h3>
 
-										<Badge variant="secondary">
-											{items.length}
+										<Badge
+											variant="secondary"
+											className="rounded-md tabular-nums">
+											{group.items.length}
 										</Badge>
 									</div>
 
-									{/* Display the tasks in this group */}
-									<ul className="mt-2 divide-y">
+									{/* Display the tasks in this group. */}
+									<ul
+										aria-label={group.label}
+										className="divide-y">
 										{visibleItems.map(
 											({ task, deadline }) => (
 												<DashboardDeadlineTaskItem
@@ -210,10 +217,13 @@ export default function DashboardTaskDeadlines({
 										)}
 									</ul>
 
-									{/* Indicate additional tasks outside the preview */}
-									{items.length > TASK_PREVIEW_LIMIT && (
+									{/* Indicate additional tasks outside the preview. */}
+									{group.items.length >
+										TASK_PREVIEW_LIMIT && (
 										<p className="text-xs text-muted-foreground">
-											+{items.length - TASK_PREVIEW_LIMIT}{" "}
+											+
+											{group.items.length -
+												TASK_PREVIEW_LIMIT}{" "}
 											more tasks
 										</p>
 									)}

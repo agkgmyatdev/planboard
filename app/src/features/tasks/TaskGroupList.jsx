@@ -20,8 +20,8 @@ function TaskGroupList({
 	);
 
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
-			{/* Render project groups containing matching tasks */}
+		<div className="flex min-w-0 flex-col gap-3">
+			{/* Render project groups containing matching tasks. */}
 			{visibleGroups.map(({ group, visibleTasks }) => (
 				<TaskProjectGroup
 					key={group.id}

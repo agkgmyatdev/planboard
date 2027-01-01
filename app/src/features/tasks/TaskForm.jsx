@@ -1,5 +1,7 @@
 import { useState } from "react";
+
 import { Controller, useForm, useWatch } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { CaretDownIcon, FadersHorizontalIcon } from "@phosphor-icons/react";
@@ -36,8 +38,7 @@ import {
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
-// Shared form for creating and editing tasks.
-// Shared form for creating and editing tasks.
+// Shared compact form for creating and editing tasks.
 export default function TaskForm({
 	task,
 	defaultToToday = false,
@@ -45,6 +46,7 @@ export default function TaskForm({
 	onDone,
 	isPending,
 }) {
+	// Determine the current form mode.
 	const isEdit = Boolean(task);
 
 	// Manage advanced option visibility.
@@ -65,6 +67,7 @@ export default function TaskForm({
 	// Load projects for the project selection field.
 	const projectsQuery = useProjects();
 
+	// Build available project options.
 	const projectOptions = [
 		{
 			value: NO_PROJECT,
@@ -83,6 +86,7 @@ export default function TaskForm({
 		name: ["status", "priority"],
 	});
 
+	// Track validation and submission state.
 	const { errors, isSubmitting } = form.formState;
 
 	// Keep advanced validation errors visible.
@@ -90,11 +94,13 @@ export default function TaskForm({
 		errors.description || errors.status || errors.priority,
 	);
 
+	// Always display advanced fields in edit mode.
 	const showAdvanced = isEdit || advancedOpen || hasAdvancedErrors;
 
-	// Track the submission state.
+	// Prevent duplicate form submissions.
 	const isSaving = isPending || isSubmitting;
 
+	// Prevent submission when project data is unavailable.
 	const projectsUnavailable =
 		projectsQuery.isPending || projectsQuery.isError;
 
@@ -102,6 +108,7 @@ export default function TaskForm({
 	const onSubmit = form.handleSubmit(async (values) => {
 		if (isPending || projectsUnavailable) return;
 
+		// Convert validated form values into an API payload.
 		const payload = toTaskPayload(values);
 
 		try {
@@ -126,8 +133,8 @@ export default function TaskForm({
 			onSubmit={onSubmit}
 			noValidate
 			aria-busy={isSaving}
-			className="flex min-w-0 flex-col gap-5">
-			{/* Required task title */}
+			className="@container/task-form flex min-w-0 flex-col gap-4">
+			{/* Required task title. */}
 			<TextField
 				id="task-title"
 				label="Task title"
@@ -137,31 +144,46 @@ export default function TaskForm({
 				autoComplete="off"
 				error={errors.title?.message}
 				disabled={isSaving}
+				className="rounded-lg shadow-none"
 				{...form.register("title")}
 			/>
 
-			{/* Optional project assignment */}
-			<Controller
-				name="projectId"
-				control={form.control}
-				render={({ field, fieldState }) => (
-					<SelectField
-						id="task-project"
-						label="Project (optional)"
-						options={projectOptions}
-						placeholder="Choose a project"
-						name={field.name}
-						value={field.value}
-						onValueChange={field.onChange}
-						onBlur={field.onBlur}
-						ref={field.ref}
-						error={fieldState.error?.message}
-						disabled={isSaving || projectsUnavailable}
-					/>
-				)}
-			/>
+			{/* Display responsive project and deadline fields. */}
+			<div className="grid min-w-0 grid-cols-1 gap-3 @sm/task-form:grid-cols-2">
+				{/* Optional project assignment. */}
+				<Controller
+					name="projectId"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<SelectField
+							id="task-project"
+							label="Project (optional)"
+							options={projectOptions}
+							placeholder="Choose a project"
+							name={field.name}
+							value={field.value}
+							onValueChange={field.onChange}
+							onBlur={field.onBlur}
+							ref={field.ref}
+							error={fieldState.error?.message}
+							disabled={isSaving || projectsUnavailable}
+						/>
+					)}
+				/>
 
-			{/* Project loading state */}
+				{/* Optional task deadline. */}
+				<TextField
+					id="task-due-date"
+					label="Due date (optional)"
+					type="date"
+					error={errors.dueDate?.message}
+					disabled={isSaving}
+					className="min-w-0 rounded-lg shadow-none"
+					{...form.register("dueDate")}
+				/>
+			</div>
+
+			{/* Announce project loading. */}
 			{projectsQuery.isPending && (
 				<p
 					role="status"
@@ -170,47 +192,48 @@ export default function TaskForm({
 				</p>
 			)}
 
-			{/* Retry failed project queries */}
+			{/* Allow recovery from failed project queries. */}
 			{projectsQuery.isError && (
 				<Button
 					type="button"
 					variant="outline"
+					className="min-h-11 rounded-lg shadow-none"
+					disabled={isSaving}
 					onClick={() => projectsQuery.refetch()}>
 					Retry loading projects
 				</Button>
 			)}
 
-			{/* Optional task deadline */}
-			<TextField
-				id="task-due-date"
-				label="Due date (optional)"
-				type="date"
-				error={errors.dueDate?.message}
-				disabled={isSaving}
-				{...form.register("dueDate")}
-			/>
-
-			{/* Advanced task details */}
+			{/* Display advanced task details. */}
 			<Collapsible
 				open={showAdvanced}
-				onOpenChange={setAdvancedOpen}>
-				{/* Display toggle only in create mode. */}
+				onOpenChange={setAdvancedOpen}
+				className={cn(
+					"min-w-0",
+
+					!isEdit && "rounded-lg border border-border bg-card",
+				)}>
+				{/* Allow advanced options to collapse in create mode. */}
 				{!isEdit && (
 					<CollapsibleTrigger asChild>
 						<Button
 							type="button"
 							variant="ghost"
-							className="min-h-11 w-full justify-between"
+							className="min-h-11 w-full justify-between rounded-lg px-3 shadow-none"
 							disabled={isSaving || hasAdvancedErrors}>
-							<span className="flex items-center gap-2">
-								<FadersHorizontalIcon aria-hidden="true" />
+							<span className="flex min-w-0 items-center gap-2">
+								<FadersHorizontalIcon
+									className="shrink-0 text-muted-foreground"
+									aria-hidden="true"
+								/>
 								More options
 							</span>
 
 							<CaretDownIcon
 								aria-hidden="true"
 								className={cn(
-									"transition-transform",
+									"shrink-0 text-muted-foreground transition-transform duration-200",
+
 									showAdvanced && "rotate-180",
 								)}
 							/>
@@ -218,13 +241,14 @@ export default function TaskForm({
 					</CollapsibleTrigger>
 				)}
 
-				{/* Show selected values when collapsed. */}
+				{/* Summarize selected values when collapsed. */}
 				{!showAdvanced && (
-					<div className="flex flex-wrap gap-2 pt-2">
+					<div className="flex min-w-0 flex-wrap gap-1.5 px-3 pb-3">
 						<Badge
 							variant="outline"
 							className={cn(
-								"border-transparent",
+								"h-auto min-h-5 max-w-full rounded-md border-transparent whitespace-normal",
+
 								STATUS_STYLES[status],
 							)}>
 							{getOptionLabel(STATUS_OPTIONS, status)}
@@ -233,7 +257,8 @@ export default function TaskForm({
 						<Badge
 							variant="outline"
 							className={cn(
-								"border-transparent",
+								"h-auto min-h-5 max-w-full rounded-md border-transparent whitespace-normal",
+
 								PRIORITY_STYLES[priority],
 							)}>
 							{getOptionLabel(PRIORITY_OPTIONS, priority)}
@@ -241,11 +266,15 @@ export default function TaskForm({
 					</div>
 				)}
 
-				{/* Advanced task fields */}
+				{/* Display advanced task fields. */}
 				<CollapsibleContent
-					className={cn("space-y-4", !isEdit && "pt-3")}>
-					{/* Optional description */}
-					<div className="flex flex-col gap-2">
+					className={cn(
+						"min-w-0 space-y-4",
+
+						!isEdit && "border-t border-border p-3",
+					)}>
+					{/* Optional description. */}
+					<div className="flex min-w-0 flex-col gap-2">
 						<Label htmlFor="task-description">
 							Description (optional)
 						</Label>
@@ -253,7 +282,7 @@ export default function TaskForm({
 						<Textarea
 							id="task-description"
 							placeholder="Add task details..."
-							className="min-h-24 resize-y rounded-lg bg-card"
+							className="min-h-20 resize-y rounded-lg bg-card shadow-none"
 							disabled={isSaving}
 							aria-invalid={errors.description ? true : undefined}
 							aria-describedby={
@@ -264,7 +293,7 @@ export default function TaskForm({
 							{...form.register("description")}
 						/>
 
-						{/* Keep the live region mounted while advanced fields are open. */}
+						{/* Preserve the description validation live region. */}
 						<p
 							id="task-description-error"
 							aria-live="polite"
@@ -278,9 +307,9 @@ export default function TaskForm({
 						</p>
 					</div>
 
-					{/* Responsive status and priority fields */}
-					<div className="grid gap-4 sm:grid-cols-2">
-						{/* Required task status */}
+					{/* Display responsive status and priority fields. */}
+					<div className="grid min-w-0 grid-cols-1 gap-3 @sm/task-form:grid-cols-2">
+						{/* Required task status. */}
 						<Controller
 							name="status"
 							control={form.control}
@@ -301,7 +330,7 @@ export default function TaskForm({
 							)}
 						/>
 
-						{/* Required task priority */}
+						{/* Required task priority. */}
 						<Controller
 							name="priority"
 							control={form.control}
@@ -325,19 +354,19 @@ export default function TaskForm({
 				</CollapsibleContent>
 			</Collapsible>
 
-			{/* Announce sanitized server errors through a persistent alert. */}
+			{/* Announce sanitized server errors. */}
 			<FormErrorAlert
 				message={errors.root?.message}
 				isPending={isSaving}
 				className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
 			/>
 
-			{/* Responsive form actions */}
-			<div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+			{/* Display responsive form actions. */}
+			<div className="flex min-w-0 flex-col-reverse gap-2 border-t border-border pt-3 @sm/task-form:flex-row @sm/task-form:justify-end">
 				<Button
 					type="button"
 					variant="outline"
-					className="min-h-11"
+					className="min-h-11 rounded-lg px-4 shadow-none"
 					onClick={onDone}
 					disabled={isSaving}>
 					Cancel
@@ -345,7 +374,7 @@ export default function TaskForm({
 
 				<Button
 					type="submit"
-					className="min-h-11"
+					className="min-h-11 rounded-lg px-4 shadow-none"
 					disabled={isSaving || projectsUnavailable}>
 					{isSaving
 						? "Saving..."

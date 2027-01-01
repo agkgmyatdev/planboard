@@ -14,7 +14,8 @@ export default function FormErrorAlert({
 			role="alert"
 			aria-atomic="true"
 			className={cn(
-				"text-sm text-destructive",
+				"min-w-0 wrap-break-word text-sm leading-relaxed text-destructive",
+
 				error ? className : "sr-only",
 			)}>
 			{error}

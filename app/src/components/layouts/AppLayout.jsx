@@ -5,10 +5,9 @@ import { useSession } from "@/features/auth/use-session";
 import { usePageTitle } from "@/lib/use-page-title";
 
 import BrandIcon from "../BrandIcon";
-import UserMenu from "../UserMenu";
 
 import SidebarNav from "./SidebarNav";
-import MobileNav from "./MobileNav";
+import WorkspaceHeader from "./WorkspaceHeader";
 
 import { navItems } from "./nav-items";
 
@@ -89,7 +88,7 @@ export default function AppLayout() {
 	}, [pathname]);
 
 	return (
-		<div className="min-h-svh md:grid md:grid-cols-[4.5rem_1fr] lg:grid-cols-[16rem_1fr]">
+		<div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[4.5rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
 			{/* Reveal the skip link when it receives keyboard focus. */}
 			<a
 				href="#main-content"
@@ -106,60 +105,41 @@ export default function AppLayout() {
 				{pageTitle}
 			</p>
 
-			{/* Desktop and tablet sidebar */}
-			<aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:flex-col">
+			{/* Compact desktop and tablet sidebar. */}
+			<aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:min-h-0 md:flex-col">
 				{/* Navigate to the dashboard through the brand link. */}
 				<Link
 					to="/"
 					aria-label="PlanBoard dashboard"
-					className="flex h-16 shrink-0 items-center justify-center gap-3 border-b px-4 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 lg:justify-start">
-					<BrandIcon className="size-9" />
+					className="flex h-14 shrink-0 items-center justify-center gap-2.5 border-b border-sidebar-border px-4 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 lg:justify-start">
+					<BrandIcon className="size-8" />
 
 					<span className="sr-only text-lg font-semibold tracking-tight lg:not-sr-only">
 						PlanBoard
 					</span>
 				</Link>
 
-				{/* Sidebar navigation */}
-				<SidebarNav compact />
+				{/* Scrollable sidebar navigation. */}
+				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+					<SidebarNav compact />
+				</div>
 			</aside>
 
-			{/* Main application container */}
+			{/* Main application container. */}
 			<div className="flex min-w-0 flex-col">
-				{/* Sticky application header */}
-				<header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm md:px-6 lg:px-8">
-					{/* Mobile navigation trigger */}
-					<MobileNav onNavigateComplete={focusMainContent} />
+				{/* Shared responsive workspace header. */}
+				<WorkspaceHeader
+					user={user}
+					pageTitle={pageTitle}
+					onNavigateComplete={focusMainContent}
+				/>
 
-					{/* Navigate to the dashboard from the mobile header. */}
-					<Link
-						to="/"
-						aria-label="PlanBoard dashboard"
-						className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden">
-						<BrandIcon className="size-8" />
-
-						<span className="truncate font-semibold tracking-tight">
-							PlanBoard
-						</span>
-					</Link>
-
-					{/* Current page title */}
-					<span className="hidden text-sm font-semibold md:inline">
-						{pageTitle}
-					</span>
-
-					{/* Authenticated user menu */}
-					<div className="ml-auto flex shrink-0 items-center">
-						<UserMenu user={user} />
-					</div>
-				</header>
-
-				{/* Responsive page content */}
+				{/* Responsive workspace content. */}
 				<main
 					id="main-content"
 					ref={mainRef}
 					tabIndex={-1}
-					className="min-w-0 flex-1 scroll-mt-16 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:p-6 lg:p-8">
+					className="min-w-0 flex-1 scroll-mt-14 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:p-6">
 					<div className="mx-auto w-full max-w-7xl">
 						<Outlet />
 					</div>

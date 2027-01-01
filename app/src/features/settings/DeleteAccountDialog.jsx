@@ -346,36 +346,49 @@ export default function DeleteAccountDialog({ user }) {
 		}
 	}
 
+	
 	return (
 		<AlertDialog
 			open={Boolean(target)}
 			onOpenChange={handleOpenChange}>
-			{/* Open the account deletion dialog */}
+			{/* Open the account deletion dialog. */}
 			<AlertDialogTrigger asChild>
 				<Button
 					type="button"
 					variant="destructive"
-					className="w-full sm:w-auto"
-					disabled={!canOpen || busy || operation.isPending}>
+					className="min-h-11 w-full rounded-lg px-4 whitespace-normal shadow-none @lg/danger-zone:w-auto"
+					disabled={
+						!canOpen ||
+						busy ||
+						operation.isPending
+					}>
 					<TrashIcon aria-hidden="true" />
 					Delete account
 				</Button>
 			</AlertDialogTrigger>
 
 			{target && (
-				<AlertDialogContent className="max-h-[90dvh] w-[calc(100%_-_2rem)] overflow-y-auto">
-					<AlertDialogHeader>
-						<AlertDialogTitle>
+				<AlertDialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] min-w-0 grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-4 shadow-lg ring-0 data-[size=default]:sm:max-w-md sm:p-5">
+					{/* Display the destructive action heading. */}
+					<AlertDialogHeader className="flex min-w-0 flex-col items-start gap-2 text-left">
+						{/* Display a semantic destructive action icon. */}
+						<div
+							aria-hidden="true"
+							className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+							<TrashIcon className="size-5" />
+						</div>
+
+						<AlertDialogTitle className="wrap-anywhere text-lg font-semibold tracking-tight">
 							Delete your account?
 						</AlertDialogTitle>
 
-						<AlertDialogDescription>
+						<AlertDialogDescription className="wrap-anywhere text-left text-sm leading-relaxed text-muted-foreground">
 							Your account, projects and tasks will be permanently
 							deleted. This action cannot be undone.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 
-					{/* Announce account verification and deletion progress. */}
+					{/* Announce verification and deletion progress. */}
 					<ResourceStatus
 						message={
 							phase === "verifying"
@@ -390,19 +403,19 @@ export default function DeleteAccountDialog({ user }) {
 						onSubmit={handleSubmit}
 						noValidate
 						aria-busy={busy}
-						className="space-y-5">
-						{/* Display the exact account being deleted */}
-						<div className="rounded-lg bg-muted p-3">
+						className="flex min-w-0 flex-col gap-4">
+						{/* Display the exact account being deleted. */}
+						<div className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/40 p-3">
 							<p className="text-xs text-muted-foreground">
 								Account to delete
 							</p>
 
-							<p className="break-all text-sm font-medium">
+							<p className="wrap-anywhere text-sm font-semibold text-foreground">
 								{target.email}
 							</p>
 						</div>
 
-						{/* Require explicit deletion confirmation */}
+						{/* Require explicit deletion confirmation. */}
 						<TextField
 							id="delete-account-confirmation"
 							label="Type DELETE to confirm"
@@ -412,59 +425,66 @@ export default function DeleteAccountDialog({ user }) {
 							autoComplete="off"
 							readOnly={busy}
 							error={errors.confirmation?.message}
+							className="min-w-0 rounded-lg shadow-none"
 							{...form.register("confirmation")}
 						/>
 
-						{/* Show provider selection when both are linked */}
-						{target.hasPassword && target.hasGoogle && (
-							<fieldset
-								disabled={busy}
-								className="space-y-2">
-								<legend className="mb-2 text-sm font-medium">
-									Verify with
-								</legend>
+						{/* Show provider selection when both are linked. */}
+						{target.hasPassword &&
+							target.hasGoogle && (
+								<fieldset
+									disabled={busy}
+									className="min-w-0 space-y-2">
+									<legend className="mb-2 text-sm font-medium">
+										Verify with
+									</legend>
 
-								{[
-									{
-										value: "password",
-										label: "Email & Password",
-									},
-									{
-										value: "google.com",
-										label: "Google",
-									},
-								].map((option) => (
-									<label
-										key={option.value}
-										className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm">
-										<input
-											type="radio"
-											required
-											value={option.value}
-											className="accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-											{...form.register("method", {
-												onChange: () => {
-													// Clear passwords when switching providers.
-													form.setValue(
-														"currentPassword",
-														"",
-													);
+									{[
+										{
+											value: "password",
+											label: "Email & Password",
+										},
+										{
+											value: "google.com",
+											label: "Google",
+										},
+									].map((option) => (
+										<label
+											key={option.value}
+											className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-sm has-checked:border-foreground has-checked:bg-muted/40 hover:bg-muted/40 has-disabled:cursor-not-allowed has-disabled:opacity-50">
+											<input
+												type="radio"
+												required
+												value={option.value}
+												className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+												{...form.register(
+													"method",
+													{
+														onChange: () => {
+															// Clear passwords when switching providers.
+															form.setValue(
+																"currentPassword",
+																"",
+															);
 
-													form.clearErrors([
-														"currentPassword",
-														"root",
-													]);
-												},
-											})}
-										/>
+															form.clearErrors([
+																"currentPassword",
+																"root",
+															]);
+														},
+													},
+												)}
+											/>
 
-										{option.label}
-									</label>
-								))}
-							</fieldset>
-						)}
+											<span className="min-w-0 wrap-break-word">
+												{option.label}
+											</span>
+										</label>
+									))}
+								</fieldset>
+							)}
 
-						{/* Require a password only for password verification */}
+						{/* Require a password only for password verification. */}
 						{method === "password" && (
 							<TextField
 								id="delete-account-password"
@@ -475,25 +495,26 @@ export default function DeleteAccountDialog({ user }) {
 								placeholder="Enter your current password"
 								readOnly={busy}
 								error={errors.currentPassword?.message}
+								className="min-w-0 rounded-lg shadow-none"
 								{...form.register("currentPassword")}
 							/>
 						)}
 
-						{/* Explain Google account verification */}
+						{/* Explain Google account verification. */}
 						{method === "google.com" && (
 							<p
 								id="delete-account-google-hint"
-								className="text-sm text-muted-foreground">
+								className="wrap-break-word rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
 								You will be asked to verify your existing Google
 								account.
 							</p>
 						)}
 
-						{/* Prevent deletion after a session change */}
+						{/* Prevent deletion after a session change. */}
 						{sessionChanged && (
 							<p
 								role="alert"
-								className="text-sm text-destructive">
+								className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive">
 								Authentication session changed. Close this
 								dialog and sign in again.
 							</p>
@@ -503,17 +524,20 @@ export default function DeleteAccountDialog({ user }) {
 						<FormErrorAlert
 							message={errors.root?.message}
 							isPending={busy}
+							className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
 						/>
 
-						<AlertDialogFooter>
-							{/* Prevent cancellation during an active request */}
+						{/* Display responsive confirmation actions. */}
+						<AlertDialogFooter className="min-w-0 border-t border-border pt-3">
+							{/* Prevent cancellation during an active request. */}
 							<AlertDialogCancel
 								type="button"
+								className="min-h-11 rounded-lg px-4 whitespace-normal shadow-none"
 								disabled={busy}>
 								Cancel
 							</AlertDialogCancel>
 
-							{/* Submit the confirmed deletion request */}
+							{/* Submit the confirmed deletion request. */}
 							<Button
 								type="submit"
 								aria-describedby={
@@ -522,6 +546,7 @@ export default function DeleteAccountDialog({ user }) {
 										: undefined
 								}
 								variant="destructive"
+								className="min-h-11 rounded-lg px-4 whitespace-normal shadow-none"
 								disabled={
 									busy ||
 									operation.isPending ||
@@ -530,7 +555,7 @@ export default function DeleteAccountDialog({ user }) {
 								{busy && (
 									<SpinnerIcon
 										aria-hidden="true"
-										className="size-4 animate-spin"
+										className="size-4 shrink-0 animate-spin"
 									/>
 								)}
 
@@ -547,3 +572,4 @@ export default function DeleteAccountDialog({ user }) {
 		</AlertDialog>
 	);
 }
+

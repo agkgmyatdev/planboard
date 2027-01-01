@@ -3,7 +3,9 @@ import { useForm, useWatch } from "react-hook-form";
 import { CheckIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
+
 import { PROJECT_COLORS, projectFormSchema } from "./project-config";
+
 import { applyApiError } from "@/features/auth/auth-errors";
 
 import TextField from "@/components/TextField";
@@ -23,7 +25,7 @@ const COLOR_LABELS = {
 	"#ec4899": "Pink",
 };
 
-// Shared form for creating and editing projects.
+// Shared compact form for creating and editing projects.
 export default function ProjectForm({
 	project,
 	onSave,
@@ -31,6 +33,7 @@ export default function ProjectForm({
 	onCancel,
 	isPending,
 }) {
+	// Determine the current form mode.
 	const isEdit = Boolean(project);
 
 	// Initialize validated form values.
@@ -56,6 +59,7 @@ export default function ProjectForm({
 		// Store an empty description as null.
 		const body = {
 			...values,
+
 			description: values.description || null,
 		};
 
@@ -84,8 +88,8 @@ export default function ProjectForm({
 			onSubmit={onSubmit}
 			noValidate
 			aria-busy={isSaving}
-			className="flex min-w-0 flex-col gap-5">
-			{/* Required project name */}
+			className="flex min-w-0 flex-col gap-4">
+			{/* Required project name. */}
 			<TextField
 				id="project-name"
 				label="Project name"
@@ -95,11 +99,12 @@ export default function ProjectForm({
 				autoComplete="off"
 				error={errors.name?.message}
 				disabled={isSaving}
+				className="rounded-lg shadow-none"
 				{...form.register("name")}
 			/>
 
-			{/* Optional project description */}
-			<div className="flex flex-col gap-2">
+			{/* Optional project description. */}
+			<div className="flex min-w-0 flex-col gap-2">
 				<Label htmlFor="project-description">
 					Description
 					<span className="font-normal text-muted-foreground">
@@ -110,7 +115,7 @@ export default function ProjectForm({
 				<Textarea
 					id="project-description"
 					placeholder="Describe your project..."
-					className="min-h-24 resize-none rounded-lg bg-card"
+					className="min-h-20 resize-none rounded-lg bg-card shadow-none"
 					disabled={isSaving}
 					aria-invalid={errors.description ? true : undefined}
 					aria-describedby={
@@ -135,9 +140,9 @@ export default function ProjectForm({
 				</p>
 			</div>
 
-			{/* Accessible project color picker */}
+			{/* Display an accessible project color picker. */}
 			<fieldset
-				className="min-w-0 space-y-3"
+				className="min-w-0 space-y-2"
 				aria-invalid={errors.color ? true : undefined}
 				aria-describedby={
 					errors.color ? "project-color-error" : undefined
@@ -145,13 +150,14 @@ export default function ProjectForm({
 				disabled={isSaving}>
 				<legend className="text-sm font-medium">Project color</legend>
 
-				<div className="flex flex-wrap gap-3">
+				<div className="flex min-w-0 flex-wrap gap-2">
 					{PROJECT_COLORS.map((option) => (
 						<button
 							key={option}
 							type="button"
 							aria-label={COLOR_LABELS[option] ?? option}
 							aria-pressed={color === option}
+							title={COLOR_LABELS[option] ?? option}
 							onClick={() =>
 								form.setValue("color", option, {
 									shouldValidate: true,
@@ -159,23 +165,32 @@ export default function ProjectForm({
 								})
 							}
 							className={cn(
-								"flex size-11 items-center justify-center rounded-full",
-								"ring-offset-2 ring-offset-background transition-shadow",
-								"disabled:opacity-50",
-								color === option && "ring-2 ring-foreground",
+								"flex size-11 shrink-0 items-center justify-center rounded-lg border border-border",
+
+								"hover:bg-muted disabled:opacity-50",
+
+								color === option &&
+									"ring-2 ring-inset ring-foreground",
+
 								"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-							)}
-							style={{ backgroundColor: option }}>
-							{/* Indicate the selected color */}
-							{color === option && (
-								<span className="flex size-6 items-center justify-center rounded-full bg-background text-foreground">
-									<CheckIcon
-										weight="bold"
-										className="size-4"
-										aria-hidden="true"
-									/>
-								</span>
-							)}
+							)}>
+							{/* Display the configured color swatch. */}
+							<span
+								className="flex size-7 items-center justify-center rounded-md"
+								style={{
+									backgroundColor: option,
+								}}>
+								{/* Indicate the selected color. */}
+								{color === option && (
+									<span className="flex size-5 items-center justify-center rounded-full bg-background text-foreground">
+										<CheckIcon
+											weight="bold"
+											className="size-3.5"
+											aria-hidden="true"
+										/>
+									</span>
+								)}
+							</span>
 						</button>
 					))}
 				</div>
@@ -192,19 +207,19 @@ export default function ProjectForm({
 				</p>
 			</fieldset>
 
-			{/* Announce sanitized server errors through a persistent alert. */}
+			{/* Announce sanitized server errors. */}
 			<FormErrorAlert
 				message={errors.root?.message}
 				isPending={isSaving}
 				className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
 			/>
 
-			{/* Responsive form actions */}
-			<div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+			{/* Display responsive form actions. */}
+			<div className="flex min-w-0 flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end">
 				<Button
 					type="button"
 					variant="outline"
-					className="min-h-11"
+					className="min-h-11 rounded-lg px-4 shadow-none"
 					onClick={onCancel}
 					disabled={isSaving}>
 					Cancel
@@ -212,7 +227,7 @@ export default function ProjectForm({
 
 				<Button
 					type="submit"
-					className="min-h-11"
+					className="min-h-11 rounded-lg px-4 shadow-none"
 					disabled={isSaving}>
 					{isSaving
 						? "Saving..."

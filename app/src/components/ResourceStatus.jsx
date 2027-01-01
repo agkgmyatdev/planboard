@@ -7,7 +7,8 @@ export default function ResourceStatus({ message, visible = false }) {
 			role="status"
 			aria-atomic="true"
 			className={cn(
-				"text-sm text-muted-foreground",
+				"min-w-0 wrap-break-word text-sm leading-relaxed text-muted-foreground",
+
 				!visible && "sr-only",
 			)}>
 			{message}

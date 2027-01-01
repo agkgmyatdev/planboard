@@ -12,7 +12,7 @@ import { useCreateTask, useUpdateTask } from "./tasks-queries";
 
 import TaskForm from "./TaskForm";
 
-// Manage the task dialog and its mutations.
+// Manage the compact task dialog and its mutations.
 export default function TaskFormDialog({
 	open,
 	onOpenChange,
@@ -25,12 +25,15 @@ export default function TaskFormDialog({
 
 	const updateMutation = useUpdateTask();
 
-	// Track the active mutation.
+	// Determine the current dialog mode.
+	const isEdit = Boolean(task);
+
+	// Track active create or update requests.
 	const isPending = createMutation.isPending || updateMutation.isPending;
 
-	// Select the correct mutation for create or edit mode.
+	// Select the correct mutation for the current mode.
 	async function saveTask(values) {
-		if (task) {
+		if (isEdit) {
 			return updateMutation.mutateAsync({
 				id: task.id,
 				values,
@@ -59,19 +62,19 @@ export default function TaskFormDialog({
 			open={open}
 			onOpenChange={handleOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg"
+				className="max-h-[calc(100dvh-2rem)] min-w-0 grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-4 shadow-lg ring-0 sm:max-w-lg sm:p-5"
 				showCloseButton={!isPending}
 				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={preventPendingDismissal}
 				onInteractOutside={preventPendingDismissal}>
-				{/* Dialog heading. */}
-				<DialogHeader className="pr-8">
-					<DialogTitle className="text-xl font-semibold tracking-tight">
-						{task ? "Edit task" : "New task"}
+				{/* Display the compact dialog heading. */}
+				<DialogHeader className="min-w-0 gap-1.5 pr-8">
+					<DialogTitle className="wrap-break-word text-lg font-semibold leading-tight tracking-tight">
+						{isEdit ? "Edit task" : "New task"}
 					</DialogTitle>
 
-					<DialogDescription>
-						{task
+					<DialogDescription className="text-sm leading-relaxed">
+						{isEdit
 							? "Update your task details."
 							: "Add a new task to your workspace."}
 					</DialogDescription>

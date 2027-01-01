@@ -14,25 +14,29 @@ export default function MutationFeedback({
 
 	return (
 		<>
-			{/* Announce an active mutation without interrupting the user. */}
+			{/* Announce active mutations without interrupting the user. */}
 			<p
 				role="status"
 				aria-atomic="true"
 				className={cn(
-					"text-sm text-muted-foreground",
+					"min-w-0 wrap-break-word text-sm leading-relaxed text-muted-foreground",
+
 					statusClassName,
+
 					(!isPending || !showPending) && "sr-only",
 				)}>
 				{isPending ? pendingMessage : ""}
 			</p>
 
-			{/* Announce mutation failures through a persistent alert region. */}
+			{/* Announce failures through a persistent alert region. */}
 			<p
 				role="alert"
 				aria-atomic="true"
 				className={cn(
-					"text-sm text-destructive",
+					"min-w-0 wrap-break-word text-sm leading-relaxed text-destructive",
+
 					errorClassName,
+
 					!error && "sr-only",
 				)}>
 				{error}
