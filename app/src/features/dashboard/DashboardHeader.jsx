@@ -50,30 +50,32 @@ export default function DashboardHeader({ greeting, displayName, now }) {
 			<header className="flex min-w-0 flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
 				{/* Personalized greeting and local date. */}
 				<div className="min-w-0 space-y-2">
-					<h1 className="wrap-break-word text-2xl font-semibold tracking-tight sm:text-3xl">
+					<h1 className="min-w-0 wrap-break-word text-2xl font-semibold tracking-tight sm:text-3xl">
 						{greeting}, {displayName}
 					</h1>
 
-					<div className="flex items-center gap-2 text-sm text-muted-foreground">
+					<div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
 						<CalendarBlankIcon
 							aria-hidden="true"
 							className="size-4 shrink-0"
 						/>
 
-						<time dateTime={getLocalDateInputValue(now)}>
+						<time
+							dateTime={getLocalDateInputValue(now)}
+							className="min-w-0 wrap-break-word">
 							{dashboardDateFormatter.format(now)}
 						</time>
 					</div>
 				</div>
 
 				{/* Quick workspace creation actions. */}
-				<div className="flex flex-wrap items-center gap-2 @2xl:shrink-0">
+				<div className="flex min-w-0 flex-wrap items-center gap-2 @2xl:shrink-0">
 					{/* Create a project. */}
 					<Button
 						type="button"
 						variant="outline"
 						aria-haspopup="dialog"
-						className="min-h-11 flex-1 rounded-lg px-3 shadow-none @2xl:flex-none"
+						className="min-h-11 min-w-0 flex-1 rounded-lg px-3 font-medium whitespace-normal shadow-none @2xl:flex-none"
 						onClick={(event) => openDialog(event, "project")}>
 						<FolderPlusIcon aria-hidden="true" />
 						New project
@@ -84,7 +86,7 @@ export default function DashboardHeader({ greeting, displayName, now }) {
 						ref={fallbackRef}
 						type="button"
 						aria-haspopup="dialog"
-						className="min-h-11 flex-1 rounded-lg px-3 font-medium @2xl:flex-none"
+						className="min-h-11 min-w-0 flex-1 rounded-lg px-3 font-medium whitespace-normal shadow-none @2xl:flex-none"
 						onClick={(event) => openDialog(event, "task")}>
 						<PlusIcon aria-hidden="true" />
 						New task

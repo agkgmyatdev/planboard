@@ -12,9 +12,9 @@ export default function SettingsView() {
 	// Resolve the authenticated account and session generation.
 	const { user, isLoading, firebaseUid, sessionId } = useSession();
 
-	// Display a loading state while resolving the session.
+	// Display loading inside the existing workspace.
 	if (isLoading) {
-		return <PageLoader />;
+		return <PageLoader fullScreen={false} />;
 	}
 
 	// Prevent rendering private settings without an active user.

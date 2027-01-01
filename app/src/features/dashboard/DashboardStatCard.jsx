@@ -59,12 +59,12 @@ export default function DashboardStatCard({
 			aria-busy={isLoading}
 			className="min-w-0 gap-2 rounded-lg border border-border bg-card py-3 shadow-none ring-0">
 			{/* Display the statistic label and icon. */}
-			<CardHeader className="flex flex-row items-center justify-between gap-2 px-3">
-				<CardTitle className="min-w-0 wrap-break-word text-sm font-medium text-muted-foreground">
+			<CardHeader className="flex min-w-0 flex-row items-center justify-between gap-2 px-3">
+				<CardTitle className="min-w-0 wrap-break-word text-sm leading-snug font-medium text-muted-foreground">
 					{label}
 				</CardTitle>
 
-				{/* Display the configured statistic icon. */}
+				{/* Display a consistent semantic statistic icon. */}
 				{Icon && (
 					<div
 						className={cn(
@@ -72,6 +72,7 @@ export default function DashboardStatCard({
 							styles.icon,
 						)}>
 						<Icon
+							weight="duotone"
 							className="size-[18px]"
 							aria-hidden="true"
 						/>
@@ -80,7 +81,7 @@ export default function DashboardStatCard({
 			</CardHeader>
 
 			{/* Display the statistic value or loading state. */}
-			<CardContent className="px-3">
+			<CardContent className="min-w-0 px-3">
 				{isLoading ? (
 					<>
 						{/* Preserve the accessible loading description. */}
@@ -94,7 +95,7 @@ export default function DashboardStatCard({
 				) : (
 					<p
 						className={cn(
-							"wrap-break-word text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl",
+							"min-w-0 wrap-break-word text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl",
 
 							value == null
 								? "text-muted-foreground"

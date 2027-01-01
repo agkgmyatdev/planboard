@@ -39,9 +39,9 @@ export default function DashboardView() {
 		[tasks, now],
 	);
 
-	// Wait for the session to finish loading.
+	// Display loading inside the existing workspace.
 	if (isLoading) {
-		return <PageLoader />;
+		return <PageLoader fullScreen={false} />;
 	}
 
 	// Prevent rendering without an authenticated user.
