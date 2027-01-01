@@ -1,5 +1,7 @@
 import { useForm } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
+
 import { SpinnerIcon } from "@phosphor-icons/react";
 
 import { applyApiError } from "@/features/auth/auth-errors";
@@ -11,9 +13,10 @@ import ResourceStatus from "@/components/ResourceStatus";
 import { Button } from "@/components/ui/button";
 
 import { profileFormSchema } from "./settings-schemas";
+
 import { useUpdateProfile } from "./settings-queries";
 
-// Form for editing the authenticated user's profile.
+// Display the compact authenticated profile form.
 export default function ProfileForm({ user }) {
 	// Initialize the current profile values.
 	const form = useForm({
@@ -78,9 +81,9 @@ export default function ProfileForm({ user }) {
 				onSubmit={onSubmit}
 				noValidate
 				aria-busy={isPending}
-				className="flex flex-col gap-5">
-				{/* Editable display name */}
-				<div className="space-y-2">
+				className="@container/profile-form flex min-w-0 flex-col gap-4">
+				{/* Display the editable profile name. */}
+				<div className="min-w-0 space-y-2">
 					<TextField
 						id="profile-name"
 						label="Full name"
@@ -91,13 +94,14 @@ export default function ProfileForm({ user }) {
 						placeholder="Enter your full name"
 						readOnly={isPending}
 						error={errors.name?.message}
+						className="min-w-0 rounded-lg shadow-none"
 						{...form.register("name")}
 					/>
 
 					{/* Associate profile guidance with the input. */}
 					<p
 						id="profile-name-hint"
-						className="text-xs text-muted-foreground">
+						className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
 						This name will appear on your PlanBoard profile.
 					</p>
 				</div>
@@ -106,14 +110,16 @@ export default function ProfileForm({ user }) {
 				<FormErrorAlert
 					message={errors.root?.message}
 					isPending={isPending}
+					className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
 				/>
 
-				{/* Profile form actions */}
-				<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+				{/* Display responsive profile form actions. */}
+				<div className="flex min-w-0 flex-col-reverse gap-2 pt-1 @sm/profile-form:flex-row @sm/profile-form:justify-end">
 					{/* Restore the last saved values. */}
 					<Button
 						type="button"
 						variant="outline"
+						className="min-h-11 rounded-lg px-4 shadow-none"
 						disabled={!isDirty || isPending}
 						onClick={() => form.reset()}>
 						Reset
@@ -122,11 +128,12 @@ export default function ProfileForm({ user }) {
 					{/* Save or explicitly retry validated changes. */}
 					<Button
 						type="submit"
+						className="min-h-11 rounded-lg px-4 shadow-none"
 						disabled={!canSave}>
 						{isPending && (
 							<SpinnerIcon
 								aria-hidden="true"
-								className="size-4 animate-spin"
+								className="size-4 shrink-0 animate-spin"
 							/>
 						)}
 
