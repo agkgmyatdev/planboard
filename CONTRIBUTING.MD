@@ -26,6 +26,9 @@ Before contributing, review:
 | `feature/*` | New features               |
 | `fix/*`     | Bug fixes                  |
 | `hotfix/*`  | Urgent production fixes    |
+| `docs/*`    | Documentation updates      |
+| `chore/*`   | Maintenance tasks          |
+| `release/*` | Release preparation        |
 
 ## Development Workflow
 
@@ -167,8 +170,13 @@ npm --prefix api run build
 ```bash
 npm --prefix app run lint
 npm --prefix app test
-npm --prefix app run build
+npm --prefix app run build -- --mode development
+npm --prefix app run test:e2e
 ```
+
+Install Chromium with `cd app && npx playwright install chromium` when needed.
+A production-mode build requires the actual production-compatible environment.
+The local build check does not replace CI's production build.
 
 Add or update regression tests when fixing defects.
 
@@ -187,8 +195,10 @@ Pull requests should include:
 - Database or environment changes
 - Security considerations when applicable
 
-Feature and normal bug-fix changes should target
-the `develop` branch.
+Feature, documentation, and normal bug-fix changes should target
+the `develop` branch. Use pull requests for protected branches and wait for
+API Quality Checks and App Quality Checks. Promote develop to staging and
+staging to main through separate pull requests.
 
 ## Pull Request Checklist
 
@@ -213,6 +223,8 @@ the `develop` branch.
 6. Merge approved staging changes into main.
 7. Deploy the verified release.
 8. Validate application health after deployment.
+9. Update changelog and package versions as part of reviewed release preparation;
+   tag the approved production commit and do not move published tags.
 
 Diagnostic-only changes must be reviewed before
 being promoted into a release.
