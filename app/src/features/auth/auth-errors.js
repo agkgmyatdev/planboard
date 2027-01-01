@@ -1,6 +1,7 @@
 import { FirebaseError } from "firebase/app";
 
 import { isApiError } from "../../lib/api/api-error.js";
+import { GOOGLE_BROWSER_MESSAGE } from "./google-popup-policy.js";
 
 // Map Firebase error codes to user-friendly messages.
 const AUTH_ERROR_MESSAGES = {
@@ -30,15 +31,23 @@ const AUTH_ERROR_MESSAGES = {
 	"auth/operation-not-allowed":
 		"This sign-in method is currently unavailable.",
 
+	"auth/operation-not-supported-in-this-environment": GOOGLE_BROWSER_MESSAGE,
+
+	"auth/web-storage-unsupported":
+		"Browser storage is unavailable. Open PlanBoard in Safari or Chrome and try again.",
+
 	"auth/popup-closed-by-user": "Google sign-in was cancelled.",
 
-	"auth/popup-blocked": "Please allow pop-ups in your browser and try again.",
+	"auth/popup-blocked":
+		"Please allow pop-ups or open PlanBoard in Safari or Chrome.",
 
 	"auth/cancelled-popup-request":
 		"Another sign-in request is already in progress.",
 
 	"auth/unauthorized-domain":
 		"Google sign-in is unavailable on this website.",
+
+	"auth/user-mismatch": "Please select your current Google account.",
 
 	"auth/account-exists-with-different-credential":
 		"Please sign in using your original authentication method.",
