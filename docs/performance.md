@@ -43,6 +43,24 @@ Bundle measurements do not represent actual network
 transfer times, browser rendering performance, or
 Core Web Vitals.
 
+## v1.2.0 Development Build Snapshot
+
+Recorded January 1, 2027, with Vite 8.4.6 after merging UI/UX V2 into develop.
+These are reported individual build assets, not total route payloads:
+
+| Asset | Minified | Gzip |
+| --- | ---: | ---: |
+| Global CSS | 89.42 kB | 15.34 kB |
+| Main index JavaScript | 45.50 kB | 13.67 kB |
+| Lazy dashboard status chart | 365.36 kB | 105.05 kB |
+
+- Build duration: 940 ms.
+- Transformed modules: 5653.
+
+The development-mode build succeeded. A production-mode bundle analysis
+and real-user performance measurements must be collected separately
+before comparing against the earlier route-level baseline.
+
 ## Backend Optimizations
 
 - Shared Prisma Client instance.

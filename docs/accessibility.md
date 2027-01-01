@@ -105,14 +105,18 @@ and Level AA rules.
 
 ### Test Coverage
 
+Current axe-core coverage as of v1.2.0.
+
 | Category               | Tests |
 | ---------------------- | ----: |
 | Public pages           |    16 |
-| Private pages          |    16 |
+| Private pages          |    20 |
 | Form validation states |    12 |
-| Workspace dialogs      |    28 |
+| Workspace dialogs      |    40 |
+| Today rescheduling menu |     4 |
+| Empty Today planner     |     4 |
 | Mobile navigation      |     2 |
-| Total                  |    74 |
+| Total                  |    98 |
 
 ### Browser Configuration
 
@@ -279,6 +283,18 @@ in commit c3917bf:
 The final regression results for this later commit
 must be recorded separately from the verified
 74-test baseline.
+
+## v1.2.0 Regression Results
+
+The January 1, 2027 full Chromium suite passed all 317 tests, including
+98 axe-core page, dialog, and menu scans. Contrast, focus management,
+keyboard navigation, reduced motion, reflow, and validation-announcement
+regression cases also passed. Appearance tests cover desktop, tablet, and
+mobile layouts in both themes.
+
+These results are automated regression evidence, not a formal WCAG
+conformance certification. Manual assistive-technology and live production
+testing remain separate checks.
 
 ## Manual Keyboard Testing
 
