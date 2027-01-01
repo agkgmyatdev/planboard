@@ -16,6 +16,11 @@ const STAT_VARIANTS = {
 		value: "text-violet-700 dark:text-violet-400",
 	},
 
+	"total-tasks": {
+		icon: "bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-400",
+		value: "text-fuchsia-700 dark:text-fuchsia-400",
+	},
+
 	tasks: {
 		icon: "bg-task-todo/10 text-task-todo",
 		value: "text-task-todo",

@@ -48,7 +48,7 @@ export default function DashboardOverview({
 			value: stats?.totalTasks,
 			icon: ListChecksIcon,
 			isLoading: isTasksLoading,
-			variant: "tasks",
+			variant: "total-tasks",
 		},
 		{
 			label: "Completed tasks",

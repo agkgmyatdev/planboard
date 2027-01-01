@@ -68,9 +68,13 @@ test.beforeEach(async ({ page, workspace }) => {
 	// Populate each daily planner task group.
 	workspace.tasks = [
 		createTask(10, "Overdue task", projectId, YESTERDAY),
+
 		createTask(11, "Today task", projectId, TODAY, "IN_PROGRESS"),
+
 		createTask(12, "Completed task", projectId, TODAY, "DONE"),
+
 		createTask(13, "Upcoming task", projectId, TOMORROW),
+
 		createTask(14, "Undated task", null, null),
 	];
 });
@@ -187,7 +191,6 @@ for (const theme of themes) {
 			// Configure the target viewport.
 			await page.setViewportSize({
 				width: viewport.width,
-
 				height: viewport.height,
 			});
 
@@ -203,22 +206,32 @@ for (const theme of themes) {
 
 			const main = page.getByRole("main");
 
-			// Verify the responsive planner header.
+			// Verify the responsive planner heading.
 			await expect(
 				main.getByRole("heading", {
 					name: "Today",
-
 					exact: true,
-
 					level: 1,
 				}),
 			).toBeVisible();
 
-			// Verify the local calendar date.
-			await expect(main.locator("time")).toHaveAttribute(
-				"datetime",
-				TODAY,
-			);
+			// Locate the specific daily planner header.
+			const plannerHeader = main.locator("header").filter({
+				has: page.getByRole("heading", {
+					name: "Today",
+					exact: true,
+					level: 1,
+				}),
+			});
+
+			await expect(plannerHeader).toBeVisible();
+
+			// Scope the current date to the planner header.
+			const plannerDate = plannerHeader.locator("time");
+
+			await expect(plannerDate).toBeVisible();
+
+			await expect(plannerDate).toHaveAttribute("datetime", TODAY);
 
 			// Verify the primary task creation action.
 			const createButton = main.getByRole("button", {
@@ -243,27 +256,21 @@ for (const theme of themes) {
 
 			await expect(cards).toHaveCount(3);
 
-			// Define the expected values and semantic colors.
+			// Define expected values and semantic colors.
 			const statistics = [
 				{
 					label: "Overdue",
-
 					value: "1",
-
 					color: "--task-overdue",
 				},
 				{
 					label: "Due today",
-
 					value: "1",
-
 					color: "--task-in-progress",
 				},
 				{
 					label: "Completed · Due today",
-
 					value: "1",
-
 					color: "--task-done",
 				},
 			];
@@ -271,10 +278,14 @@ for (const theme of themes) {
 			// Verify every statistic and its rendered color.
 			for (const statistic of statistics) {
 				const card = cards.filter({
-					has: page.getByText(statistic.label, { exact: true }),
+					has: page.getByText(statistic.label, {
+						exact: true,
+					}),
 				});
 
-				const value = card.getByText(statistic.value, { exact: true });
+				const value = card.getByText(statistic.value, {
+					exact: true,
+				});
 
 				await expect(value).toBeVisible();
 
@@ -321,35 +332,70 @@ for (const theme of themes) {
 				progress.locator('[data-slot="progress-indicator"]'),
 			).toHaveCSS("background-color", progressColor);
 
-			// Verify all daily task groups.
+			// Define the expected daily task groups and deadlines.
 			const sections = [
-				["Overdue", "Overdue task"],
-
-				["Due Today", "Today task"],
-
-				["Completed · Due today", "Completed task"],
+				{
+					name: "Overdue",
+					taskTitle: "Overdue task",
+					deadline: YESTERDAY,
+				},
+				{
+					name: "Due Today",
+					taskTitle: "Today task",
+					deadline: TODAY,
+				},
+				{
+					name: "Completed · Due today",
+					taskTitle: "Completed task",
+					deadline: TODAY,
+				},
 			];
 
-			for (const [sectionName, taskTitle] of sections) {
+			// Verify task grouping and semantic deadlines.
+			for (const section of sections) {
 				const list = main.getByRole("list", {
-					name: sectionName,
+					name: section.name,
 					exact: true,
 				});
 
 				await expect(list).toBeVisible();
 
+				// Locate the matching task row.
+				const task = list.getByRole("listitem").filter({
+					has: page.getByText(section.taskTitle, {
+						exact: true,
+					}),
+				});
+
+				await expect(task).toHaveCount(1);
+
+				await expect(task).toBeVisible();
+
+				// Verify the expected task title.
 				await expect(
-					list.getByText(taskTitle, {
+					task.getByText(section.taskTitle, {
 						exact: true,
 					}),
 				).toBeVisible();
 
 				// Preserve associated project information.
 				await expect(
-					list.getByText("Website redesign", {
+					task.getByText("Website redesign", {
 						exact: true,
 					}),
 				).toBeVisible();
+
+				// Verify the stored calendar deadline.
+				const taskDate = task.locator("time");
+
+				await expect(taskDate).toHaveCount(1);
+
+				await expect(taskDate).toBeVisible();
+
+				await expect(taskDate).toHaveAttribute(
+					"datetime",
+					section.deadline,
+				);
 			}
 
 			// Verify the completed task checkbox.
@@ -368,13 +414,14 @@ for (const theme of themes) {
 				}),
 			).toHaveAttribute("aria-expanded", "true");
 
-			// Exclude future and undated tasks.
+			// Exclude future tasks.
 			await expect(
 				main.getByText("Upcoming task", {
 					exact: true,
 				}),
 			).toHaveCount(0);
 
+			// Exclude undated tasks.
 			await expect(
 				main.getByText("Undated task", {
 					exact: true,
@@ -414,7 +461,7 @@ for (const theme of themes) {
 
 			await expect(menu).toHaveCSS("background-color", menuColor);
 
-			// Verify the menu fits within the current viewport.
+			// Verify the menu fits within the viewport.
 			await expect
 				.poll(async () => {
 					const bounds = await menu.boundingBox();
@@ -429,7 +476,7 @@ for (const theme of themes) {
 				})
 				.toBe(true);
 
-			// Dismiss the dropdown without updating any task.
+			// Dismiss the menu without updating any task.
 			await page.keyboard.press("Escape");
 
 			await expect(menu).toBeHidden();
@@ -452,6 +499,7 @@ test("updates today planner surfaces when switching themes", async ({
 	page,
 	workspace,
 }) => {
+	// Configure the desktop viewport.
 	await page.setViewportSize({
 		width: 1440,
 		height: 900,

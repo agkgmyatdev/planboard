@@ -1,9 +1,8 @@
 import { memo, useId } from "react";
 
-import { CalendarBlankIcon, FolderSimpleIcon } from "@phosphor-icons/react";
+import { FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
 
 import MutationFeedback from "@/components/MutationFeedback";
 
@@ -15,33 +14,12 @@ import { focusFirstAvailable } from "@/lib/use-dialog-focus";
 
 import { useUpdateTask } from "./tasks-queries";
 
-import {
-	formatDueDate,
-	getOptionLabel,
-	getTaskDueDateInfo,
-} from "./task-utils";
-
-import {
-	PRIORITY_STYLES,
-	PRIORITY_OPTIONS,
-	STATUS_STYLES,
-	STATUS_OPTIONS,
-} from "./task-config";
+import { getTaskDueDateInfo } from "./task-utils";
 
 import TaskActionsMenu from "./TaskActionsMenu";
+import TaskMetadata from "./TaskMetadata";
 
-// Semantic styles for deadline indicators.
-const DUE_DATE_STYLES = {
-	overdue: "border-transparent bg-task-overdue/10 text-task-overdue",
-
-	today: "border-transparent bg-task-in-progress/10 text-task-in-progress",
-
-	tomorrow: "border-transparent bg-task-todo/10 text-task-todo",
-
-	upcoming: "border-transparent bg-task-todo/10 text-task-todo",
-};
-
-// Render an interactive task item.
+// Render a compact, interactive task list item.
 function TaskListItem({
 	task,
 	now,
@@ -64,13 +42,13 @@ function TaskListItem({
 	// Generate an accessible checkbox ID.
 	const checkboxId = useId();
 
-	// Determine whether the task is completed.
+	// Determine whether the task has been completed.
 	const isDone = task.status === "DONE";
 
 	// Derive deadline information from the synchronized date.
 	const dueDateInfo = getTaskDueDateInfo(task, now);
 
-	// Identify overdue tasks for destructive styling.
+	// Identify overdue tasks.
 	const overdue = dueDateInfo.type === "overdue";
 
 	// Determine available quick rescheduling actions.
@@ -80,11 +58,6 @@ function TaskListItem({
 		enableRescheduling &&
 		!isDone &&
 		(overdue || dueDateInfo.type === "today");
-
-	// Resolve readable status and priority labels.
-	const statusLabel = getOptionLabel(STATUS_OPTIONS, task.status);
-
-	const priorityLabel = getOptionLabel(PRIORITY_OPTIONS, task.priority);
 
 	// Update task status when the checkbox changes.
 	function handleCheckedChange(checked) {
@@ -119,7 +92,7 @@ function TaskListItem({
 			isDone ||
 			![0, 1].includes(offset)
 		) {
-			// Restore focus if the requested action is unavailable.
+			// Restore focus when the action is unavailable.
 			focusFirstAvailable(opener, rescheduleFocusRef?.current);
 
 			return;
@@ -131,7 +104,7 @@ function TaskListItem({
 		// Recheck the deadline before submitting the mutation.
 		const deadline = getTaskDueDateInfo(task, currentDate);
 
-		// Determine whether the selected destination is allowed.
+		// Determine whether the destination remains allowed.
 		const canReschedule =
 			deadline.type === "overdue" ||
 			(deadline.type === "today" && offset === 1);
@@ -160,8 +133,9 @@ function TaskListItem({
 	}
 
 	return (
-		<li className="flex min-w-0 flex-col gap-2 px-4 py-3 transition-colors hover:bg-muted/40">
-			<div className="flex min-w-0 items-start gap-3">
+		<li className="@container/task-row flex min-w-0 flex-col gap-1 px-3 py-2 transition-colors hover:bg-muted/40">
+			{/* Display the responsive task row. */}
+			<div className="flex min-w-0 items-start gap-2 @3xl/task-row:items-center">
 				{/* Controlled checkbox for task completion. */}
 				<label
 					htmlFor={checkboxId}
@@ -177,95 +151,51 @@ function TaskListItem({
 					/>
 				</label>
 
-				{/* Main task information. */}
-				<div className="min-w-0 flex-1 space-y-2 py-1">
-					{/* Display the task title. */}
-					<p
-						className={cn(
-							"wrap-break-word text-sm font-medium leading-relaxed",
+				{/* Display task information and metadata. */}
+				<div className="grid min-w-0 flex-1 grid-cols-1 gap-2 py-1 @3xl/task-row:grid-cols-2 @3xl/task-row:items-center @3xl/task-row:gap-4">
+					{/* Display the primary task information. */}
+					<div className="min-w-0 space-y-1">
+						{/* Display the task title. */}
+						<p
+							className={cn(
+								"wrap-break-word text-sm font-medium leading-relaxed",
 
-							isDone && "text-muted-foreground line-through",
-						)}>
-						{task.title}
-					</p>
-
-					{/* Display a short description when available. */}
-					{task.description && (
-						<p className="line-clamp-2 wrap-break-word text-xs text-muted-foreground">
-							{task.description}
+								isDone && "text-muted-foreground line-through",
+							)}>
+							{task.title}
 						</p>
-					)}
 
-					{/* Display optional project information. */}
-					{projectName && (
-						<div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-							<FolderSimpleIcon
-								weight="duotone"
-								className="size-4 shrink-0"
-								style={{
-									color: projectColor,
-								}}
-								aria-hidden="true"
-							/>
+						{/* Display a short task description. */}
+						{task.description && (
+							<p className="line-clamp-2 wrap-break-word text-xs leading-relaxed text-muted-foreground">
+								{task.description}
+							</p>
+						)}
 
-							<span className="min-w-0 wrap-break-word">
-								{projectName}
-							</span>
-						</div>
-					)}
+						{/* Display optional project information. */}
+						{projectName && (
+							<div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+								<FolderSimpleIcon
+									weight="duotone"
+									className="size-4 shrink-0"
+									style={{
+										color: projectColor,
+									}}
+									aria-hidden="true"
+								/>
 
-					{/* Display responsive task metadata. */}
-					<div className="flex flex-wrap items-center gap-2">
-						{/* Display the task status. */}
-						<Badge
-							variant="outline"
-							className={cn(
-								"border-transparent",
-
-								STATUS_STYLES[task.status],
-							)}>
-							{statusLabel}
-						</Badge>
-
-						{/* Display the task priority. */}
-						<Badge
-							variant="outline"
-							className={cn(
-								"border-transparent",
-
-								PRIORITY_STYLES[task.priority],
-							)}>
-							{priorityLabel}
-						</Badge>
-
-						{/* Display the stored task deadline. */}
-						<span
-							className={cn(
-								"flex items-center gap-1 text-xs",
-
-								overdue
-									? "text-task-overdue"
-									: "text-muted-foreground",
-							)}>
-							<CalendarBlankIcon
-								className="size-3.5 shrink-0"
-								aria-hidden="true"
-							/>
-
-							{formatDueDate(task.dueDate)}
-						</span>
-
-						{/* Display smart deadline information. */}
-						{dueDateInfo.daysUntilDue !== null && (
-							<Badge
-								variant="outline"
-								className={cn(
-									DUE_DATE_STYLES[dueDateInfo.type],
-								)}>
-								{dueDateInfo.label}
-							</Badge>
+								<span className="min-w-0 wrap-break-word">
+									{projectName}
+								</span>
+							</div>
 						)}
 					</div>
+
+					{/* Display reusable task metadata. */}
+					<TaskMetadata
+						task={task}
+						dueDateInfo={dueDateInfo}
+					/>
 				</div>
 
 				{/* Display reusable task management actions. */}
@@ -281,7 +211,7 @@ function TaskListItem({
 				/>
 			</div>
 
-			{/* Keep mutation announcements outside the busy checkbox. */}
+			{/* Keep mutation announcements outside busy controls. */}
 			<MutationFeedback
 				isPending={mutation.isPending}
 				pendingMessage={
@@ -295,8 +225,8 @@ function TaskListItem({
 						: ""
 				}
 				showPending
-				statusClassName="pl-14 text-xs"
-				errorClassName="pl-14 text-xs"
+				statusClassName="pl-13 text-xs"
+				errorClassName="pl-13 text-xs"
 			/>
 		</li>
 	);

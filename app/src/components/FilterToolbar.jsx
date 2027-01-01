@@ -4,6 +4,7 @@ import {
 	FadersHorizontalIcon,
 	MagnifyingGlassIcon,
 	CaretDownIcon,
+	XIcon,
 } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,8 @@ export default function FilterToolbar({
 	searchLabel,
 	onSearchChange,
 	activeCount,
+	activeFilters = [],
+	onRemoveFilter,
 	onReset,
 	children,
 }) {
@@ -33,6 +36,13 @@ export default function FilterToolbar({
 	// Reset all filters and restore focus to the search field.
 	function handleReset() {
 		onReset();
+
+		searchRef.current?.focus();
+	}
+
+	// Remove an individual filter and restore keyboard focus.
+	function handleRemoveFilter(key) {
+		onRemoveFilter?.(key);
 
 		searchRef.current?.focus();
 	}
@@ -67,13 +77,13 @@ export default function FilterToolbar({
 						className="group/filter h-11 gap-2 rounded-lg px-3 shadow-none">
 						<FadersHorizontalIcon aria-hidden="true" />
 						Filters
-						{/* Display the number of active advanced filters. */}
+						{/* Display the number of active filters. */}
 						{activeCount > 0 && (
 							<span className="flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs tabular-nums text-primary-foreground">
 								{activeCount}
 							</span>
 						)}
-						{/* Indicate the expanded or collapsed state. */}
+						{/* Indicate the current expansion state. */}
 						<CaretDownIcon
 							aria-hidden="true"
 							className="size-3.5 text-muted-foreground group-data-[state=open]/filter:rotate-180"
@@ -81,7 +91,7 @@ export default function FilterToolbar({
 					</Button>
 				</CollapsibleTrigger>
 
-				{/* Keep reset accessible even when filters are collapsed. */}
+				{/* Keep reset available when filters are collapsed. */}
 				{hasFilters && (
 					<Button
 						type="button"
@@ -92,6 +102,38 @@ export default function FilterToolbar({
 					</Button>
 				)}
 			</div>
+
+			{/* Display individually removable active filters. */}
+			{activeFilters.length > 0 && onRemoveFilter && (
+				<div
+					role="group"
+					aria-label="Active filters"
+					className="flex min-w-0 flex-wrap items-center gap-2">
+					{activeFilters.map((filter) => (
+						<Button
+							key={filter.key}
+							type="button"
+							variant="outline"
+							size="sm"
+							aria-label={`Remove ${filter.label.toLowerCase()} filter: ${filter.value}`}
+							onClick={() => handleRemoveFilter(filter.key)}
+							className="h-auto min-h-11 max-w-full gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-left text-xs whitespace-normal shadow-none">
+							<span className="min-w-0 wrap-anywhere">
+								<span className="text-muted-foreground">
+									{filter.label}:{" "}
+								</span>
+
+								{filter.value}
+							</span>
+
+							<XIcon
+								aria-hidden="true"
+								className="size-3.5 shrink-0 text-muted-foreground"
+							/>
+						</Button>
+					))}
+				</div>
+			)}
 
 			{/* Display advanced controls only when expanded. */}
 			<CollapsibleContent className="space-y-3 border-t border-border pt-3">
