@@ -7,7 +7,40 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.1.0]
+### Documentation
+
+- Refresh project and frontend guides, release workflow, and recorded testing baselines for v1.2.0.
+
+## [1.2.0] - 2027-01-01
+
+### Added
+
+- Compact workspace headers and task, project, and Today overview cards.
+- Individual active task filter removal.
+- Task overview statistics and regression tests.
+- Responsive appearance tests for authentication, workspace, Dashboard, Today, Projects, Tasks, and Settings.
+
+### Changed
+
+- Redesigned login, registration, password recovery, and all private workspace pages.
+- Refined project cards, task rows, action menus, filtering, and CRUD dialogs.
+- Standardized light and dark theme surfaces, navigation, and shared Fuchsia total-task indicators.
+- Improved profile, account security, and password management layouts.
+- Refined notifications, loading, empty, error, and validation states.
+- Preserved the existing brand and authentication/data-management functionality.
+
+### Accessibility
+
+- Expanded theme, contrast, keyboard focus, dialog, and reduced-motion regression coverage.
+- Preserved focus restoration and accessible status feedback across task and project interactions.
+
+### Testing
+
+- Recorded 166 passing frontend unit tests and 317 passing Chromium E2E tests (483 total).
+- ESLint and development-mode build passed.
+- Mocked browser tests do not replace live production checks.
+
+## [1.1.0] - 2026-12-30
 
 ### Added
 
@@ -141,6 +174,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Production deployment runbook.
 - Production rollback and recovery guide.
 
-[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/agkgmyatdev/planboard/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/agkgmyatdev/planboard/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/agkgmyatdev/planboard/releases/tag/v1.0.0

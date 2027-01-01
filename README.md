@@ -1,14 +1,28 @@
+<p align="center">
+  <img src="app/public/brand/app-icon.png" alt="PlanBoard logo" width="80" />
+</p>
+
 # PlanBoard
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 [![Continuous Integration](https://github.com/agkgmyatdev/planboard/actions/workflows/ci.yml/badge.svg)](https://github.com/agkgmyatdev/planboard/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.1.0-blue)
+[![Release](https://img.shields.io/github/v/tag/agkgmyatdev/planboard?label=release)](https://github.com/agkgmyatdev/planboard/releases)
 
 **Plan smarter. Achieve more.**
 
 PlanBoard is a modern full-stack project and task management
 web application designed to help individuals organize projects,
 manage daily tasks, track deadlines, and improve productivity.
+
+**[Open PlanBoard](https://planboard.from-mm.dev)** · [Release history](CHANGELOG.md) · [Report an issue](https://github.com/agkgmyatdev/planboard/issues)
+
+## What’s New in v1.2.0
+
+The Compact Professional Workspace update preserves the original PlanBoard
+brand while redesigning authentication, navigation, Dashboard, Today, Projects,
+Tasks, and Settings. It includes consistent light/dark surfaces, simplified
+filters, shared Fuchsia total-task indicators, improved dialogs and resource
+states, and expanded browser regression coverage.
 
 ## Features
 
@@ -63,8 +77,9 @@ manage daily tasks, track deadlines, and improve productivity.
 
 ### User Experience
 
-- Responsive desktop and mobile layouts
-- Light and dark themes
+- Compact, responsive desktop, tablet, and mobile layouts
+- Light, dark, and system theme preferences
+- Consistent workspace navigation, task metadata, and semantic status colors
 - Accessible forms and dialogs
 - Keyboard navigation
 - Loading and empty states
@@ -88,6 +103,10 @@ manage daily tasks, track deadlines, and improve productivity.
 | Recharts        | Data visualization            |
 | Firebase        | Authentication                |
 | Playwright      | End-to-end testing            |
+| axe-core        | Automated accessibility checks |
+| next-themes     | Theme preferences              |
+| Phosphor Icons  | Interface icons                |
+| Sonner          | Notifications                  |
 
 ### Backend
 
@@ -110,8 +129,8 @@ manage daily tasks, track deadlines, and improve productivity.
 | -------------- | --------------------------- |
 | GitHub         | Source control              |
 | GitHub Actions | Continuous integration      |
-| Render         | Planned backend deployment  |
-| Vercel         | Planned frontend deployment |
+| Render         | Backend hosting target  |
+| Vercel         | Frontend hosting target |
 | Neon           | PostgreSQL database         |
 | Firebase       | Authentication              |
 
@@ -156,9 +175,11 @@ planboard/
 │   ├── accessibility.md
 │   ├── api.md
 │   ├── architecture.md
+│   ├── deployment.md
 │   ├── environment.md
 │   ├── performance.md
-│   └── release-checklist.md
+│   ├── release-checklist.md
+│   └── rollback.md
 ├── .gitignore
 ├── CHANGELOG.md
 ├── CONTRIBUTING.MD
@@ -348,13 +369,27 @@ Run browser tests:
 npm --prefix app run test:e2e
 ```
 
-### Recorded Testing Baseline
+For local HTTP development configuration, run a build with
+`npm --prefix app run build -- --mode development`. This does not validate
+the production environment. Playwright uses a dedicated local Vite server
+on port 4173 with mocked Firebase and API requests; stop other Vite
+processes for this project before running the suite.
 
-| Category                            | Result |
-| ----------------------------------- | ------ |
-| Unique Chromium E2E tests           | 70     |
-| Successful test executions          | 350    |
-| Recorded failures across final runs | 0      |
+### Recorded v1.2.0 Testing Baseline
+
+| Category | Result |
+| --- | --- |
+| ESLint | Passed |
+| Frontend unit tests | 166/166 passed |
+| Chromium E2E tests | 317/317 passed |
+| Total frontend tests | 483 passed, 0 failed |
+| Development-mode build | Passed |
+
+The January 1, 2027 release preparation recorded these results on
+the UI/UX V2 feature branch, with lint, unit tests, and a build repeated
+after merging into develop. The E2E run took approximately 11.8 minutes
+with one worker. CI results and live production verification are separate
+release checks.
 
 Mocked E2E tests do not replace live authentication,
 database integration, or deployed-environment verification.
@@ -413,6 +448,9 @@ See the [Security Policy](SECURITY.md) for more information.
 - [Accessibility](docs/accessibility.md)
 - [Performance](docs/performance.md)
 - [Release Checklist](docs/release-checklist.md)
+- [Deployment Guide](docs/deployment.md)
+- [Rollback and Recovery](docs/rollback.md)
+- [Frontend Developer Guide](app/README.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing Guidelines](CONTRIBUTING.MD)
 - [Security Policy](SECURITY.md)
@@ -430,15 +468,16 @@ See the [Security Policy](SECURITY.md) for more information.
 | `docs/*`    | Documentation updates      |
 | `chore/*`   | Maintenance tasks          |
 
-Changes should be reviewed through pull requests and
-validated by continuous integration.
+Changes flow through pull requests: feature/fix/docs branch → develop → staging → main.
+Wait for **API Quality Checks** and **App Quality Checks** before merging.
+Do not push directly to protected branches or bypass their rules.
 
 Commit messages follow the Conventional Commits
 specification.
 
 ## Deployment
 
-Planned production infrastructure:
+Production hosting configuration (see the deployment runbook):
 
 - Frontend: Vercel
 - Backend: Render
@@ -450,13 +489,21 @@ and hosting behavior must be verified before release.
 
 ## Project Status
 
-PlanBoard has completed its initial stable release.
+Latest repository release tag: **[v1.2.0 — Compact Professional Workspace](https://github.com/agkgmyatdev/planboard/releases/tag/v1.2.0)** (January 1, 2027).
 
-Latest stable release: **v1.0.0**
+Public application: [planboard.from-mm.dev](https://planboard.from-mm.dev).
 
-Upcoming version: **v1.1.0 — Daily Planner Update**
+| Release | Highlights |
+| --- | --- |
+| v1.0.0 | Initial project and task management platform |
+| v1.1.0 | Daily Planner |
+| v1.2.0 | UI/UX V2 and expanded frontend regression tests |
 
-Status: **Release candidate validation**
+The app and API package manifests at the v1.2.0 tag still declare
+version 1.1.0. The Git tag identifies the product release; align package
+metadata in a subsequent reviewed change without rewriting published tags.
+
+Deployment status and live smoke-test results must be verified independently.
 
 See [CHANGELOG.md](CHANGELOG.md) for notable changes.
 

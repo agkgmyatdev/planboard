@@ -32,6 +32,7 @@ app/src/
 ├── features/
 │   ├── auth/
 │   ├── dashboard/
+│   ├── planner/
 │   ├── projects/
 │   ├── settings/
 │   └── tasks/
@@ -60,6 +61,18 @@ invalidation, and asynchronous mutations.
 React Hook Form manages form state and validation.
 
 Firebase Authentication manages authentication sessions.
+
+### Workspace and Theme
+
+The shared workspace layout contains responsive navigation and headers.
+Feature views own their query, filter, and presentation logic; shared controls
+handle dialogs, form feedback, resource states, and notifications.
+Theme preferences are managed by next-themes and semantic CSS tokens in
+`app/src/index.css`.
+
+The Today Planner derives its overdue, due-today, and completed groups from
+existing task data and local calendar dates. It reuses task mutations for
+creation, completion, and rescheduling rather than introducing a separate API.
 
 ## Backend Architecture
 

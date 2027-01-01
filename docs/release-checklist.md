@@ -8,15 +8,28 @@ validating, deploying, and releasing PlanBoard.
 | Item                   | Details                 |
 | ---------------------- | ----------------------- |
 | Application            | PlanBoard               |
-| Target version         | v1.0.0                  |
-| Release type           | Initial stable release  |
-| Release status         | Release candidate       |
+| Target version         | v1.2.0                  |
+| Release type           | UI/UX V2 minor release  |
+| Release status         | Tagged; live checks to be recorded |
 | Backend hosting        | Render                  |
 | Frontend hosting       | Vercel                  |
 | Database               | Neon PostgreSQL         |
 | Authentication         | Firebase Authentication |
 | Source control         | GitHub                  |
 | Continuous integration | GitHub Actions          |
+
+## v1.2.0 Verification Record
+
+- [x] UI/UX V2 feature implementation and merge into develop.
+- [x] Frontend lint, 166 unit tests, and 317 Chromium E2E tests passed.
+- [x] Development-mode build passed.
+- [x] Pull requests merged from develop to staging and staging to main.
+- [x] Repository tag v1.2.0 exists at commit `6bf6e0e` (2027-01-01).
+- [ ] Record live production deployment, CI, and smoke-test evidence.
+
+Earlier audit and benchmark tables below describe historical baselines,
+not new measurements for v1.2.0. Unchecked items remain release verification
+requirements; a Git tag does not prove deployment success.
 
 ## 1. Development
 
@@ -32,6 +45,8 @@ validating, deploying, and releasing PlanBoard.
 - [x] Implement project management.
 - [x] Implement task management.
 - [x] Implement productivity dashboard.
+- [x] Implement Today Planner and rescheduling.
+- [x] Implement compact UI/UX V2 and theme-aware workspace.
 - [x] Implement searching, filtering, and sorting.
 - [x] Implement light and dark themes.
 - [x] Implement responsive layouts.
@@ -73,9 +88,8 @@ validating, deploying, and releasing PlanBoard.
 The recorded audit results apply to the dependency
 versions installed when the audits were performed.
 
-Major dependency upgrades are deferred until
-after the initial stable release unless required
-to resolve a release-blocking security issue.
+Review dependency upgrades independently and run applicable security and
+regression checks before promoting them to a release.
 
 ## 3. Performance
 
@@ -233,10 +247,12 @@ for detailed findings and testing limitations.
 
 ### Frontend Unit Testing Baseline
 
+Recorded for v1.2.0 release preparation.
+
 | Metric       | Result |
 | ------------ | ------ |
-| Total tests  | 138    |
-| Passed tests | 138    |
+| Total tests  | 166    |
+| Passed tests | 166    |
 | Failed tests | 0      |
 
 ### End-to-End Testing Baseline
@@ -250,8 +266,18 @@ for detailed findings and testing limitations.
 | Total successful baseline executions | 350/350  |
 | Browser                              | Chromium |
 
-Additional accessibility regression tests were
-introduced after the original 70-test baseline.
+The table above records the original historical baseline.
+The v1.2.0 release preparation subsequently recorded:
+
+| Metric | Result |
+| --- | --- |
+| Unique Chromium E2E cases | 317 |
+| Passed | 317 |
+| Failed | 0 |
+| Duration | 11.8 minutes |
+| Workers | 1 |
+
+All 98 axe-core page/dialog/menu scans are included in the 317 tests.
 
 The final release candidate must pass the
 complete current test suite.
@@ -321,8 +347,8 @@ Feature or documentation branch
 -> main
 -> Production deployment
 
-Changes must pass the required CI checks
-before promotion.
+Changes must pass the required API Quality Checks and App Quality Checks
+before promotion. Use pull requests, not direct pushes to protected branches.
 
 Temporary branches may be removed after
 their changes have been successfully merged.
@@ -502,6 +528,13 @@ Use disposable test accounts and test records.
 - [ ] Verify deadline indicators.
 - [ ] Verify dashboard empty states.
 
+### Today Planner
+
+- [ ] Verify overdue, due-today, and completed groups.
+- [ ] Verify daily completion progress.
+- [ ] Verify task creation with today's deadline.
+- [ ] Verify rescheduling to today or tomorrow.
+
 ### Projects
 
 - [ ] Verify project creation.
@@ -585,7 +618,7 @@ can be deployed.
 
 See [Rollback Guide](rollback.md).
 
-## 14. Initial Stable Release
+## 14. Release Approval
 
 - [ ] Confirm final release candidate validation.
 - [ ] Confirm all required CI checks pass.
@@ -593,9 +626,9 @@ See [Rollback Guide](rollback.md).
 - [ ] Confirm production backend availability.
 - [ ] Confirm production frontend availability.
 - [ ] Confirm production smoke testing passes.
-- [ ] Update changelog for v1.0.0.
+- [ ] Update changelog for the intended version.
 - [ ] Confirm approved production commit.
-- [ ] Create Git tag v1.0.0.
+- [x] Create Git tag v1.2.0.
 - [ ] Create GitHub Release.
 - [ ] Publish release notes.
 - [ ] Approve public release.
@@ -604,9 +637,9 @@ See [Rollback Guide](rollback.md).
 
 | Item                        | Value   |
 | --------------------------- | ------- |
-| Release version             | v1.0.0  |
-| Release date                | Pending |
-| Production commit           | Pending |
+| Release version             | v1.2.0  |
+| Git tag date                | 2027-01-01 |
+| Tagged main commit          | `6bf6e0e` |
 | Render deployment ID        | Pending |
 | Vercel deployment ID        | Pending |
 | Production migration status | Pending |
@@ -632,9 +665,8 @@ See [Rollback Guide](rollback.md).
 
 ## Release Approval
 
-PlanBoard is ready for its initial stable release
-only after all release-blocking requirements
-have been verified.
+A PlanBoard release is ready for production only after all
+release-blocking requirements have been verified.
 
 Passing automated tests alone does not guarantee
 production readiness.
@@ -646,4 +678,5 @@ issues must be evaluated before public release.
 Production deployment and release approval
 must be recorded explicitly.
 
-Current status: Release candidate preparation.
+Current status: v1.2.0 tagged on main; live deployment and smoke-test
+records remain to be confirmed in this checklist.

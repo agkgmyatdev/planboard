@@ -25,7 +25,9 @@ procedure for PlanBoard.
 | main    | Production source code       |
 
 Changes must pass automated quality checks
-before promotion to production.
+before promotion to production. Use pull requests from develop to staging
+and staging to main; required API and App Quality Checks must pass.
+Do not push directly to protected branches.
 
 The staging branch is used for release validation
 and does not require a separate hosted environment.
@@ -300,7 +302,7 @@ Verify the following using disposable test accounts:
 
 ### Workspace
 
-- Dashboard.
+- Dashboard and Today Planner (including completion and rescheduling).
 - Project creation, editing, and deletion.
 - Task creation, editing, and deletion.
 - Task completion and reopening.
@@ -346,7 +348,7 @@ Record the following release information:
 - Outstanding issues.
 - Release approval date.
 
-Create the v1.0.0 Git tag and GitHub Release
+Create a new versioned Git tag and GitHub Release
 only after release-blocking checks pass.
 
 ## 9. Rollback
