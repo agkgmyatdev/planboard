@@ -16,6 +16,7 @@ export default function TodayProgress({ groups }) {
 		return null;
 	}
 
+	// Retrieve the calculated completion statistics.
 	const {
 		totalTasks,
 		completedTasks,
@@ -27,16 +28,17 @@ export default function TodayProgress({ groups }) {
 	return (
 		<section
 			aria-label="Today's progress"
-			className="min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+			className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
 			{/* Display the heading and completion percentage. */}
-			<div className="flex items-center justify-between gap-4">
+			<div className="flex min-w-0 items-center justify-between gap-3">
 				<div className="min-w-0 space-y-1">
-					<h2 className="text-sm font-semibold">
+					<h2 className="text-base font-semibold tracking-tight">
 						Today&apos;s progress
 					</h2>
 
+					{/* Announce completion changes to assistive technology. */}
 					<p
-						className="text-xs text-muted-foreground"
+						className="text-xs leading-relaxed text-muted-foreground"
 						aria-live="polite"
 						aria-atomic="true">
 						{completedTasks} of {totalTasks} tasks due today
@@ -47,7 +49,8 @@ export default function TodayProgress({ groups }) {
 				{/* Display the calculated percentage. */}
 				<span
 					className={cn(
-						"shrink-0 text-2xl font-semibold tabular-nums tracking-tight",
+						"shrink-0 text-2xl font-semibold tracking-tight tabular-nums",
+
 						isComplete && "text-task-done",
 					)}>
 					{percentage}%
@@ -59,17 +62,12 @@ export default function TodayProgress({ groups }) {
 				value={percentage}
 				aria-label="Tasks due today completion"
 				aria-valuetext={`${completedTasks} of ${totalTasks} tasks completed`}
-				className={cn(
-					"h-2 w-full",
-					isComplete &&
-						"**:data-[slot=progress-indicator]:bg-task-done",
-					"motion-reduce:[&_[data-slot=progress-indicator]]:transition-none",
-				)}
+				className="h-1.5 w-full **:data-[slot=progress-indicator]:bg-task-done **:data-[slot=progress-indicator]:transition-none"
 			/>
 
 			{/* Display the remaining task count. */}
 			{isComplete ? (
-				<div className="flex items-center gap-2 text-xs font-medium text-task-done">
+				<div className="flex min-w-0 items-center gap-2 text-xs font-medium text-task-done">
 					<CheckCircleIcon
 						weight="fill"
 						className="size-4 shrink-0"

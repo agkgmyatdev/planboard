@@ -1,24 +1,23 @@
+import { TrashIcon } from "@phosphor-icons/react";
+
 import {
 	AlertDialog,
+	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
 	AlertDialogFooter,
 	AlertDialogHeader,
-	AlertDialogMedia,
 	AlertDialogTitle,
-	AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-
-import { TrashIcon } from "@phosphor-icons/react";
 
 import MutationFeedback from "@/components/MutationFeedback";
 
-import { isApiError } from "@/lib/api/api-error";
+import { getApiErrorMessage } from "@/lib/api/api-error";
 
 import { useDeleteTask } from "./tasks-queries";
 
-// Confirm task deletion before sending the API request.
+// Confirm permanent task deletion.
 export default function DeleteTaskDialog({ task, onClose, onCloseAutoFocus }) {
 	// Initialize the task deletion mutation.
 	const mutation = useDeleteTask();
@@ -57,24 +56,29 @@ export default function DeleteTaskDialog({ task, onClose, onCloseAutoFocus }) {
 			open={Boolean(task)}
 			onOpenChange={handleOpenChange}>
 			<AlertDialogContent
-				className="w-[calc(100%-2rem)] data-[size=default]:sm:max-w-md"
+				className="grid-cols-1 gap-4 rounded-lg border border-border bg-popover p-4 shadow-lg ring-0 data-[size=default]:sm:max-w-md sm:p-5"
 				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={(event) => {
 					if (isPending) {
 						event.preventDefault();
 					}
 				}}>
-				<AlertDialogHeader>
-					{/* Visual indicator for a destructive action */}
-					<AlertDialogMedia className="bg-destructive/10 text-destructive">
-						<TrashIcon aria-hidden="true" />
-					</AlertDialogMedia>
+				{/* Display the destructive action heading. */}
+				<AlertDialogHeader className="flex min-w-0 flex-col items-start gap-2 text-left">
+					{/* Display a compact destructive action icon. */}
+					<div
+						aria-hidden="true"
+						className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+						<TrashIcon className="size-5" />
+					</div>
 
-					<AlertDialogTitle className="font-semibold tracking-tight">
+					{/* Display the confirmation heading. */}
+					<AlertDialogTitle className="wrap-anywhere text-lg font-semibold tracking-tight">
 						Delete task?
 					</AlertDialogTitle>
 
-					<AlertDialogDescription className="wrap-break-word">
+					{/* Identify the task before permanent deletion. */}
+					<AlertDialogDescription className="wrap-anywhere text-left text-sm leading-relaxed text-muted-foreground">
 						Permanently delete{" "}
 						<strong className="font-semibold text-foreground">
 							{task?.title}
@@ -83,33 +87,38 @@ export default function DeleteTaskDialog({ task, onClose, onCloseAutoFocus }) {
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
-				{/* Keep pending and error announcements outside busy controls. */}
+				{/* Keep mutation announcements outside busy controls. */}
 				<MutationFeedback
 					isPending={isPending}
 					pendingMessage="Deleting task..."
 					errorMessage={
 						mutation.isError
-							? isApiError(mutation.error)
-								? mutation.error.message
-								: "Could not delete the task. Try again."
+							? getApiErrorMessage(
+									mutation.error,
+									"Could not delete the task. Try again.",
+								)
 							: ""
 					}
 					errorClassName="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
 				/>
 
-				{/* Mark only the mutation controls as busy. */}
-				<AlertDialogFooter aria-busy={isPending}>
+				{/* Display responsive deletion controls. */}
+				<AlertDialogFooter
+					aria-busy={isPending}
+					className="border-t border-border pt-3">
+					{/* Cancel without changing task data. */}
 					<AlertDialogCancel
 						disabled={isPending}
-						className="min-h-11">
+						className="min-h-11 rounded-lg px-4 whitespace-normal shadow-none">
 						Cancel
 					</AlertDialogCancel>
 
+					{/* Confirm permanent task deletion. */}
 					<AlertDialogAction
 						variant="destructive"
-						className="min-h-11"
 						disabled={isPending || !task}
-						onClick={confirm}>
+						onClick={confirm}
+						className="min-h-11 rounded-lg px-4 whitespace-normal shadow-none">
 						{isPending ? "Deleting..." : "Delete task"}
 					</AlertDialogAction>
 				</AlertDialogFooter>

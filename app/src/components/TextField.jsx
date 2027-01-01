@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ export default function TextField({
 		[describedBy, error ? errorId : undefined].filter(Boolean).join(" ") ||
 		undefined;
 
+	// Resolve password visibility and interaction states.
 	const isPassword = type === "password";
 
 	const isLocked = Boolean(disabled || readOnly);
@@ -47,12 +49,17 @@ export default function TextField({
 	const isVisible = isPassword && showPassword && !isLocked;
 
 	return (
-		<div className="flex flex-col gap-2">
-			<Label htmlFor={fieldId}>{label}</Label>
+		<div className="flex min-w-0 flex-col gap-2">
+			{/* Associate the label with its input. */}
+			<Label
+				htmlFor={fieldId}
+				className="min-w-0 flex-wrap text-sm leading-snug font-medium">
+				{label}
+			</Label>
 
 			{/* Keep the visibility button inside the input area. */}
 			<div
-				className="relative"
+				className="relative min-w-0"
 				onBlur={(event) => {
 					// Hide the password when focus leaves the field.
 					if (
@@ -77,7 +84,7 @@ export default function TextField({
 						spellCheck: false,
 					})}
 					className={cn(
-						"h-11 rounded-lg bg-card px-3",
+						"h-11 w-full min-w-0 rounded-lg bg-card px-3 shadow-none",
 
 						isPassword && "pr-12",
 
@@ -89,7 +96,7 @@ export default function TextField({
 				{isPassword && (
 					<button
 						type="button"
-						className="absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 transition-none animate-none"
+						className="absolute inset-y-0 right-0.5 my-auto flex size-10 items-center justify-center rounded-md text-muted-foreground transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 animate-none"
 						disabled={isLocked}
 						aria-label={
 							isVisible ? "Hide password" : "Show password"
@@ -116,7 +123,11 @@ export default function TextField({
 				id={errorId}
 				aria-live={announceError ? "polite" : undefined}
 				aria-atomic={announceError ? true : undefined}
-				className={error ? "text-sm text-destructive" : "sr-only"}>
+				className={
+					error
+						? "min-w-0 wrap-break-word text-sm leading-relaxed text-destructive"
+						: "sr-only"
+				}>
 				{error ?? ""}
 			</p>
 		</div>

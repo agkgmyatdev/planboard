@@ -1,23 +1,20 @@
+import { useId } from "react";
+
 import { usePageTitle } from "@/lib/use-page-title";
 
 import BrandIcon from "./BrandIcon";
 
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardFooter,
-	CardHeader,
-} from "./ui/card";
-
 // Shared PlanBoard branding.
 function Brand() {
 	return (
-		<div className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
-			{/* Display the PlanBoard brand icon. */}
-			<BrandIcon className="size-12" />
+		<div className="flex items-center justify-center gap-2.5">
+			{/* Display the existing PlanBoard logo. */}
+			<BrandIcon className="size-10" />
 
-			<span>PlanBoard</span>
+			{/* PlanBoard wordmark. */}
+			<span className="text-2xl font-semibold tracking-tight text-foreground">
+				PlanBoard
+			</span>
 		</div>
 	);
 }
@@ -30,38 +27,48 @@ export default function AuthCard({
 	children,
 	footer,
 }) {
-	// Set a descriptive browser title for the authentication page.
+	// Generate an accessible heading identifier.
+	const headingId = useId();
+
+	// Set the browser page title.
 	usePageTitle(pageTitle ?? title);
 
 	return (
-		// Center authentication content on all screen sizes.
-		<main className="flex min-h-svh flex-col items-center justify-center gap-8 bg-background px-5 py-10 sm:px-6 sm:py-12">
-			{/* Shared authentication branding. */}
-			<Brand />
+		<main className="flex min-h-svh flex-col items-center bg-background px-5 py-8 text-foreground sm:px-6 sm:py-12">
+			{/* Compact and responsive authentication container. */}
+			<section
+				aria-labelledby={headingId}
+				className="my-auto flex w-full max-w-[360px] flex-col gap-6">
+				{/* Shared PlanBoard branding. */}
+				<Brand />
 
-			{/* Borderless authentication form container. */}
-			<Card className="w-full max-w-sm gap-7 rounded-none bg-transparent py-0 shadow-none ring-0">
 				{/* Authentication page heading. */}
-				<CardHeader className="gap-2 px-0 text-center">
-					<h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+				<header className="flex flex-col gap-2 text-center">
+					<h1
+						id={headingId}
+						className="text-2xl font-semibold tracking-tight sm:text-[28px]">
 						{title}
 					</h1>
 
-					<CardDescription className="text-sm leading-relaxed text-muted-foreground">
-						{description}
-					</CardDescription>
-				</CardHeader>
+					{description && (
+						<p className="text-sm leading-relaxed text-muted-foreground">
+							{description}
+						</p>
+					)}
+				</header>
 
 				{/* Render the page-specific authentication form. */}
-				<CardContent className="px-0">{children}</CardContent>
+				<div className="flex min-w-0 flex-col gap-3 text-sm">
+					{children}
+				</div>
 
 				{/* Display optional authentication navigation. */}
 				{footer && (
-					<CardFooter className="justify-center px-0 text-center text-sm text-muted-foreground">
+					<footer className="text-center text-sm leading-relaxed text-muted-foreground">
 						{footer}
-					</CardFooter>
+					</footer>
 				)}
-			</Card>
+			</section>
 		</main>
 	);
 }

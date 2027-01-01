@@ -1,4 +1,5 @@
 import { useId } from "react";
+
 import { WarningCircleIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
@@ -8,6 +9,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 export default function ErrorScreen({
 	title,
 	description,
+	icon: Icon = WarningCircleIcon,
 	fullScreen = true,
 	children,
 }) {
@@ -24,38 +26,43 @@ export default function ErrorScreen({
 		<Container
 			aria-labelledby={headingId}
 			className={cn(
-				"grid place-items-center px-6 py-12",
+				"grid w-full min-w-0 place-items-center px-4 py-8 sm:px-6 sm:py-12",
 
 				fullScreen ? "min-h-svh bg-background" : "min-h-[50vh]",
 			)}>
-			<div className="w-full max-w-sm space-y-6 text-center">
-				{/* Error indicator */}
-				<div className="mx-auto grid size-14 place-items-center rounded-2xl bg-muted">
-					<WarningCircleIcon
-						className="size-7 text-muted-foreground"
-						aria-hidden="true"
+			{/* Display the compact recovery card. */}
+			<div className="flex w-full min-w-0 max-w-sm flex-col items-center gap-5 rounded-lg border border-border bg-card p-5 text-center text-card-foreground sm:p-6">
+				{/* Display the appropriate decorative error icon. */}
+				<div
+					aria-hidden="true"
+					className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+					<Icon
+						weight="duotone"
+						className="size-6"
 					/>
 				</div>
 
 				{/* Announce the error without exposing internal details. */}
 				<div
 					role="alert"
-					className="space-y-2">
+					className="w-full min-w-0 space-y-2">
 					<h1
 						id={headingId}
-						className="text-2xl font-semibold tracking-tight">
+						className="wrap-break-word text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
 						{title}
 					</h1>
 
-					<p className="text-sm leading-relaxed text-muted-foreground">
+					<p className="wrap-break-word text-sm leading-relaxed text-muted-foreground">
 						{description}
 					</p>
 				</div>
 
-				{/* Allow the caller to provide recovery actions. */}
-				<div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-					{children}
-				</div>
+				{/* Display responsive recovery actions. */}
+				{children && (
+					<div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center [&>[data-slot=button]]:min-h-11 [&>[data-slot=button]]:max-w-full [&>[data-slot=button]]:rounded-lg [&>[data-slot=button]]:px-4 [&>[data-slot=button]]:whitespace-normal [&>[data-slot=button]]:shadow-none">
+						{children}
+					</div>
+				)}
 			</div>
 		</Container>
 	);

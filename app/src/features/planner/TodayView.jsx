@@ -1,11 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 
-import {
-	ClockIcon,
-	SunIcon,
-	CheckCircleIcon,
-	PlusIcon,
-} from "@phosphor-icons/react";
+import { CheckCircleIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 
@@ -28,17 +23,12 @@ import { useTaskDay } from "../tasks/use-task-day";
 import TaskFormDialog from "../tasks/TaskFormDialog";
 import DeleteTaskDialog from "../tasks/DeleteTaskDialog";
 
-import DashboardStatCard from "../dashboard/DashboardStatCard";
-
 import { getTodayTaskGroups } from "./planner-utils";
 
-import TodayTaskSection from "./TodayTaskSection";
+import TodayHeader from "./TodayHeader";
+import TodayOverview from "./TodayOverview";
 import TodayProgress from "./TodayProgress";
-
-// Format the current local calendar date.
-const dateFormatter = new Intl.DateTimeFormat("en", {
-	dateStyle: "full",
-});
+import TodayTaskSection from "./TodayTaskSection";
 
 // Display and manage the daily task planner.
 export default function TodayView() {
@@ -157,29 +147,13 @@ export default function TodayView() {
 	}
 
 	return (
-		<section className="flex min-w-0 flex-col gap-6">
-			{/* Page heading and primary task action. */}
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div className="space-y-1">
-					<h1 className="text-2xl font-semibold tracking-tight">
-						Today
-					</h1>
-
-					<p className="text-sm text-muted-foreground">
-						{dateFormatter.format(now)}
-					</p>
-				</div>
-
-				{/* Create a task with today's date preselected. */}
-				<Button
-					ref={fallbackRef}
-					type="button"
-					onClick={openCreate}
-					className="min-h-11 w-full sm:w-auto">
-					<PlusIcon aria-hidden="true" />
-					New task
-				</Button>
-			</div>
+		<section className="@container flex min-w-0 flex-col gap-5 sm:gap-6">
+			{/* Display the compact daily planner header. */}
+			<TodayHeader
+				now={now}
+				onCreate={openCreate}
+				actionRef={fallbackRef}
+			/>
 
 			{/* Announce task resource transitions. */}
 			<ResourceStatus {...taskStatus} />
@@ -217,37 +191,10 @@ export default function TodayView() {
 					onRetry={() => tasksQuery.refetch()}
 				/>
 			) : (
-				<div
-					role="group"
-					aria-label="Daily planner overview"
-					className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
-					{/* Display overdue tasks. */}
-					<DashboardStatCard
-						label="Overdue"
-						value={groups?.overdue.length}
-						icon={ClockIcon}
-						variant="destructive"
-						isLoading={isLoading}
-					/>
-
-					{/* Display incomplete tasks due today. */}
-					<DashboardStatCard
-						label="Due today"
-						value={groups?.today.length}
-						icon={SunIcon}
-						variant="default"
-						isLoading={isLoading}
-					/>
-
-					{/* Display completed tasks due today. */}
-					<DashboardStatCard
-						label="Completed · Due today"
-						value={groups?.completed.length}
-						icon={CheckCircleIcon}
-						variant="success"
-						isLoading={isLoading}
-					/>
-				</div>
+				<TodayOverview
+					groups={groups}
+					isLoading={isLoading}
+				/>
 			)}
 
 			{/* Display daily completion progress. */}
@@ -261,8 +208,9 @@ export default function TodayView() {
 					description="You have no overdue or scheduled tasks for today.">
 					<Button
 						type="button"
+						aria-haspopup="dialog"
 						onClick={openCreate}
-						className="min-h-11">
+						className="min-h-11 rounded-lg">
 						<PlusIcon aria-hidden="true" />
 						New task
 					</Button>
@@ -271,7 +219,8 @@ export default function TodayView() {
 
 			{/* Display the daily planner task sections. */}
 			{groups && totalTasks > 0 && (
-				<div className="flex min-w-0 flex-col gap-4">
+				<div className="flex min-w-0 flex-col gap-3">
+					{/* Overdue task section. */}
 					<TodayTaskSection
 						title="Overdue"
 						tasks={groups.overdue}
@@ -285,6 +234,7 @@ export default function TodayView() {
 						onDelete={openDelete}
 					/>
 
+					{/* Tasks scheduled for today. */}
 					<TodayTaskSection
 						title="Due Today"
 						tasks={groups.today}
@@ -297,6 +247,7 @@ export default function TodayView() {
 						onDelete={openDelete}
 					/>
 
+					{/* Completed tasks scheduled for today. */}
 					<TodayTaskSection
 						title="Completed · Due today"
 						tasks={groups.completed}

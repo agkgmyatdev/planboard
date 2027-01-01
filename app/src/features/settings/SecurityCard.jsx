@@ -8,31 +8,48 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 
-import { EnvelopeSimpleIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import {
+	CheckCircleIcon,
+	EnvelopeSimpleIcon,
+	ShieldCheckIcon,
+	WarningCircleIcon,
+} from "@phosphor-icons/react";
+
+import { cn } from "@/lib/utils";
 
 import { useAuthSecurity } from "./use-auth-security";
+
 import ChangePasswordForm from "./ChangePasswordForm";
 import SetPasswordForm from "./SetPasswordForm";
 
-// Display and manage the authenticated user's security information
+// Display and manage the authenticated user's security information.
 export default function SecurityCard() {
-	// Retrieve Firebase security information
+	// Retrieve Firebase security information.
 	const security = useAuthSecurity();
 
-	return (
-		<Card>
-			{/* Security section heading */}
-			<CardHeader>
-				<CardTitle as="h2">Security</CardTitle>
+	// Resolve the semantic verification indicator.
+	const isVerified = security?.emailVerified === true;
 
-				<CardDescription>
+	const VerificationIcon = isVerified ? CheckCircleIcon : WarningCircleIcon;
+
+	return (
+		<Card className="min-w-0 gap-4 rounded-lg border border-border bg-card py-4 shadow-none ring-0 sm:py-5">
+			{/* Display the compact security heading. */}
+			<CardHeader className="min-w-0 gap-1 px-4 sm:px-5">
+				<CardTitle
+					as="h2"
+					className="text-base font-semibold tracking-tight">
+					Security
+				</CardTitle>
+
+				<CardDescription className="text-sm leading-relaxed">
 					Manage your authentication and account security.
 				</CardDescription>
 			</CardHeader>
 
-			{/* Account security information */}
-			<CardContent className="gap-5">
-				{/* Display security information loading state */}
+			{/* Display account security information. */}
+			<CardContent className="min-w-0 gap-4 px-4 sm:px-5">
+				{/* Display the security loading state. */}
 				{security === undefined && (
 					<p
 						role="status"
@@ -41,55 +58,66 @@ export default function SecurityCard() {
 					</p>
 				)}
 
-				{/* Handle an unavailable authentication session */}
+				{/* Handle unavailable authentication information. */}
 				{security === null && (
 					<p className="text-sm text-muted-foreground">
 						Security information is unavailable.
 					</p>
 				)}
 
-				{/* Render security details for an authenticated user */}
+				{/* Render verified session security details. */}
 				{security && (
-					<div className="divide-y divide-border">
-						{/* Email verification status */}
-						<div className="flex flex-wrap items-center gap-3 pb-5">
-							<div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+					<div className="min-w-0 divide-y divide-border">
+						{/* Display email verification status. */}
+						<div className="flex min-w-0 items-start gap-3 pb-4">
+							<div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
 								<EnvelopeSimpleIcon
 									aria-hidden="true"
-									className="size-5"
+									className="size-5 text-muted-foreground"
 								/>
 							</div>
 
 							<div className="min-w-0 flex-1 space-y-1">
-								<p className="text-sm font-medium">
-									Email verification
-								</p>
+								{/* Display the heading and verification badge. */}
+								<div className="flex min-w-0 flex-wrap items-center gap-2">
+									<p className="text-sm font-medium">
+										Email verification
+									</p>
 
-								<p className="text-xs text-muted-foreground">
-									{security.emailVerified
+									<Badge
+										variant="outline"
+										className={cn(
+											"h-auto min-h-5 max-w-full rounded-md border-transparent whitespace-normal",
+
+											isVerified
+												? "bg-task-done/10 text-task-done"
+												: "bg-task-in-progress/10 text-task-in-progress",
+										)}>
+										<VerificationIcon
+											weight="duotone"
+											className="shrink-0"
+											aria-hidden="true"
+										/>
+
+										{isVerified ? "Verified" : "Unverified"}
+									</Badge>
+								</div>
+
+								{/* Explain the current verification status. */}
+								<p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
+									{isVerified
 										? "Your email address is verified."
 										: "Your email address is not verified."}
 								</p>
 							</div>
-
-							<Badge
-								variant={
-									security.emailVerified
-										? "secondary"
-										: "outline"
-								}>
-								{security.emailVerified
-									? "Verified"
-									: "Unverified"}
-							</Badge>
 						</div>
 
-						{/* Linked authentication providers */}
-						<div className="flex items-start gap-3 py-5 last:pb-0">
-							<div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+						{/* Display linked authentication providers. */}
+						<div className="flex min-w-0 items-start gap-3 py-4 last:pb-0">
+							<div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
 								<ShieldCheckIcon
 									aria-hidden="true"
-									className="size-5"
+									className="size-5 text-muted-foreground"
 								/>
 							</div>
 
@@ -98,23 +126,31 @@ export default function SecurityCard() {
 									Sign-in methods
 								</p>
 
-								<div className="flex flex-wrap gap-2">
-									{/* Email and password provider */}
+								<div className="flex min-w-0 flex-wrap gap-1.5">
+									{/* Email and password provider. */}
 									{security.hasPassword && (
-										<Badge variant="outline">
+										<Badge
+											variant="outline"
+											className="h-auto min-h-5 max-w-full rounded-md bg-muted/40 whitespace-normal">
 											Email & Password
 										</Badge>
 									)}
 
-									{/* Google authentication provider */}
+									{/* Google authentication provider. */}
 									{security.hasGoogle && (
-										<Badge variant="outline">Google</Badge>
+										<Badge
+											variant="outline"
+											className="h-auto min-h-5 max-w-full rounded-md bg-muted/40 whitespace-normal">
+											Google
+										</Badge>
 									)}
 
-									{/* Handle unsupported authentication providers */}
+									{/* Handle unsupported providers. */}
 									{!security.hasPassword &&
 										!security.hasGoogle && (
-											<Badge variant="outline">
+											<Badge
+												variant="outline"
+												className="h-auto min-h-5 max-w-full rounded-md whitespace-normal">
 												Unknown provider
 											</Badge>
 										)}
@@ -122,58 +158,58 @@ export default function SecurityCard() {
 							</div>
 						</div>
 
-						{/* Password setup for verified Google-only accounts */}
+						{/* Allow verified Google-only accounts to set a password. */}
 						{security.hasGoogle &&
 							!security.hasPassword &&
 							security.emailVerified && (
-								<section className="space-y-5 py-5 last:pb-0">
-									<div className="space-y-1">
+								<section className="min-w-0 space-y-4 py-4 last:pb-0">
+									<div className="min-w-0 space-y-1">
 										<h3 className="text-sm font-semibold">
 											Set password
 										</h3>
 
-										<p className="text-xs text-muted-foreground">
+										<p className="text-xs leading-relaxed text-muted-foreground">
 											Add a password to sign in with your
 											email address.
 										</p>
 									</div>
 
-									{/* Reset the form when the account changes */}
+									{/* Reset the form when the account changes. */}
 									<SetPasswordForm key={security.uid} />
 								</section>
 							)}
 
-						{/* Explain why password setup is unavailable */}
+						{/* Explain unavailable password setup. */}
 						{security.hasGoogle &&
 							!security.hasPassword &&
 							!security.emailVerified && (
-								<section className="space-y-1 py-5 last:pb-0">
+								<section className="min-w-0 space-y-2 py-4 last:pb-0">
 									<h3 className="text-sm font-semibold">
 										Set password
 									</h3>
 
-									<p className="text-xs text-muted-foreground">
+									<p className="rounded-lg border border-task-in-progress/20 bg-task-in-progress/5 p-3 text-xs leading-relaxed text-task-in-progress">
 										Verify your email address before setting
 										a password.
 									</p>
 								</section>
 							)}
 
-						{/* Password management for password-enabled accounts */}
+						{/* Display password management for password-enabled accounts. */}
 						{security.hasPassword && (
-							<section className="space-y-5 py-5 last:pb-0">
-								<div className="space-y-1">
+							<section className="min-w-0 space-y-4 py-4 last:pb-0">
+								<div className="min-w-0 space-y-1">
 									<h3 className="text-sm font-semibold">
 										Change password
 									</h3>
 
-									<p className="text-xs text-muted-foreground">
+									<p className="text-xs leading-relaxed text-muted-foreground">
 										Verify your current password to set a
 										new one.
 									</p>
 								</div>
 
-								{/* Reset the form when the account changes */}
+								{/* Reset the form when the account changes. */}
 								<ChangePasswordForm key={security.uid} />
 							</section>
 						)}

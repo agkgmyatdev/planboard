@@ -1,3 +1,5 @@
+import { TrashIcon } from "@phosphor-icons/react";
+
 import {
 	AlertDialog,
 	AlertDialogFooter,
@@ -15,7 +17,7 @@ import { getApiErrorMessage } from "@/lib/api/api-error";
 
 import { useDeleteProject } from "./projects-queries";
 
-// Confirm project deletion.
+// Confirm permanent project deletion.
 export default function DeleteProjectDialog({
 	project,
 	onClose,
@@ -58,22 +60,33 @@ export default function DeleteProjectDialog({
 			open={Boolean(project)}
 			onOpenChange={handleOpenChange}>
 			<AlertDialogContent
+				className="gap-4 rounded-lg border border-border bg-popover p-4 shadow-lg ring-0 sm:max-w-md sm:p-5"
 				onCloseAutoFocus={onCloseAutoFocus}
 				onEscapeKeyDown={(event) => {
 					if (isPending) {
 						event.preventDefault();
 					}
 				}}>
-				<AlertDialogHeader>
-					<AlertDialogTitle>Delete {project?.name}?</AlertDialogTitle>
+				{/* Display the destructive action heading. */}
+				<AlertDialogHeader className="flex min-w-0 flex-col items-start gap-2 text-left">
+					{/* Display a semantic destructive action icon. */}
+					<div
+						aria-hidden="true"
+						className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+						<TrashIcon className="size-5" />
+					</div>
 
-					<AlertDialogDescription>
+					<AlertDialogTitle className="wrap-anywhere text-lg font-semibold tracking-tight">
+						Delete {project?.name}?
+					</AlertDialogTitle>
+
+					<AlertDialogDescription className="text-left text-sm leading-relaxed text-muted-foreground">
 						This project and its associated tasks will be
 						permanently deleted. This action cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
-				{/* Keep pending and error announcements outside busy controls. */}
+				{/* Keep mutation announcements outside busy controls. */}
 				<MutationFeedback
 					isPending={isPending}
 					pendingMessage="Deleting project..."
@@ -85,18 +98,24 @@ export default function DeleteProjectDialog({
 								)
 							: ""
 					}
+					errorClassName="rounded-lg border border-destructive/20 bg-destructive/5 p-3"
 				/>
 
-				{/* Mark only the mutation controls as busy. */}
-				<AlertDialogFooter aria-busy={isPending}>
-					<AlertDialogCancel disabled={isPending}>
+				{/* Display responsive deletion controls. */}
+				<AlertDialogFooter
+					aria-busy={isPending}
+					className="border-t border-border pt-3">
+					<AlertDialogCancel
+						disabled={isPending}
+						className="min-h-11 rounded-lg px-4 whitespace-normal shadow-none">
 						Cancel
 					</AlertDialogCancel>
 
 					<AlertDialogAction
 						variant="destructive"
 						disabled={isPending || !project}
-						onClick={confirm}>
+						onClick={confirm}
+						className="min-h-11 rounded-lg px-4 whitespace-normal shadow-none">
 						{isPending ? "Deleting..." : "Delete"}
 					</AlertDialogAction>
 				</AlertDialogFooter>

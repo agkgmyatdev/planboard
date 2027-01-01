@@ -33,6 +33,8 @@ import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 import { useTaskDay } from "./use-task-day";
 
+import TasksHeader from "./TasksHeader";
+import TasksOverview from "./TasksOverview";
 import TaskGroupList from "./TaskGroupList";
 import TaskFilters from "./TaskFilters";
 import TaskFormDialog from "./TaskFormDialog";
@@ -41,6 +43,7 @@ import DeleteTaskDialog from "./DeleteTaskDialog";
 // Keep the fallback array reference stable between renders.
 const EMPTY_ITEMS = Object.freeze([]);
 
+// Display and manage the authenticated user's tasks.
 export default function TasksView() {
 	// Load tasks and projects through TanStack Query.
 	const tasksQuery = useTasks();
@@ -83,7 +86,7 @@ export default function TasksView() {
 		[tasks, projects],
 	);
 
-	// Derive resource announcements from the current query states.
+	// Derive resource announcements from the query states.
 	const listStatus = getResourceListStatus(
 		tasksQuery,
 		"tasks",
@@ -135,7 +138,7 @@ export default function TasksView() {
 		}
 	}
 
-	// Restore the default filter values.
+	// Restore the default task filter values.
 	function resetFilters() {
 		setFilters({
 			...TASK_FILTER_DEFAULTS,
@@ -144,45 +147,56 @@ export default function TasksView() {
 
 	// Render content according to the current query state.
 	function renderContent() {
-		// Display decorative project group loading skeletons.
+		// Display compact project group loading skeletons.
 		if (tasksQuery.isPending) {
 			return (
 				<div
 					aria-hidden="true"
-					className="flex flex-col gap-4">
+					className="flex min-w-0 flex-col gap-3">
 					{Array.from({ length: 2 }, (_, index) => (
 						<div
 							key={index}
-							className="overflow-hidden rounded-xl border bg-card">
-							{/* Project header placeholder */}
-							<div className="space-y-4 p-4">
-								<div className="flex items-center gap-3">
-									<Skeleton className="size-11 rounded-lg" />
+							className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+							{/* Project group header placeholder. */}
+							<div className="min-w-0 space-y-3 p-3">
+								<div className="flex min-w-0 items-center gap-2.5">
+									<Skeleton className="size-9 shrink-0 rounded-md" />
 
-									<div className="flex-1 space-y-2">
-										<Skeleton className="h-4 w-32" />
+									<div className="min-w-0 flex-1 space-y-2">
+										<Skeleton className="h-4 w-32 max-w-full" />
 
-										<Skeleton className="h-3 w-20" />
+										<Skeleton className="h-3 w-20 max-w-full" />
 									</div>
+
+									<Skeleton className="size-4 shrink-0 rounded-sm" />
 								</div>
 
-								<Skeleton className="h-2 w-full rounded-full" />
+								{/* Project progress placeholder. */}
+								<div className="flex min-w-0 items-center justify-between gap-2">
+									<Skeleton className="h-3 w-36 max-w-full" />
+
+									<Skeleton className="h-3 w-10 shrink-0" />
+								</div>
+
+								<Skeleton className="h-1.5 w-full rounded-full" />
 							</div>
 
-							{/* Task row placeholders */}
+							{/* Compact task row placeholders. */}
 							{Array.from({ length: 3 }, (_, rowIndex) => (
 								<div
 									key={rowIndex}
-									className="flex items-center gap-4 border-t p-4">
-									<Skeleton className="size-5 rounded-sm" />
+									className="flex min-w-0 items-center gap-3 border-t border-border p-3">
+									<Skeleton className="size-5 shrink-0 rounded-sm" />
 
-									<div className="flex-1 space-y-2">
+									<div className="min-w-0 flex-1 space-y-2">
 										<Skeleton className="h-4 w-2/3" />
 
 										<Skeleton className="h-3 w-1/3" />
 									</div>
 
-									<Skeleton className="h-6 w-20 rounded-full" />
+									<Skeleton className="h-5 w-16 shrink-0 rounded-md" />
+
+									<Skeleton className="size-8 shrink-0 rounded-md" />
 								</div>
 							))}
 						</div>
@@ -202,7 +216,7 @@ export default function TasksView() {
 			);
 		}
 
-		// Display an empty workspace.
+		// Display an empty task collection.
 		if (tasks.length === 0) {
 			return (
 				<ResourceEmptyState
@@ -210,8 +224,10 @@ export default function TasksView() {
 					title="No tasks yet"
 					description="Create your first task to start organizing your work.">
 					<Button
+						type="button"
+						aria-haspopup="dialog"
 						onClick={openCreate}
-						className="min-h-11">
+						className="min-h-11 rounded-lg">
 						<PlusIcon aria-hidden="true" />
 						New task
 					</Button>
@@ -228,9 +244,10 @@ export default function TasksView() {
 					description="Try a different search or change your filters."
 					filtered>
 					<Button
+						type="button"
 						variant="outline"
 						onClick={resetFilters}
-						className="min-h-11">
+						className="min-h-11 rounded-lg">
 						Reset filters
 					</Button>
 				</ResourceEmptyState>
@@ -239,42 +256,34 @@ export default function TasksView() {
 
 		// Render the project-based task list.
 		return (
-			<TaskGroupList
-				groups={groups}
-				filteredTasks={filteredTasks}
-				sortBy={filters.sortBy}
-				now={now}
-				onEdit={openEdit}
-				onDelete={openDelete}
-			/>
+			<section
+				aria-label="Task groups"
+				className="min-w-0">
+				<TaskGroupList
+					groups={groups}
+					filteredTasks={filteredTasks}
+					sortBy={filters.sortBy}
+					now={now}
+					onEdit={openEdit}
+					onDelete={openDelete}
+				/>
+			</section>
 		);
 	}
 
 	return (
-		<section className="flex min-w-0 flex-col gap-6">
-			{/* Page heading and primary task action */}
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div className="space-y-1">
-					<h1 className="text-2xl font-semibold tracking-tight">
-						Tasks
-					</h1>
+		<section className="@container flex min-w-0 flex-col gap-5 sm:gap-6">
+			{/* Display the compact tasks header. */}
+			<TasksHeader
+				onCreate={openCreate}
+				actionRef={fallbackRef}
+			/>
 
-					<p className="text-sm text-muted-foreground">
-						Organize your work by project.
-					</p>
-				</div>
+			{/* Display the complete task overview statistics. */}
+			<TasksOverview tasksQuery={tasksQuery} />
 
-				<Button
-					ref={fallbackRef}
-					onClick={openCreate}
-					className="min-h-11 w-full sm:w-auto">
-					<PlusIcon aria-hidden="true" />
-					New task
-				</Button>
-			</div>
-
-			{/* Controlled search and filter panel */}
-			<div className="rounded-xl border bg-card p-4">
+			{/* Display the controlled search and filter panel. */}
+			<div className="min-w-0 rounded-lg border border-border bg-card p-3 sm:p-4">
 				<TaskFilters
 					filters={filters}
 					onChange={setFilters}
@@ -285,7 +294,7 @@ export default function TasksView() {
 			{/* Keep the supporting resource announcement mounted. */}
 			<ResourceStatus {...dependencyStatus} />
 
-			{/* Allow project information to be retried */}
+			{/* Allow project information to be retried. */}
 			{projectsQuery.isError && (
 				<ResourceRetryNotice
 					message="Project information could not be loaded."
@@ -294,7 +303,7 @@ export default function TasksView() {
 				/>
 			)}
 
-			{/* Preserve cached tasks when background refresh fails */}
+			{/* Preserve cached tasks when background refresh fails. */}
 			{tasksQuery.isError && tasksQuery.data && (
 				<ResourceRetryNotice
 					message="Showing cached tasks. Refresh failed."
@@ -303,13 +312,13 @@ export default function TasksView() {
 				/>
 			)}
 
-			{/* Keep the list announcement mounted across query transitions. */}
+			{/* Keep the list announcement mounted across transitions. */}
 			<ResourceStatus {...listStatus} />
 
-			{/* Render loading, error, empty, or grouped tasks */}
+			{/* Render loading, error, empty, or grouped task states. */}
 			{renderContent()}
 
-			{/* Shared dialog for creating and editing tasks */}
+			{/* Display the create and edit task dialog. */}
 			<TaskFormDialog
 				open={formOpen}
 				task={editing}
@@ -317,7 +326,7 @@ export default function TasksView() {
 				onCloseAutoFocus={restoreFocus}
 			/>
 
-			{/* Confirm task deletion */}
+			{/* Confirm task deletion. */}
 			<DeleteTaskDialog
 				task={deleting}
 				onClose={() => setDeleting(null)}
