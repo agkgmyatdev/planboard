@@ -16,17 +16,7 @@ manage daily tasks, track deadlines, and improve productivity.
 
 **[Open PlanBoard](https://planboard.from-mm.dev)** · [Release history](CHANGELOG.md) · [Report an issue](https://github.com/agkgmyatdev/planboard/issues)
 
-## What's New in v1.2.0
-
-The Compact Professional Workspace update preserves the original PlanBoard
-brand while redesigning authentication, navigation, Dashboard, Today, Projects,
-Tasks, and Settings.
-
-It includes consistent light and dark theme surfaces, simplified filters,
-shared Fuchsia total-task indicators, improved dialogs and resource states,
-and expanded browser regression coverage.
-
-## Upcoming v1.2.1
+## What's New in v1.2.1
 
 The Authentication Compatibility Update improves authentication
 for users opening PlanBoard through embedded social media browsers.
@@ -38,8 +28,19 @@ for users opening PlanBoard through embedded social media browsers.
 - Google sign-in and reauthentication compatibility protection.
 - Additional unit and browser regression tests.
 
-The patch is under release preparation. Production availability
-and live device verification are separate release checks.
+Tagged January 2, 2027.
+
+Live deployment and device verification are tracked separately.
+
+## What's New in v1.2.0
+
+The Compact Professional Workspace update preserves the original PlanBoard
+brand while redesigning authentication, navigation, Dashboard, Today, Projects,
+Tasks, and Settings.
+
+It includes consistent light and dark theme surfaces, simplified filters,
+shared Fuchsia total-task indicators, improved dialogs and resource states,
+and expanded browser regression coverage.
 
 ## Features
 
@@ -84,7 +85,7 @@ and live device verification are separate release checks.
 - Password recovery
 - Protected application routes
 - Secure session management
-- Embedded browser compatibility guidance in the upcoming v1.2.1 patch
+- Embedded browser compatibility guidance
 
 ### Account Settings
 
@@ -125,7 +126,7 @@ Public application address:
 
 https://planboard.from-mm.dev
 
-The upcoming v1.2.1 patch introduces browser detection and
+The v1.2.1 patch introduces browser detection and
 compatibility guidance for commonly detected embedded browsers.
 
 Browser detection is heuristic and does not guarantee detection
@@ -461,6 +462,22 @@ The regression suite covers:
 - Clipboard success and failure handling.
 - Email and password validation preservation.
 
+### v1.2.1 Additional Test Coverage
+
+| Category                                | Test cases |
+| --------------------------------------- | ---------- |
+| In-app browser detection                | 11         |
+| Google popup policy                     | 6          |
+| Firebase error sanitization             | 4          |
+| Embedded browser login and registration | 6          |
+| Standard browser login and registration | 4          |
+| Clipboard handling                      | 3          |
+| Email validation regression             | 1          |
+| Total additional test cases             | 35         |
+
+These figures describe added test coverage, not a verified
+passing production release result.
+
 Embedded browser user agents are simulated using Chromium.
 
 These tests do not replace verification on actual iOS
@@ -533,7 +550,9 @@ PlanBoard includes the following security controls:
 - Sanitized authentication error handling
 
 The browser compatibility policy is a client-side usability
-measure. It does not replace Firebase identity verification,
+measure.
+
+It does not replace Firebase identity verification,
 backend authorization, or recent authentication requirements.
 
 Never commit credentials, private keys, authentication
@@ -555,7 +574,7 @@ PlanBoard aims to provide an accessible experience through:
 - Responsive layouts
 - Light and dark theme contrast improvements
 
-The upcoming authentication compatibility notice also supports
+The authentication compatibility notice also supports
 accessible clipboard feedback and manual copying.
 
 Automated accessibility tests do not independently establish
@@ -633,20 +652,20 @@ for additional instructions.
 
 Latest repository release tag:
 
-**[v1.2.0 — Compact Professional Workspace](https://github.com/agkgmyatdev/planboard/releases/tag/v1.2.0)**
+**[v1.2.1 — Authentication Compatibility Update](https://github.com/agkgmyatdev/planboard/releases/tag/v1.2.1)**
 
-Released January 1, 2027.
+Tagged January 2, 2027.
 
 Public application:
 
 [planboard.from-mm.dev](https://planboard.from-mm.dev)
 
-| Release | Highlights                                      | Status      |
-| ------- | ----------------------------------------------- | ----------- |
-| v1.0.0  | Initial project and task management platform    | Released    |
-| v1.1.0  | Daily Planner                                   | Released    |
-| v1.2.0  | UI/UX V2 and expanded frontend regression tests | Released    |
-| v1.2.1  | Authentication compatibility update             | Preparation |
+| Release | Highlights                                      | Status   |
+| ------- | ----------------------------------------------- | -------- |
+| v1.0.0  | Initial project and task management platform    | Released |
+| v1.1.0  | Daily Planner                                   | Released |
+| v1.2.0  | UI/UX V2 and expanded frontend regression tests | Released |
+| v1.2.1  | Authentication compatibility update             | Tagged   |
 
 ### Package Versions
 
@@ -655,15 +674,16 @@ Public application:
 | planboard-app | 1.2.1   |
 | planboard-api | 1.2.1   |
 
-Frontend and backend package metadata has been aligned
-to the upcoming v1.2.1 product release.
+Frontend and backend package metadata is aligned with
+v1.2.1.
 
 Previously published Git tags remain unchanged.
 
 Deployment status and live smoke-test results must be verified
 independently.
 
-See [CHANGELOG.md](CHANGELOG.md) for notable changes.
+See [CHANGELOG.md](CHANGELOG.md) for notable changes and
+[the release checklist](docs/release-checklist.md) for verification records.
 
 ## Contributing
 

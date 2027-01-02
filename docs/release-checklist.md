@@ -5,18 +5,68 @@ validating, deploying, and releasing PlanBoard.
 
 ## Release Information
 
-| Item                   | Details                 |
-| ---------------------- | ----------------------- |
-| Application            | PlanBoard               |
-| Target version         | v1.2.0                  |
-| Release type           | UI/UX V2 minor release  |
+| Item                   | Details                            |
+| ---------------------- | ---------------------------------- |
+| Application            | PlanBoard                          |
+| Target version         | v1.2.1                             |
+| Release type           | Authentication compatibility patch |
 | Release status         | Tagged; live checks to be recorded |
-| Backend hosting        | Render                  |
-| Frontend hosting       | Vercel                  |
-| Database               | Neon PostgreSQL         |
-| Authentication         | Firebase Authentication |
-| Source control         | GitHub                  |
-| Continuous integration | GitHub Actions          |
+| Backend hosting        | Render                             |
+| Frontend hosting       | Vercel                             |
+| Database               | Neon PostgreSQL                    |
+| Authentication         | Firebase Authentication            |
+| Source control         | GitHub                             |
+| Continuous integration | GitHub Actions                     |
+
+## v1.2.1 Verification Record
+
+| Item                | Details                             |
+| ------------------- | ----------------------------------- |
+| Version             | v1.2.1                              |
+| Release type        | Patch                               |
+| Release name        | Authentication Compatibility Update |
+| Git tag date        | 2027-01-02                          |
+| Tagged commit       | `321960b`                           |
+| App version         | 1.2.1                               |
+| API version         | 1.2.1                               |
+| Database migrations | No new migrations in this patch     |
+| Release status      | Tagged; live checks to be recorded  |
+
+### Development and Git Workflow
+
+- [x] Implement embedded browser detection.
+- [x] Implement the browser compatibility notice and clipboard fallback.
+- [x] Protect Google sign-in and reauthentication operations.
+- [x] Add authentication compatibility regression test cases.
+- [x] Align frontend and backend package versions to 1.2.1.
+- [x] Merge authentication fixes into develop (PR #44).
+- [x] Merge release preparation into develop (PR #47).
+- [x] Promote develop to staging (PR #48).
+- [x] Promote staging to main (PR #49).
+- [x] Create local Git tag v1.2.1 at commit `321960b`.
+
+### Production Verification
+
+- [ ] Record API and App Quality Checks results.
+- [ ] Confirm Vercel production deployment and commit.
+- [ ] Confirm Render production deployment and commit.
+- [ ] Verify API health, readiness, and unauthenticated access protection.
+- [ ] Verify Google authentication in regular browsers.
+- [ ] Verify Facebook, Instagram, and Messenger in-app browser guidance on real devices.
+- [ ] Verify clipboard success and manual copying fallback.
+- [ ] Verify email and password authentication.
+- [ ] Verify Google reauthentication for password setup and account deletion using disposable test accounts.
+- [ ] Confirm GitHub Release publication.
+- [ ] Record production approval.
+
+### Post-Release Maintenance
+
+- [ ] Monitor production authentication errors and API availability.
+- [ ] Monitor user feedback and newly reported bugs.
+- [ ] Review dependency and security updates.
+
+The repository tag does not prove production deployment or release publication.
+Simulated browser regression tests do not prove real-device Google OAuth compatibility.
 
 ## v1.2.0 Verification Record
 
@@ -28,8 +78,10 @@ validating, deploying, and releasing PlanBoard.
 - [ ] Record live production deployment, CI, and smoke-test evidence.
 
 Earlier audit and benchmark tables below describe historical baselines,
-not new measurements for v1.2.0. Unchecked items remain release verification
-requirements; a Git tag does not prove deployment success.
+not new measurements for v1.2.0 or v1.2.1.
+
+Unchecked items remain release verification requirements.
+A Git tag does not prove deployment success.
 
 ## 1. Development
 
@@ -88,8 +140,8 @@ requirements; a Git tag does not prove deployment success.
 The recorded audit results apply to the dependency
 versions installed when the audits were performed.
 
-Review dependency upgrades independently and run applicable security and
-regression checks before promoting them to a release.
+Review dependency upgrades independently and run applicable
+security and regression checks before promoting them to a release.
 
 ## 3. Performance
 
@@ -267,23 +319,39 @@ Recorded for v1.2.0 release preparation.
 | Browser                              | Chromium |
 
 The table above records the original historical baseline.
+
 The v1.2.0 release preparation subsequently recorded:
 
-| Metric | Result |
-| --- | --- |
-| Unique Chromium E2E cases | 317 |
-| Passed | 317 |
-| Failed | 0 |
-| Duration | 11.8 minutes |
-| Workers | 1 |
+| Metric                    | Result       |
+| ------------------------- | ------------ |
+| Unique Chromium E2E cases | 317          |
+| Passed                    | 317          |
+| Failed                    | 0            |
+| Duration                  | 11.8 minutes |
+| Workers                   | 1            |
 
 All 98 axe-core page/dialog/menu scans are included in the 317 tests.
 
-The final release candidate must pass the
-complete current test suite.
+The final release candidate must pass the complete current test suite.
 
 Automated browser tests do not replace real production
 authentication, database, and deployment smoke tests.
+
+### v1.2.1 Authentication Regression Coverage
+
+| Category                                | Test cases |
+| --------------------------------------- | ---------- |
+| Embedded browser detection              | 11         |
+| Google popup policy                     | 6          |
+| Firebase error sanitization             | 4          |
+| Embedded browser login and registration | 6          |
+| Standard browser login and registration | 4          |
+| Clipboard handling                      | 3          |
+| Email validation regression             | 1          |
+| Total additional cases                  | 35         |
+
+These figures describe added test coverage,
+not independently verified passing release results.
 
 ## 6. Documentation
 
@@ -348,7 +416,9 @@ Feature or documentation branch
 -> Production deployment
 
 Changes must pass the required API Quality Checks and App Quality Checks
-before promotion. Use pull requests, not direct pushes to protected branches.
+before promotion.
+
+Use pull requests, not direct pushes to protected branches.
 
 Temporary branches may be removed after
 their changes have been successfully merged.
@@ -459,9 +529,10 @@ Render Web Service
 - [ ] Verify authenticated API requests.
 - [ ] Verify production rate-limit headers.
 
-Account deletion must remain disabled initially
-until the controlled production verification
-procedure is approved.
+For initial account deletion rollout, keep deletion disabled
+until the controlled production verification procedure is approved.
+
+Review the current feature configuration before changing it.
 
 ## 11. Frontend Deployment
 
@@ -519,6 +590,17 @@ Use disposable test accounts and test records.
 - [ ] Verify sign-out.
 - [ ] Verify protected routes.
 - [ ] Verify session expiration handling.
+
+### Embedded Browser Compatibility
+
+- [ ] Verify Facebook in-app browser detection.
+- [ ] Verify Instagram in-app browser detection.
+- [ ] Verify Messenger in-app browser detection.
+- [ ] Verify compatibility notices on Login and Register.
+- [ ] Verify Copy PlanBoard link action.
+- [ ] Verify manual copying fallback.
+- [ ] Verify regular browser Google sign-in.
+- [ ] Verify Google reauthentication protection.
 
 ### Dashboard
 
@@ -626,26 +708,40 @@ See [Rollback Guide](rollback.md).
 - [ ] Confirm production backend availability.
 - [ ] Confirm production frontend availability.
 - [ ] Confirm production smoke testing passes.
-- [ ] Update changelog for the intended version.
+- [ ] Confirm documentation for the intended version.
 - [ ] Confirm approved production commit.
-- [x] Create Git tag v1.2.0.
+- [x] Create Git tag v1.2.1.
 - [ ] Create GitHub Release.
 - [ ] Publish release notes.
 - [ ] Approve public release.
 
-### Release Record
+### v1.2.1 Release Record
 
-| Item                        | Value   |
-| --------------------------- | ------- |
-| Release version             | v1.2.0  |
+| Item                        | Value                                  |
+| --------------------------- | -------------------------------------- |
+| Release version             | v1.2.1                                 |
+| Git tag date                | 2027-01-02                             |
+| Tagged main commit          | `321960b`                              |
+| Render deployment ID        | Pending                                |
+| Vercel deployment ID        | Pending                                |
+| Production migration status | No new migrations; live status pending |
+| CI status                   | Pending                                |
+| Production smoke tests      | Pending                                |
+| Release approval            | Pending                                |
+
+### Historical v1.2.0 Release Record
+
+| Item                        | Value      |
+| --------------------------- | ---------- |
+| Release version             | v1.2.0     |
 | Git tag date                | 2027-01-01 |
-| Tagged main commit          | `6bf6e0e` |
-| Render deployment ID        | Pending |
-| Vercel deployment ID        | Pending |
-| Production migration status | Pending |
-| CI status                   | Pending |
-| Production smoke tests      | Pending |
-| Release approval            | Pending |
+| Tagged main commit          | `6bf6e0e`  |
+| Render deployment ID        | Pending    |
+| Vercel deployment ID        | Pending    |
+| Production migration status | Pending    |
+| CI status                   | Pending    |
+| Production smoke tests      | Pending    |
+| Release approval            | Pending    |
 
 ## 15. Post-Release Maintenance
 
@@ -678,5 +774,9 @@ issues must be evaluated before public release.
 Production deployment and release approval
 must be recorded explicitly.
 
-Current status: v1.2.0 tagged on main; live deployment and smoke-test
-records remain to be confirmed in this checklist.
+Current status: v1.2.1 tagged on main at `321960b`;
+record CI results, production deployment, live smoke tests,
+GitHub Release publication, and release approval in the
+v1.2.1 verification record above.
+
+The v1.2.0 verification record remains a historical baseline.
