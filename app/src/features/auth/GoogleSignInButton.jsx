@@ -1,4 +1,7 @@
 import { Button } from "@/components/ui/button";
+import { isInAppBrowser } from "@/lib/in-app-browser";
+
+import InAppBrowserNotice from "./InAppBrowserNotice";
 
 // Reusable Google authentication button.
 export default function GoogleSignInButton({
@@ -6,6 +9,11 @@ export default function GoogleSignInButton({
 	isPending = false,
 	disabled = false,
 }) {
+	// Guide embedded browser users to an external browser.
+	if (isInAppBrowser()) {
+		return <InAppBrowserNotice />;
+	}
+
 	return (
 		<Button
 			type="button"

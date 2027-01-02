@@ -12,6 +12,7 @@ import { FirebaseError } from "firebase/app";
 import { auth, googleProvider } from "@/lib/firebase";
 import { createApiError } from "@/lib/api/api-error";
 import { mutationSession } from "@/features/auth/session-scope";
+import { assertGooglePopupAvailable } from "@/features/auth/google-popup-policy";
 
 // Ensure the original authentication session remains active.
 function assertCurrentUser(scope, user) {
@@ -160,6 +161,9 @@ export async function setPassword(scope, values) {
 
 	// Ensure the account is eligible for password setup.
 	assertPasswordSetupAvailable(user);
+
+	// Require a supported browser for Google reauthentication.
+	assertGooglePopupAvailable();
 
 	try {
 		// Reauthenticate using the existing Google account.
