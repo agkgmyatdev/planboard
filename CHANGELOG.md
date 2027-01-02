@@ -7,6 +7,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [1.2.1] - 2027-01-02
+
 ### Added
 
 - In-app browser detection for Facebook, Instagram, and Messenger.
@@ -56,6 +60,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - Document embedded browser authentication limitations.
 - Refresh project and frontend guides, release workflow, and recorded testing baselines for v1.2.0.
+- Align release documentation with the v1.2.1 repository tag.
 
 ## [1.2.0] - 2027-01-01
 
@@ -220,7 +225,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Production deployment runbook.
 - Production rollback and recovery guide.
 
-[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/agkgmyatdev/planboard/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/agkgmyatdev/planboard/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/agkgmyatdev/planboard/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/agkgmyatdev/planboard/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/agkgmyatdev/planboard/releases/tag/v1.0.0
